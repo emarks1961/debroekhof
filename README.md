@@ -90,7 +90,7 @@ Zet daarna in Apps Script de triggers van `stuurAankomstMailDagelijks` en
 | `POST /api/aanvraag` | aanvraag vanaf de website → tabel `aanvragen`, mail naar info@ met knop naar de beheerapp, ontvangstbevestiging naar de aanvrager |
 | `GET /api/ical?token=…` | agenda voor Micazu met eigen boekingen die nog niet in Micazu staan |
 
-1. Voer `supabase/migrations/20261128000007_aanvragen.sql` uit in de SQL Editor.
+1. Voer `supabase/migrations/20261128000007_aanvragen.sql` en `…000008_aanvragen_velden.sql` uit in de SQL Editor.
 2. Zet in Netlify `MICAZU_ICAL_URL`, `ICAL_EXPORT_TOKEN` en `WEBSITE_ORIGINS` (zie `.env.example`) en publiceer opnieuw.
 3. Geef in Micazu bij het agendabeheer als te importeren agenda op:
    `https://beheer.debroekhof.app/api/ical?token=<ICAL_EXPORT_TOKEN>`.
@@ -101,7 +101,9 @@ Zet daarna in Apps Script de triggers van `stuurAankomstMailDagelijks` en
    const { bezet } = await r.json();          // dag d is bezet als van <= d < tot
    await fetch('https://beheer.debroekhof.app/api/aanvraag', {
      method: 'POST', headers: { 'Content-Type': 'application/json' },
-     body: JSON.stringify({ naam, email, telefoon, aankomst, vertrek, personen, huisdier, bericht, website: '' }),
+     body: JSON.stringify({ aanhef, voornaam, achternaam, email, telefoon, adres, postcode, plaats, land,
+                            aankomst, vertrek, personen, huisdieren, bedlinnen, keukenlinnen, kinderbed,
+                            bericht, website: '' }),
    });                                         // "website" is een onzichtbaar veld tegen bots
    ```
 

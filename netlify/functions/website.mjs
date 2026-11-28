@@ -5,8 +5,11 @@
 //        → { status:'ok', bezet:[{ van:'2026-12-11', tot:'2026-12-14' }], bronnen:{…} }
 //          "tot" is de vertrekdag: die dag is weer vrij als aankomstdag.
 //          Bron: boekingen in Supabase + de Micazu-agenda (MICAZU_ICAL_URL).
-//   POST /api/aanvraag             beschikbaarheidsaanvraag vanaf de website
-//        { naam, email, telefoon, aankomst, vertrek, personen, huisdier, bericht, website }
+//   POST /api/aanvraag             beschikbaarheidsaanvraag vanaf de website, met dezelfde
+//        velden als "Nieuwe boeking" in de beheerapp:
+//        { aanhef, voornaam, achternaam, email, telefoon, adres, postcode, plaats, land,
+//          aankomst, vertrek, personen, huisdieren, bedlinnen, keukenlinnen, kinderbed,
+//          bericht, website }   ("website" is een onzichtbaar veld tegen bots)
 //          → tabel aanvragen + mail naar info@ (met link naar de beheerapp)
 //            + ontvangstbevestiging naar de aanvrager
 //   GET  /api/ical?token=…         agenda voor Micazu: eigen boekingen die niet
@@ -202,23 +205,26 @@ function aanvraagMailInfo(a) {
   const link = basis ? `${basis}/?aanvraag=${encodeURIComponent(a.id)}` : '';
   return `<p>Er is een beschikbaarheidsaanvraag binnengekomen via de website.</p>
     <table style="border-collapse:collapse;font-size:14px">
-      ${rij('Naam', a.naam)}${rij('E-mail', a.email)}${rij('Telefoon', a.telefoon || '–')}
+      ${rij('Naam', [a.aanhef, a.naam].filter(Boolean).join(' '))}${rij('E-mail', a.email)}${rij('Telefoon', a.telefoon || '–')}
+      ${rij('Adres', [a.adres, [a.postcode, a.plaats].filter(Boolean).join(' '), a.land].filter(Boolean).join(', ') || '–')}
       ${rij('Periode', `${nl(a.aankomst)} t/m ${nl(a.vertrek)} (${nachten(a.aankomst, a.vertrek)} nachten)`)}
-      ${rij('Personen', a.personen)}${rij('Huisdier', a.huisdier ? 'ja' : 'nee')}
+      ${rij('Personen', a.personen)}${rij('Huisdieren', a.huisdieren || 0)}
+      ${rij('Bedlinnen', a.bedlinnen ? `${a.bedlinnen}×` : 'nee')}${rij('Keukenlinnen', a.keukenlinnen ? `${a.keukenlinnen}×` : 'nee')}
+      ${rij('Kinderbed', a.kinderbed ? 'ja' : 'nee')}
     </table>
     ${a.bericht ? `<p style="margin-top:16px"><b>Bericht:</b><br>${esc(a.bericht).replace(/\n/g, '<br>')}</p>` : ''}
     <div style="background:#fffbeb;border:1px solid #f0cc70;padding:12px 16px;margin:16px 0">
       <p style="margin:0 0 8px">De datums zijn nog <b>niet</b> geblokkeerd. Ga je akkoord, maak dan de boeking aan;
-      de gegevens van de aanvrager staan dan al ingevuld.</p>
+      alle gegevens uit de aanvraag staan dan al ingevuld.</p>
       ${link ? knop(link, '📅 Boeking aanmaken in de beheerapp') : ''}
     </div>
     <p>Antwoorden aan de aanvrager kan direct op deze mail.</p>`;
 }
 
 function aanvraagMailAanvrager(a) {
-  return `<p>Beste ${esc(a.naam)},</p>
+  return `<p>Beste ${esc(a.voornaam || a.naam)},</p>
     <p>Dank je wel voor je aanvraag voor De Broekhof van <b>${nl(a.aankomst)}</b> tot <b>${nl(a.vertrek)}</b>
-    voor ${esc(a.personen)} personen. We kijken ernaar en laten je zo snel mogelijk weten of het lukt.</p>
+    voor ${esc(a.personen)} personen${a.huisdieren ? ` en ${esc(a.huisdieren)} ${a.huisdieren === 1 ? 'huisdier' : 'huisdieren'}` : ''}. We kijken ernaar en laten je zo snel mogelijk weten of het lukt.</p>
     <p>Let op: dit is nog geen bevestiging van je verblijf. Je betaalt pas nadat wij de boeking hebben bevestigd.</p>
     <p>Hartelijke groet,<br>De Broekhof</p>`;
 }
@@ -236,19 +242,40 @@ async function aanvraag(req, context) {
   }
 
   const tekst = (v, max) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, max);
+  const getal = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
+  const ja = v => v === true || v === 'ja' || v === '1' || v === 'on';
   const a = {
-    naam: tekst(d.naam, 100),
+    aanhef: ['heer', 'mevrouw'].includes(d.aanhef) ? d.aanhef : null,
+    voornaam: tekst(d.voornaam, 60),
+    achternaam: tekst(d.achternaam, 80),
     email: tekst(d.email, 150),
     telefoon: tekst(d.telefoon, 30) || null,
+    adres: tekst(d.adres, 120) || null,
+    postcode: tekst(d.postcode, 12).toUpperCase() || null,
+    plaats: tekst(d.plaats, 80) || null,
+    land: tekst(d.land, 60) || 'Nederland',
     aankomst: String(d.aankomst || ''),
     vertrek: String(d.vertrek || ''),
-    personen: parseInt(d.personen, 10) || 0,
-    huisdier: d.huisdier === true || d.huisdier === 'ja' || d.huisdier === '1',
+    personen: getal(d.personen),
+    huisdieren: getal(d.huisdieren),
+    bedlinnen: getal(d.bedlinnen),
+    keukenlinnen: getal(d.keukenlinnen),
+    kinderbed: ja(d.kinderbed),
     bericht: tekst(d.bericht, 2000) || null,
   };
+  // Oudere versies van het formulier stuurden "naam" en "huisdier"
+  if (!a.voornaam && !a.achternaam && d.naam) {
+    const delen = tekst(d.naam, 140).split(/\s+/);
+    a.voornaam = delen.length > 1 ? delen[0] : '';
+    a.achternaam = delen.length > 1 ? delen.slice(1).join(' ') : delen[0];
+  }
+  if (!a.huisdieren && ja(d.huisdier)) a.huisdieren = 1;
+  a.naam = [a.voornaam, a.achternaam].filter(Boolean).join(' ');
+  a.huisdier = a.huisdieren > 0;
 
   const velden = {};
-  if (!a.naam) velden.naam = 'Vul je naam in.';
+  if (!a.voornaam) velden.voornaam = 'Vul je voornaam in.';
+  if (!a.achternaam) velden.achternaam = 'Vul je achternaam in.';
   if (!geldigAdres(a.email)) velden.email = 'Vul een geldig e-mailadres in.';
   if (a.telefoon && !/^\+?[0-9 ()-]{8,20}$/.test(a.telefoon)) velden.telefoon = 'Dit telefoonnummer klopt niet.';
   if (!geldigeDatum(a.aankomst)) velden.aankomst = 'Kies een aankomstdatum.';
@@ -257,6 +284,9 @@ async function aanvraag(req, context) {
   else if (geldigeDatum(a.aankomst) && a.vertrek <= a.aankomst) velden.vertrek = 'De vertrekdatum moet na de aankomstdatum liggen.';
   else if (a.vertrek > plusDagen(vandaag(), 730)) velden.vertrek = 'Zo ver vooruit kun je nog niet aanvragen.';
   if (a.personen < 2 || a.personen > 7) velden.personen = 'Het huis is voor 2 tot 7 personen.';
+  if (a.huisdieren < 0 || a.huisdieren > 3) velden.huisdieren = 'Maximaal 3 huisdieren, in overleg.';
+  if (a.bedlinnen < 0 || a.bedlinnen > Math.max(a.personen, 0)) velden.bedlinnen = 'Hooguit één set bedlinnen per persoon.';
+  if (a.keukenlinnen < 0 || a.keukenlinnen > 3) velden.keukenlinnen = 'Hooguit 3 sets keukenlinnen.';
   if (Object.keys(velden).length) throw new Fout('Controleer de gegevens.', 422, { velden });
 
   // Spam beperken: maximaal aantal aanvragen per IP-adres per uur
