@@ -270,6 +270,7 @@ async function aanvraag(req, context) {
     a.achternaam = delen.length > 1 ? delen.slice(1).join(' ') : delen[0];
   }
   if (!a.huisdieren && ja(d.huisdier)) a.huisdieren = 1;
+  const oudFormulier = 'naam' in d && !('voornaam' in d);
   a.naam = [a.voornaam, a.achternaam].filter(Boolean).join(' ');
   a.huisdier = a.huisdieren > 0;
 
@@ -277,7 +278,14 @@ async function aanvraag(req, context) {
   if (!a.voornaam) velden.voornaam = 'Vul je voornaam in.';
   if (!a.achternaam) velden.achternaam = 'Vul je achternaam in.';
   if (!geldigAdres(a.email)) velden.email = 'Vul een geldig e-mailadres in.';
-  if (a.telefoon && !/^\+?[0-9 ()-]{8,20}$/.test(a.telefoon)) velden.telefoon = 'Dit telefoonnummer klopt niet.';
+  if (!a.telefoon && !oudFormulier) velden.telefoon = 'Vul je telefoonnummer in.';
+  else if (a.telefoon && !/^\+?[0-9 ()-]{8,20}$/.test(a.telefoon)) velden.telefoon = 'Dit telefoonnummer klopt niet.';
+  if (!oudFormulier) {
+    if (!a.adres) velden.adres = 'Vul je adres in.';
+    if (!a.postcode) velden.postcode = 'Vul je postcode in.';
+    else if (/^nederland$/i.test(a.land) && !/^\d{4}\s?[A-Z]{2}$/.test(a.postcode)) velden.postcode = 'Een Nederlandse postcode is 4 cijfers en 2 letters.';
+    if (!a.plaats) velden.plaats = 'Vul je woonplaats in.';
+  }
   if (!geldigeDatum(a.aankomst)) velden.aankomst = 'Kies een aankomstdatum.';
   else if (a.aankomst < vandaag()) velden.aankomst = 'De aankomstdatum ligt in het verleden.';
   if (!geldigeDatum(a.vertrek)) velden.vertrek = 'Kies een vertrekdatum.';

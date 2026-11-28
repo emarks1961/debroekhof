@@ -6,6 +6,7 @@
       "commit": "",
       "wijzigingen": [
         "Een aanvraag via de website bevat nu dezelfde gegevens als Nieuwe boeking: aanhef, voor- en achternaam, adres, aantal huisdieren, bedlinnen, keukenlinnen en kinderbed.",
+        "Telefoonnummer en adres zijn bij een aanvraag via de website verplicht.",
         "Open je een aanvraag vanuit de mail, dan staan al die gegevens al ingevuld en zijn schoonmaak en extra's al uitgerekend."
       ]
     },
