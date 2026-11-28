@@ -1,9 +1,19 @@
 {
   "versies": [
     {
-      "versie": "2.0.11.0",
+      "versie": "2.0.12.0",
       "datum": "2026-11-28",
       "commit": "",
+      "wijzigingen": [
+        "Een aanvraag via de website bevat nu dezelfde gegevens als Nieuwe boeking: aanhef, voor- en achternaam, adres, aantal huisdieren, bedlinnen, keukenlinnen en kinderbed.",
+        "Telefoonnummer en adres zijn bij een aanvraag via de website verplicht.",
+        "Open je een aanvraag vanuit de mail, dan staan al die gegevens al ingevuld en zijn schoonmaak en extra's al uitgerekend."
+      ]
+    },
+    {
+      "versie": "2.0.11.0",
+      "datum": "2026-11-28",
+      "commit": "d383c0589391525c79f8ff1bdbc5b1062a32895e",
       "wijzigingen": [
         "De website kan nu laten zien welke dagen bezet zijn, op basis van de boekingen in deze app en de agenda van Micazu, zonder namen van gasten.",
         "Een aanvraag via de website komt als mail bij info binnen, met een knop die Nieuwe boeking opent met de gegevens van de aanvrager al ingevuld.",
