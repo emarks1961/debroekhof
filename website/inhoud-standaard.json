@@ -148,40 +148,74 @@
   },
   "tarieven": {
     "titel": "Tarieven 2026–2027",
-    "tekst": "Prijzen per verblijf, inclusief btw, voor maximaal 6 personen. In het hoogseizoen en de schoolvakanties boek je per week; daarbuiten ook een weekend of midweek.",
+    "tekst": "Prijzen per verblijf, inclusief btw, voor maximaal 6 personen. Buiten de vakanties kom je op vrijdag of maandag en boek je een weekend, midweek of week. In de schoolvakanties en de zomer boek je hele weken op een vaste wisseldag.",
     "periodes": [
       {
         "naam": "Laagseizoen",
         "kort": "Laagseizoen",
         "van": null,
         "tot": null,
+        "wissel": "",
         "weekend": 504,
         "midweek": 560,
         "week": 840
       },
       {
-        "naam": "Kerst & oud en nieuw",
+        "naam": "Kerst en oud & nieuw (ma 21 dec – ma 4 jan)",
         "kort": "Kerst",
-        "van": "2026-12-18",
+        "van": "2026-12-21",
         "tot": "2027-01-04",
+        "wissel": "maandag",
         "weekend": null,
         "midweek": null,
         "week": 980
       },
       {
-        "naam": "Hemelvaart (14–17 mei 2027)",
+        "naam": "Voorjaarsvakantie (vr 12 feb – vr 5 mrt 2027)",
+        "kort": "Voorjaarsvakantie",
+        "van": "2027-02-12",
+        "tot": "2027-03-05",
+        "wissel": "vrijdag",
+        "weekend": null,
+        "midweek": null,
+        "week": 840
+      },
+      {
+        "naam": "Meivakantie (vr 23 apr – vr 7 mei 2027)",
+        "kort": "Meivakantie",
+        "van": "2027-04-23",
+        "tot": "2027-05-07",
+        "wissel": "vrijdag",
+        "weekend": null,
+        "midweek": null,
+        "week": 840
+      },
+      {
+        "naam": "Hemelvaartweekend (vr 7 – ma 10 mei 2027)",
         "kort": "Hemelvaart",
-        "van": "2027-05-14",
-        "tot": "2027-05-17",
+        "van": "2027-05-07",
+        "tot": "2027-05-10",
+        "wissel": "",
         "weekend": null,
         "midweek": null,
         "week": 1309
       },
       {
-        "naam": "Zomer (9 jul–3 sep 2027)",
+        "naam": "Pinksterweekend (vr 14 – ma 17 mei 2027)",
+        "kort": "Pinksteren",
+        "van": "2027-05-14",
+        "tot": "2027-05-17",
+        "wissel": "",
+        "weekend": null,
+        "midweek": null,
+        "week": 1309
+      },
+      {
+        "naam": "Zomer (vr 9 jul – vr 3 sep 2027)",
         "kort": "Zomer",
         "van": "2027-07-09",
         "tot": "2027-09-03",
+        "wissel": "vrijdag",
         "weekend": null,
         "midweek": null,
         "week": 1115

@@ -44,8 +44,9 @@
     { sleutel: 'tarieven', titel: 'Tarieven en rekenhulp', velden: [
       { v: 'titel', l: 'Kop (bijv. Tarieven 2026–2027)' },
       { v: 'tekst', l: 'Toelichting', t: 'lang' },
-      { v: 'periodes', l: 'Periodes (prijs leeg = niet te boeken; zonder datums = alle overige dagen)', t: 'lijst',
+      { v: 'periodes', l: 'Periodes (prijs leeg = niet te boeken; zonder datums = alle overige dagen; met vaste wisseldag = alleen hele weken van die dag tot die dag)', t: 'lijst',
         kol: [['naam', 'Periode in de tabel'], ['kort', 'Korte naam'], ['van', 'Aankomst vanaf', 'datum'], ['tot', 'Tot (eerste dag erna)', 'datum'],
+              ['wissel', 'Wisseldag', 'keuze', [['', 'vrijdag of maandag'], ['vrijdag', 'alleen vrijdag, hele weken'], ['maandag', 'alleen maandag, hele weken']]],
               ['weekend', 'Weekend €', 'getal'], ['midweek', 'Midweek €', 'getal'], ['week', 'Week €', 'getal']] },
       { v: 'extra_persoon', l: '7e persoon €', t: 'getal' },
       { v: 'schoonmaak', l: 'Eindschoonmaak €', t: 'getal' },
@@ -101,7 +102,7 @@
   // ── Velden ───────────────────────────────────────────────────────────
   const KNOP = 'background:transparent;border:1.5px solid var(--border);border-radius:var(--r);color:var(--text-2);cursor:pointer;padding:6px 10px;font-size:.8rem';
 
-  function invoer(obj, sleutel, soort, label) {
+  function invoer(obj, sleutel, soort, label, opties) {
     const waarde = obj[sleutel] === null || obj[sleutel] === undefined ? '' : obj[sleutel];
     const bij = e => {
       const v = e.target.value;
@@ -114,6 +115,11 @@
         style: 'width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--r);font-family:Raleway,sans-serif;font-size:.93rem;color:var(--text);background:#fff;resize:vertical;line-height:1.5' }, String(waarde));
     }
     if (soort === 'datum') return el('input', { type: 'date', value: String(waarde), 'aria-label': label, onchange: bij });
+    if (soort === 'keuze') {
+      const s = el('select', { 'aria-label': label, onchange: bij }, ...opties.map(([w, t]) => el('option', { value: w }, t)));
+      s.value = String(waarde);
+      return s;
+    }
     return el('input', { value: String(waarde), 'aria-label': label, oninput: bij,
       inputmode: soort === 'getal' ? 'decimal' : undefined });
   }
@@ -133,8 +139,8 @@
       const lijst = obj[veld.v] = obj[veld.v] || [];
       doos.textContent = '';
       lijst.forEach((rij, n) => {
-        const cellen = veld.kol.map(([k, l, s]) => el('div', { style: s === 'getal' ? 'flex:0 0 90px' : s === 'datum' ? 'flex:0 0 150px' : 'flex:1 1 160px' },
-          el('div', { style: 'font-size:.68rem;color:var(--text-3);margin-bottom:2px' }, l), invoer(rij, k, s, l)));
+        const cellen = veld.kol.map(([k, l, s, o]) => el('div', { style: s === 'getal' ? 'flex:0 0 90px' : s === 'datum' || s === 'keuze' ? 'flex:0 0 150px' : 'flex:1 1 160px' },
+          el('div', { style: 'font-size:.68rem;color:var(--text-3);margin-bottom:2px' }, l), invoer(rij, k, s, l, o)));
         doos.append(el('div', { class: 'field', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;background:#fff' },
           cellen, knoppen(lijst, n, teken)));
       });
