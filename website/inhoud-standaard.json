@@ -153,6 +153,8 @@
       {
         "naam": "Laagseizoen",
         "kort": "Laagseizoen",
+        "van": null,
+        "tot": null,
         "weekend": 504,
         "midweek": 560,
         "week": 840
@@ -160,6 +162,8 @@
       {
         "naam": "Kerst & oud en nieuw",
         "kort": "Kerst",
+        "van": "2026-12-18",
+        "tot": "2027-01-04",
         "weekend": null,
         "midweek": null,
         "week": 980
@@ -167,6 +171,8 @@
       {
         "naam": "Hemelvaart (14–17 mei 2027)",
         "kort": "Hemelvaart",
+        "van": "2027-05-14",
+        "tot": "2027-05-17",
         "weekend": null,
         "midweek": null,
         "week": 1309
@@ -174,6 +180,8 @@
       {
         "naam": "Zomer (9 jul–3 sep 2027)",
         "kort": "Zomer",
+        "van": "2027-07-09",
+        "tot": "2027-09-03",
         "weekend": null,
         "midweek": null,
         "week": 1115
@@ -184,7 +192,12 @@
     "huisdier": 10,
     "bedlinnen": 10,
     "keukenlinnen": 7,
-    "kinderbed": 15,
+    "extras": [
+      {
+        "naam": "Kinderbedje",
+        "prijs": 15
+      }
+    ],
     "opmerking": "",
     "lastminute_aan": true,
     "lastminute_weken": 6,

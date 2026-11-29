@@ -89,13 +89,19 @@ function blokken(i) {
   const periodes = (t.periodes || []).filter(p => p && p.naam);
   const vak = n => bedrag(n) === null ? '<td class="leeg">—</td>' : `<td>${euro(n)}</td>`;
 
+  // Overige extra's (keuzelijst in de rekenhulp); oude inhoud had alleen een kinderbedprijs
+  const extras = (Array.isArray(t.extras) ? t.extras : [{ naam: 'Kinderbedje', prijs: t.kinderbed }])
+    .filter(x => x && String(x.naam || '').trim() && bedrag(x.prijs) !== null)
+    .map(x => ({ naam: String(x.naam).trim(), prijs: bedrag(x.prijs) }));
+
   const extra = [
-    `7e persoon ${euro(t.extra_persoon)}`,
-    `eindschoonmaak ${euro(t.schoonmaak)} (met huisdier ${euro(Number(t.schoonmaak) + Number(t.huisdier))}), ter plaatse te betalen`,
-    `bedlinnen ${euro(t.bedlinnen)} p.p.`,
-    `keukenlinnen ${euro(t.keukenlinnen)} per set`,
-    `kinderbedje ${euro(t.kinderbed)}`,
-  ].join(' · ');
+    ['7e persoon', `${euro(t.extra_persoon)}`],
+    ['Eindschoonmaak, ter plaatse', `${euro(t.schoonmaak)}`],
+    ['Eindschoonmaak met huisdier', `${euro(Number(t.schoonmaak) + Number(t.huisdier))}`],
+    ['Bedlinnen', `${euro(t.bedlinnen)} p.p.`],
+    ['Keukenlinnen', `${euro(t.keukenlinnen)} per set`],
+    ...extras.map(x => [x.naam, euro(x.prijs)]),
+  ].map(([naam, prijs]) => `<li><span>${esc(naam)}</span><b>${esc(prijs)}</b></li>`).join('\n');
 
   const lmAan = t.lastminute_aan === true || t.lastminute_aan === 'ja';
   const lmWeken = Number(t.lastminute_weken) || 0, lmProcent = Number(t.lastminute_procent) || 0;
@@ -105,7 +111,11 @@ function blokken(i) {
     : '';
 
   const prijzen = {
-    periodes: periodes.map(p => ({ weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week) })),
+    periodes: periodes.map(p => ({
+      naam: p.kort || p.naam, van: p.van || null, tot: p.tot || null,
+      weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week),
+    })),
+    extras,
     extraPersoon: Number(t.extra_persoon) || 0,
     bedlinnen: Number(t.bedlinnen) || 0,
     keukenlinnen: Number(t.keukenlinnen) || 0,
@@ -152,7 +162,8 @@ function blokken(i) {
     'tarieven.tekst': esc(t.tekst),
     'tarieven.rijen': periodes.map(p =>
       `            <tr><td>${esc(p.naam)}</td>${vak(p.weekend)}${vak(p.midweek)}${vak(p.week)}</tr>`).join('\n'),
-    'tarieven.extra': `Extra kosten: ${esc(extra)}.${lmZin ? ' ' + esc(lmZin) : ''}${t.opmerking ? ' ' + esc(t.opmerking) : ''}`,
+    'tarieven.extra': extra,
+    'tarieven.extra_tekst': [lmZin, t.opmerking].filter(Boolean).map(z => `<p class="klein">${esc(z)}</p>`).join('\n'),
     'lastminute.verberg': lastminute ? '' : ' hidden',
     'beheerder.tekst': alineas(i.beheerder.tekst, 'popup-tekst'),
     'tarieven.pillen': periodes.map((p, n) =>
@@ -162,7 +173,8 @@ function blokken(i) {
     'tarieven.huisdier': esc(euro(t.huisdier)),
     'tarieven.bedlinnen': esc(euro(t.bedlinnen)),
     'tarieven.keukenlinnen': esc(euro(t.keukenlinnen)),
-    'tarieven.kinderbed': esc(euro(t.kinderbed)),
+    'tarieven.extras_opties': extras.map((x, n) => `<option value="${n}">${esc(x.naam)} (${esc(euro(x.prijs))})</option>`).join(''),
+    'tarieven.extras_verberg': extras.length ? '' : ' hidden',
 
     'ervaringen.punten': (i.ervaringen.punten || []).filter(p => p && p.titel).map(p =>
       `      <div class="kaart"><p><b>${esc(p.titel)}</b></p><p class="klein">${esc(p.tekst)}</p></div>`).join('\n'),
