@@ -231,3 +231,104 @@ button.dag:hover { outline: 2px solid var(--groen-2); }
 .gekozen li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--grond-2); font-size: 14px; }
 .gekozen .weg { border: 0; background: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; color: var(--tekst-2); }
 .gekozen .weg:hover { background: rgba(0,0,0,.08); }
+
+/* Menuknop (alleen op smalle schermen zichtbaar) */
+.menuknop, .mobiel-boek { display: none; }
+.menuknop { width: 44px; height: 44px; border: 0; background: none; border-radius: 10px; cursor: pointer; padding: 0; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.menuknop span { display: block; width: 22px; height: 2px; border-radius: 2px; background: var(--groen); transition: transform .2s, opacity .2s; }
+.kop.open .menuknop span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.kop.open .menuknop span:nth-child(2) { opacity: 0; }
+.kop.open .menuknop span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* Telefoon: compacter, rustiger, alles netjes uitgelijnd */
+@media (max-width: 760px) {
+  html { scroll-padding-top: 64px; }
+  body { font-size: 15px; line-height: 1.55; }
+  h1 { font-size: 32px; line-height: 1.1; }
+  h2 { font-size: 26px; line-height: 1.2; }
+  h3 { font-size: 20px; }
+  .wrap { padding: 0 20px; }
+  .sectie { padding: 40px 0; }
+  .rij { gap: 28px; }
+  .rij > * { flex-basis: 100%; }
+  .stapel { gap: 14px; }
+  .label { font-size: 11px; }
+  .klein { font-size: 13px; }
+  .knop { min-height: 46px; padding: 10px 20px; font-size: 15px; }
+
+  /* Kop: één regel met merk, Boeken en menuknop; menu klapt eronder uit */
+  .kop nav { flex-wrap: nowrap; padding: 8px 12px 8px 20px; gap: 8px; }
+  .merk { font-size: 19px; gap: 8px; margin-right: auto; }
+  .merk svg { width: 24px; height: 24px; }
+  .mobiel-boek { display: inline-flex; min-height: 38px; padding: 6px 16px; font-size: 14px; }
+  .menuknop { display: flex; }
+  .menu { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 4px 20px 16px; background: var(--grond); border-bottom: 1px solid var(--lijn); box-shadow: 0 12px 24px rgba(0,0,0,.08); font-size: 16px; }
+  .kop.open .menu { display: flex; }
+  .menu a, .menu .verberg { display: block; padding: 14px 0; border-bottom: 1px solid var(--lijn); color: var(--groen); }
+  .menu .knop { display: none; }
+
+  /* Openingsblok: foto bovenaan, tekst eronder */
+  .held { gap: 24px; padding: 16px 0 24px; }
+  .held > div { flex-basis: 100%; }
+  .held .fotos { order: -1; gap: 8px; }
+  .held .intro { font-size: 16px; }
+  .fotos .groot { height: 230px; }
+  .foto { height: 120px; border-radius: 12px; }
+  .knoppen { gap: 10px; }
+  .knoppen .knop { flex: 1 1 100%; }
+  .score { gap: 10px; font-size: 14px; }
+  .score b { font-size: 17px; padding: 6px 10px; }
+
+  /* Kerncijfers: twee kolommen, laatste over de volle breedte */
+  .cijfers { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 40px; border-radius: 12px; }
+  .cijfers div { padding: 14px 16px; }
+  .cijfers div:last-child { grid-column: 1 / -1; }
+  .cijfers b { font-size: 22px; }
+  .cijfers span { font-size: 13px; }
+
+  /* Kaarten en lijsten */
+  .kaarten { gap: 10px; }
+  .kaart { padding: 16px; border-radius: 12px; }
+  .lijst { gap: 10px; }
+  .afstanden div { padding: 12px 0; }
+
+  /* Rondkijken: foto's naast elkaar om door te vegen */
+  .galerij { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -20px; padding: 0 20px 6px; scrollbar-width: none; }
+  .galerij::-webkit-scrollbar { display: none; }
+  .galerij .foto { flex: 0 0 82%; height: 230px; scroll-snap-align: center; border-radius: 12px; }
+
+  /* Tarieven: tabel past op het scherm */
+  table { min-width: 0; font-size: 13px; }
+  td:not(:first-child) { white-space: nowrap; }
+  th { font-size: 11px; letter-spacing: .04em; padding: 12px 8px; }
+  td { padding: 12px 8px; }
+  th:first-child, td:first-child { padding-left: 14px; }
+  th:last-child, td:last-child { padding-right: 14px; text-align: right; }
+  .tabel { border-radius: 12px; }
+  .paneel, .kalender { padding: 18px; border-radius: 14px; gap: 16px; }
+  .kosten li { font-size: 14px; }
+
+  /* Rekenhulp */
+  .rekenrij p { font-size: 14px; }
+  .rekenrij .opt { display: block; font-size: 12px; }
+  .teller { gap: 8px; }
+  .teller button { width: 38px; height: 38px; font-size: 18px; }
+  .som { font-size: 14px; }
+  .som .totaal { font-size: 18px; }
+  .dag { height: 38px; }
+
+  .voet .wrap { flex-direction: column; gap: 6px; }
+  .cijfer-groot { font-size: 44px; }
+  .menu a:last-of-type { border-bottom: 0; }
+}
+
+/* Heel smalle telefoons */
+@media (max-width: 380px) {
+  .merk { font-size: 17px; white-space: nowrap; }
+  .mobiel-boek { padding: 6px 12px; }
+  table { font-size: 12px; }
+  th { font-size: 10px; padding: 10px 5px; letter-spacing: .02em; }
+  td { padding: 10px 5px; }
+  th:first-child, td:first-child { padding-left: 10px; }
+  th:last-child, td:last-child { padding-right: 10px; }
+}

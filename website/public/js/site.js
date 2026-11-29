@@ -17,6 +17,16 @@ const nachten = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12
 const WISSELDAGEN = [1, 5];
 const isWisseldag = datum => WISSELDAGEN.includes(new Date(datum + 'T12:00').getDay());
 
+// Menu op de telefoon: openklappen met de knop, dicht na het kiezen van een onderdeel
+(() => {
+  const knop = $('menuknop'), kop = knop && knop.closest('.kop');
+  if (!knop) return;
+  const zet = open => { kop.classList.toggle('open', open); knop.setAttribute('aria-expanded', String(open)); };
+  knop.addEventListener('click', () => zet(!kop.classList.contains('open')));
+  $('menu').addEventListener('click', e => { if (e.target.closest('a')) zet(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') zet(false); });
+})();
+
 // Tarieven staan in de pagina (blok "prijzen"), ingevuld vanuit de beheerapp
 const P = JSON.parse($('prijzen').textContent);
 
