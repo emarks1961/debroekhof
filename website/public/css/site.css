@@ -332,3 +332,9 @@ button.dag:hover { outline: 2px solid var(--groen-2); }
   th:first-child, td:first-child { padding-left: 10px; }
   th:last-child, td:last-child { padding-right: 10px; }
 }
+
+/* Datumvelden: de iPhone geeft ze een eigen minimale breedte, waardoor ze buiten het kader liepen */
+.raster > *, .veld { min-width: 0; }
+.veld input[type="date"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; min-height: 48px; line-height: 1.2; }
+.veld input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.veld input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 4px; }
