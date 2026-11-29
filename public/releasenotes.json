@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.13.0",
+      "versie": "2.0.13.1",
       "datum": "2026-11-29",
       "commit": "",
+      "wijzigingen": [
+        "De website www.debroekhof.nl opent weer; een dubbele doorverwijzing tussen debroekhof.nl en www zorgde ervoor dat de pagina niet laadde."
+      ]
+    },
+    {
+      "versie": "2.0.13.0",
+      "datum": "2026-11-29",
+      "commit": "7cacbf24392c8746958c4ed014a69536a6b6f9ed",
       "wijzigingen": [
         "Nieuw tabblad Website: hier pas je zelf de teksten, tarieven en foto's van www.debroekhof.nl aan.",
         "Met Opslaan en publiceren staat je wijziging na ongeveer een minuut op de website; een zip uploaden naar Netlify is niet meer nodig.",
