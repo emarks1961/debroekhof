@@ -1,9 +1,20 @@
 {
   "versies": [
     {
-      "versie": "2.0.14.0",
+      "versie": "2.0.15.0",
       "datum": "2026-11-29",
       "commit": "",
+      "wijzigingen": [
+        "Op de website staan kalender, prijsberekening en aanvraag nu in één blok: eerst de datums kiezen, dan personen en extra's opgeven met direct de prijs erbij, en met de knop Boeken een pop-up om de gegevens in te vullen.",
+        "De prijs wordt berekend uit de gekozen datums: weekend, midweek of week(en), met de prijs van de periode waarin de aankomst valt.",
+        "Bij de tarieven onder Website vul je per periode de datums in; de periode zonder datums geldt voor alle andere dagen.",
+        "In de mail van een website-aanvraag staat nu de prijs die de gast zag, en overige extra's komen bij het bericht."
+      ]
+    },
+    {
+      "versie": "2.0.14.0",
+      "datum": "2026-11-29",
+      "commit": "72512e06b5ac1d9218db76d55ca639541004db02",
       "wijzigingen": [
         "Op de website kunnen gasten alleen nog op vrijdag of maandag aankomen en vertrekken; andere dagen zijn in de kalender niet te kiezen.",
         "In de rekenhulp op de website kiezen gasten nu het aantal huisdieren (schoonmaak € 10 extra per dier) en het aantal sets bedlinnen en keukenlinnen, en kunnen ze overige extra's met een bedrag invullen.",
