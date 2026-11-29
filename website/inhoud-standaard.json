@@ -148,43 +148,87 @@
   },
   "tarieven": {
     "titel": "Tarieven 2026–2027",
-    "tekst": "Prijzen per verblijf, inclusief btw, voor maximaal 6 personen. In het hoogseizoen en de schoolvakanties boek je per week; daarbuiten ook een weekend of midweek.",
+    "tekst": "Prijzen per verblijf, inclusief btw, voor maximaal 6 personen. Buiten de vakanties boek je een weekend, midweek of week. In het hoogseizoen en in weken van schoolvakanties is De Broekhof alleen per week te boeken.",
     "periodes": [
       {
         "naam": "Laagseizoen",
         "kort": "Laagseizoen",
         "van": null,
         "tot": null,
+        "wissel": "",
         "weekend": 504,
         "midweek": 560,
         "week": 840
       },
       {
-        "naam": "Kerst & oud en nieuw",
+        "naam": "Kerst en oud & nieuw (vr 18 dec – ma 4 jan)",
         "kort": "Kerst",
         "van": "2026-12-18",
         "tot": "2027-01-04",
+        "wissel": "",
         "weekend": null,
         "midweek": null,
         "week": 980
       },
       {
-        "naam": "Hemelvaart (14–17 mei 2027)",
-        "kort": "Hemelvaart",
+        "naam": "Voorjaarsvakantie (vr 12 – vr 26 feb 2027)",
+        "kort": "Voorjaarsvakantie",
+        "van": "2027-02-12",
+        "tot": "2027-02-26",
+        "wissel": "",
+        "weekend": null,
+        "midweek": null,
+        "week": 980
+      },
+      {
+        "naam": "Pasen (vr 26 mrt – vr 2 apr 2027)",
+        "kort": "Pasen",
+        "van": "2027-03-26",
+        "tot": "2027-04-02",
+        "wissel": "",
+        "weekend": null,
+        "midweek": null,
+        "week": 980
+      },
+      {
+        "naam": "Meivakantie (vr 23 apr – vr 7 mei 2027)",
+        "kort": "Meivakantie",
+        "van": "2027-04-23",
+        "tot": "2027-05-07",
+        "wissel": "",
+        "weekend": null,
+        "midweek": null,
+        "week": 980
+      },
+      {
+        "naam": "Pinksteren (vr 14 – ma 17 mei 2027)",
+        "kort": "Pinksteren",
         "van": "2027-05-14",
         "tot": "2027-05-17",
-        "weekend": null,
+        "wissel": "",
+        "weekend": 560,
         "midweek": null,
         "week": 1309
       },
       {
-        "naam": "Zomer (9 jul–3 sep 2027)",
+        "naam": "Zomer (vr 9 jul – vr 3 sep 2027)",
         "kort": "Zomer",
         "van": "2027-07-09",
         "tot": "2027-09-03",
+        "wissel": "vrijdag",
         "weekend": null,
         "midweek": null,
         "week": 1115
+      },
+      {
+        "naam": "Herfstvakantie (vr 15 – vr 29 okt 2027)",
+        "kort": "Herfstvakantie",
+        "van": "2027-10-15",
+        "tot": "2027-10-29",
+        "wissel": "",
+        "weekend": null,
+        "midweek": null,
+        "week": 980
       }
     ],
     "extra_persoon": 25,

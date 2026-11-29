@@ -113,6 +113,7 @@ function blokken(i) {
   const prijzen = {
     periodes: periodes.map(p => ({
       naam: p.kort || p.naam, van: p.van || null, tot: p.tot || null,
+      wissel: { vrijdag: 5, maandag: 1 }[String(p.wissel || '').toLowerCase()] ?? null,
       weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week),
     })),
     extras,

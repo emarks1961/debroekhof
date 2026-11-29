@@ -15,7 +15,8 @@ const nachten = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12
 
 // Aankomst en vertrek alleen op vrijdag (5) en maandag (1)
 const WISSELDAGEN = [1, 5];
-const isWisseldag = datum => WISSELDAGEN.includes(new Date(datum + 'T12:00').getDay());
+const weekdag = datum => new Date(datum + 'T12:00').getDay();
+const DAGNAAM = { 1: 'maandag', 5: 'vrijdag' };
 
 // Menu op de telefoon: openklappen met de knop, dicht na het kiezen van een onderdeel
 (() => {
@@ -29,6 +30,19 @@ const isWisseldag = datum => WISSELDAGEN.includes(new Date(datum + 'T12:00').get
 
 // Tarieven staan in de pagina (blok "prijzen"), ingevuld vanuit de beheerapp
 const P = JSON.parse($('prijzen').textContent);
+
+// Periode met een vaste wisseldag (bijv. zomer: alleen vrijdag) waar een dag binnen valt
+const vastePeriode = d => P.periodes.find(p => p.wissel != null && p.van && p.tot && d >= p.van && d < p.tot);
+// Wisseldag: vrijdag of maandag, en binnen een periode met vaste wisseldag alleen die dag
+const isWisseldag = datum => {
+  if (!WISSELDAGEN.includes(weekdag(datum))) return false;
+  const p = P.periodes.find(x => x.wissel != null && x.van && x.tot && datum > x.van && datum < x.tot);
+  return !p || weekdag(datum) === p.wissel;
+};
+const wisselTekst = (datum, wat) => {
+  const p = P.periodes.find(x => x.wissel != null && x.van && x.tot && datum > x.van && datum < x.tot);
+  return p ? `${wat} in de periode ${p.naam} alleen op ${DAGNAAM[p.wissel]}.` : `${wat} alleen op vrijdag of maandag.`;
+};
 
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const kal = { bezet: [], geladen: false, offset: 0, aankomst: null, vertrek: null };
@@ -66,7 +80,7 @@ function tekenKalender() {
       const bezet = kal.geladen && isBezet(datum);
       // Een bezette dag kan nog wel vertrekdag zijn als de periode ervoor vrij is
       const kanVertrek = kal.aankomst && !kal.vertrek && datum > kal.aankomst && !overlapt(kal.aankomst, datum);
-      const wissel = WISSELDAGEN.includes(new Date(j, m, d).getDay());
+      const wissel = isWisseldag(iso(j, m, d));
       let el;
       if (!voorbij && !(bezet && !kanVertrek) && !wissel) {
         el = document.createElement('span');
@@ -171,14 +185,28 @@ const verblijf = (function () {
 
   // Verblijf opknippen in weken plus een weekend (vr–ma) of midweek (ma–vr)
   function huur(a, v) {
+    // Eerst knippen op de grenzen van periodes met een vaste wisseldag, daarna per stuk
+    // in weken plus een weekend of midweek; binnen zo'n periode alleen hele weken
+    const grenzen = new Set();
+    P.periodes.filter(p => p.wissel != null && p.van && p.tot).forEach(p => {
+      [p.van, p.tot].forEach(g => { if (g > a && g < v) grenzen.add(g); });
+    });
+    const punten = [a, ...[...grenzen].sort(), v];
     const blokken = [];
-    let d = a, rest = nachten(a, v);
-    while (rest > 0) {
-      const n = rest >= 7 ? 7 : rest;
-      const soort = SOORT[n];
-      if (!soort) return { fout: 'Kies een verblijf van een weekend (vrijdag–maandag), een midweek (maandag–vrijdag) of een of meer weken.' };
-      blokken.push({ van: d, soort, periode: periodeVan(d) });
-      d = plusDagen(d, n); rest -= n;
+    for (let i = 0; i < punten.length - 1; i++) {
+      let d = punten[i], rest = nachten(d, punten[i + 1]);
+      const vast = vastePeriode(d);
+      if (vast && (rest % 7 || weekdag(d) !== vast.wissel)) {
+        const dag = DAGNAAM[vast.wissel];
+        return { fout: `In de periode ${vast.naam} boek je hele weken, van ${dag} tot ${dag}.` };
+      }
+      while (rest > 0) {
+        const n = rest >= 7 ? 7 : rest;
+        const soort = SOORT[n];
+        if (!soort) return { fout: 'Kies een verblijf van een weekend (vrijdag–maandag), een midweek (maandag–vrijdag) of een of meer weken.' };
+        blokken.push({ van: d, soort, periode: periodeVan(d) });
+        d = plusDagen(d, n); rest -= n;
+      }
     }
     let totaal = 0;
     for (const b of blokken) {
@@ -213,8 +241,8 @@ const verblijf = (function () {
     st.bed = Math.min(st.bed, st.pers);
     Object.keys(GRENS).forEach(k => { $(k).textContent = st[k]; });
     const a = $('aankomst').value, v = $('vertrek').value;
-    $('f-aankomst').textContent = a && !isWisseldag(a) ? 'Aankomst alleen op vrijdag of maandag.' : (a && a < vandaag ? 'Deze datum is voorbij.' : '');
-    $('f-vertrek').textContent = v && !isWisseldag(v) ? 'Vertrek alleen op vrijdag of maandag.' : (a && v && v <= a ? 'Vertrek moet na aankomst liggen.' : '');
+    $('f-aankomst').textContent = a && !isWisseldag(a) ? wisselTekst(a, 'Aankomst') : (a && a < vandaag ? 'Deze datum is voorbij.' : '');
+    $('f-vertrek').textContent = v && !isWisseldag(v) ? wisselTekst(v, 'Vertrek') : (a && v && v <= a ? 'Vertrek moet na aankomst liggen.' : '');
 
     let h = null, uitleg = 'Kies je datums in de kalender.';
     if (a && v && !$('f-aankomst').textContent && !$('f-vertrek').textContent) {
