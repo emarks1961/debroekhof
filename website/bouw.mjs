@@ -97,10 +97,21 @@ function blokken(i) {
     `kinderbedje ${euro(t.kinderbed)}`,
   ].join(' · ');
 
+  const lmAan = t.lastminute_aan === true || t.lastminute_aan === 'ja';
+  const lmWeken = Number(t.lastminute_weken) || 0, lmProcent = Number(t.lastminute_procent) || 0;
+  const lastminute = lmAan && lmWeken > 0 && lmProcent > 0;
+  const lmZin = lastminute
+    ? `Kom je binnen ${lmWeken} ${lmWeken === 1 ? 'week' : 'weken'} na het boeken aan, dan krijg je ${String(lmProcent).replace('.', ',')}% last-minute korting op de huur.`
+    : '';
+
   const prijzen = {
     periodes: periodes.map(p => ({ weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week) })),
     extraPersoon: Number(t.extra_persoon) || 0,
     bedlinnen: Number(t.bedlinnen) || 0,
+    keukenlinnen: Number(t.keukenlinnen) || 0,
+    schoonmaak: Number(t.schoonmaak) || 0,
+    huisdier: Number(t.huisdier) || 0,
+    lastminute: lastminute ? { weken: lmWeken, procent: lmProcent } : null,
   };
 
   const hero = (i.kop.fotos || []).slice(0, 3);
@@ -141,7 +152,9 @@ function blokken(i) {
     'tarieven.tekst': esc(t.tekst),
     'tarieven.rijen': periodes.map(p =>
       `            <tr><td>${esc(p.naam)}</td>${vak(p.weekend)}${vak(p.midweek)}${vak(p.week)}</tr>`).join('\n'),
-    'tarieven.extra': `Extra kosten: ${esc(extra)}.${t.opmerking ? ' ' + esc(t.opmerking) : ''}`,
+    'tarieven.extra': `Extra kosten: ${esc(extra)}.${lmZin ? ' ' + esc(lmZin) : ''}${t.opmerking ? ' ' + esc(t.opmerking) : ''}`,
+    'lastminute.verberg': lastminute ? '' : ' hidden',
+    'beheerder.tekst': alineas(i.beheerder.tekst, 'popup-tekst'),
     'tarieven.pillen': periodes.map((p, n) =>
       `          <button type="button" class="pil" data-waarde="${n}" aria-pressed="${n === 0}">${esc(p.kort || p.naam)}</button>`).join('\n'),
     'tarieven.extra_persoon': esc(euro(t.extra_persoon)),

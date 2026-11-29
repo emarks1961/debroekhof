@@ -154,21 +154,54 @@
         </div>
         <p class="klein" id="alleen-week" hidden style="color:var(--oker)">In deze periode alleen per week te boeken.</p>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <p class="klein" style="font-weight:600;color:var(--tekst)" id="pers-label">Aantal personen</p>
+      <div class="rekenrij">
+        <p class="klein" id="pers-label">Aantal personen</p>
         <div class="teller" role="group" aria-labelledby="pers-label">
-          <button type="button" id="pers-min" aria-label="Eén persoon minder">−</button>
+          <button type="button" data-teller="pers" data-stap="-1" aria-label="Eén persoon minder">−</button>
           <output id="pers" aria-live="polite">6</output>
-          <button type="button" id="pers-plus" aria-label="Eén persoon meer">+</button>
+          <button type="button" data-teller="pers" data-stap="1" aria-label="Eén persoon meer">+</button>
         </div>
       </div>
-      <label class="vink"><input type="checkbox" id="linnen"> Bedlinnen voor iedereen ({{tarieven.bedlinnen}} p.p.)</label>
+      <div class="rekenrij">
+        <p class="klein" id="dieren-label">Huisdieren <span class="opt">(schoonmaak +{{tarieven.huisdier}} per dier)</span></p>
+        <div class="teller" role="group" aria-labelledby="dieren-label">
+          <button type="button" data-teller="dieren" data-stap="-1" aria-label="Eén huisdier minder">−</button>
+          <output id="dieren" aria-live="polite">0</output>
+          <button type="button" data-teller="dieren" data-stap="1" aria-label="Eén huisdier meer">+</button>
+        </div>
+      </div>
+      <div class="rekenrij">
+        <p class="klein" id="bed-label">Bedlinnen, sets <span class="opt">({{tarieven.bedlinnen}} per set)</span></p>
+        <div class="teller" role="group" aria-labelledby="bed-label">
+          <button type="button" data-teller="bed" data-stap="-1" aria-label="Eén set bedlinnen minder">−</button>
+          <output id="bed" aria-live="polite">0</output>
+          <button type="button" data-teller="bed" data-stap="1" aria-label="Eén set bedlinnen meer">+</button>
+        </div>
+      </div>
+      <div class="rekenrij">
+        <p class="klein" id="keuken-label">Keukenlinnen, sets <span class="opt">({{tarieven.keukenlinnen}} per set)</span></p>
+        <div class="teller" role="group" aria-labelledby="keuken-label">
+          <button type="button" data-teller="keuken" data-stap="-1" aria-label="Eén set keukenlinnen minder">−</button>
+          <output id="keuken" aria-live="polite">0</output>
+          <button type="button" data-teller="keuken" data-stap="1" aria-label="Eén set keukenlinnen meer">+</button>
+        </div>
+      </div>
+      <div class="raster rekenextra">
+        <label class="veld">Overige extra's<input id="ov-tekst" placeholder="Bijv. kinderbedje" autocomplete="off"></label>
+        <label class="veld">Bedrag (€)<input id="ov-bedrag" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>
+      </div>
+      <label class="veld" id="lm-veld"{{lastminute.verberg}}>Aankomstdatum <span class="opt">(voor de last-minute korting)</span><input id="lm-datum" type="date"></label>
       <div class="som" aria-live="polite">
         <div><span>Huur</span><span id="s-huur"></span></div>
+        <div id="r-korting" hidden><span id="s-korting-label">Last-minute korting</span><span id="s-korting"></span></div>
         <div><span>Extra persoon</span><span id="s-extra"></span></div>
-        <div><span>Bedlinnen</span><span id="s-linnen"></span></div>
+        <div><span id="s-linnen-label">Bedlinnen</span><span id="s-linnen"></span></div>
+        <div><span id="s-keuken-label">Keukenlinnen</span><span id="s-keuken"></span></div>
+        <div id="r-overig" hidden><span id="s-overig-label">Overige extra's</span><span id="s-overig"></span></div>
+        <div><span id="s-schoon-label">Eindschoonmaak</span><span id="s-schoon"></span></div>
         <div class="totaal"><span>Totaal</span><span id="s-totaal"></span></div>
-        <p class="klein">Exclusief eindschoonmaak {{tarieven.schoonmaak}}, ter plaatse te betalen.</p>
+        <p class="klein">De eindschoonmaak betaal je ter plaatse.</p>
+        <p class="klein"><button type="button" class="tekstlink" id="info-open">Informatie van de beheerder</button></p>
       </div>
       <a class="knop" href="#beschikbaarheid">Kies je datums</a>
     </div>
@@ -216,7 +249,7 @@
           <span><i style="background:var(--vrij);border:1px solid #9FBF9A"></i>Vrij</span>
           <span><i style="background:var(--oker)"></i>Bezet</span>
           <span><i style="background:var(--groen-2)"></i>Jouw keuze</span>
-          <span>Vertrekdag is ook aankomstdag</span>
+          <span>Aankomst en vertrek op vrijdag of maandag</span>
         </div>
         <p class="kal-melding" id="kal-melding"></p>
       </div>
@@ -284,6 +317,12 @@
 </section>
 
 </main>
+
+<dialog class="popup" id="info-beheerder" aria-labelledby="info-titel">
+  <h3 id="info-titel">Informatie van de beheerder</h3>
+{{beheerder.tekst}}
+  <form method="dialog"><button class="knop">Sluiten</button></form>
+</dialog>
 
 <footer class="voet">
   <div class="wrap">

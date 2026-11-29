@@ -1,9 +1,21 @@
 {
   "versies": [
     {
-      "versie": "2.0.13.1",
+      "versie": "2.0.14.0",
       "datum": "2026-11-29",
       "commit": "",
+      "wijzigingen": [
+        "Op de website kunnen gasten alleen nog op vrijdag of maandag aankomen en vertrekken; andere dagen zijn in de kalender niet te kiezen.",
+        "In de rekenhulp op de website kiezen gasten nu het aantal huisdieren (schoonmaak € 10 extra per dier) en het aantal sets bedlinnen en keukenlinnen, en kunnen ze overige extra's met een bedrag invullen.",
+        "De rekenhulp geeft last-minute korting als de aankomst binnen de ingestelde weken valt (nu 10% binnen 6 weken); aan- of uitzetten, weken en percentage regel je onder Website.",
+        "Onder de rekenhulp staat de link 'Informatie van de beheerder' met een tekst die je onder Website zelf aanpast.",
+        "In de privacyverklaring staat de zin over nieuwsbrieven niet meer."
+      ]
+    },
+    {
+      "versie": "2.0.13.1",
+      "datum": "2026-11-29",
+      "commit": "3a24a9c5b64f5ceffdca8894506780066db0897e",
       "wijzigingen": [
         "De website www.debroekhof.nl opent weer; een dubbele doorverwijzing tussen debroekhof.nl en www zorgde ervoor dat de pagina niet laadde."
       ]

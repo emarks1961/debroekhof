@@ -195,3 +195,16 @@ button.dag:hover { outline: 2px solid var(--groen-2); }
   .raster.drie > :first-child { grid-column: 1 / -1; }
   .paneel { padding: 20px; }
 }
+
+/* Rekenhulp: tellers, overige extra's, informatie van de beheerder */
+.rekenrij { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rekenrij p { font-weight: 600; color: var(--tekst); }
+.rekenrij .opt { font-weight: 400; color: var(--tekst-2); }
+.rekenextra { gap: 12px; }
+.tekstlink { background: none; border: 0; padding: 0; font: inherit; color: var(--groen-2); text-decoration: underline; cursor: pointer; }
+.popup { max-width: 560px; width: calc(100% - 32px); border: 0; border-radius: 14px; padding: 28px; color: var(--tekst); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.popup::backdrop { background: rgba(20, 30, 22, .45); }
+.popup h3 { margin-bottom: 12px; }
+.popup p { margin-bottom: 10px; color: var(--tekst-2); }
+.popup form { margin-top: 16px; text-align: right; }
+.dag.geen { background: transparent; color: #8FA38A; }

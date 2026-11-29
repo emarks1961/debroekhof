@@ -4,9 +4,24 @@
     "titel": "Rust, ruimte en bos rondom",
     "intro": "Een ruim honderd jaar oude boerderij aan de rand van de Veluwe, in 2008 verbouwd tot comfortabel vakantiehuis met behoud van haar karakter. Een groot grasveld, bos aan de ene kant, weiland aan de andere.",
     "fotos": [
-      { "src": "/img/buitenkant.jpg", "breedte": 1600, "hoogte": 1069, "alt": "De Broekhof: bakstenen boerderij met knotlinde, terras en picknicktafel, met bos erachter" },
-      { "src": "/img/woonkamer.jpg", "breedte": 1100, "hoogte": 735, "alt": "Lichte woonkamer met banken en grote ramen met uitzicht op het groen" },
-      { "src": "/img/terras.jpg", "breedte": 1080, "hoogte": 1616, "alt": "Picknicktafel op het terras naast de boerderij, met knotlinden op het erf" }
+      {
+        "src": "/img/buitenkant.jpg",
+        "breedte": 1600,
+        "hoogte": 1069,
+        "alt": "De Broekhof: bakstenen boerderij met knotlinde, terras en picknicktafel, met bos erachter"
+      },
+      {
+        "src": "/img/woonkamer.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Lichte woonkamer met banken en grote ramen met uitzicht op het groen"
+      },
+      {
+        "src": "/img/terras.jpg",
+        "breedte": 1080,
+        "hoogte": 1616,
+        "alt": "Picknicktafel op het terras naast de boerderij, met knotlinden op het erf"
+      }
     ]
   },
   "score": {
@@ -18,20 +33,62 @@
   "huis": {
     "tekst": "De woonkamer van zo'n 50 m² heeft een open keuken, een zithoek en een eettafel voor zeven. Vanuit de kamer stap je zo het ruime terras op. Beneden is ook een flexibele ruimte die dienst doet als speelhoek, extra eetkamer of werkplek.\n\nDe keuken is compleet, met keramische kookplaat en afzuiging, combimagnetron, koelkast en vaatwasser. In de bijkeuken met eigen buitendeur staan wasmachine en droger.",
     "kaarten": [
-      { "label": "Begane grond", "titel": "Woonkamer met open keuken", "tekst": "Tweepersoonsslaapkamer (12 m²) met eigen badkamer · flexruimte (16 m²) · bijkeuken" },
-      { "label": "Verdieping", "titel": "Twee ruime slaapkamers", "tekst": "Elk 20 m² · badkamer met douche" },
-      { "label": "Buiten", "titel": "Groot grasveld met twee knotlinden", "tekst": "Grenst aan bos en weiland · grote picknicktafel en tuinmeubilair · parkeren voor 3 auto's op eigen oprit" }
+      {
+        "label": "Begane grond",
+        "titel": "Woonkamer met open keuken",
+        "tekst": "Tweepersoonsslaapkamer (12 m²) met eigen badkamer · flexruimte (16 m²) · bijkeuken"
+      },
+      {
+        "label": "Verdieping",
+        "titel": "Twee ruime slaapkamers",
+        "tekst": "Elk 20 m² · badkamer met douche"
+      },
+      {
+        "label": "Buiten",
+        "titel": "Groot grasveld met twee knotlinden",
+        "tekst": "Grenst aan bos en weiland · grote picknicktafel en tuinmeubilair · parkeren voor 3 auto's op eigen oprit"
+      }
     ]
   },
   "rondkijken": {
     "tekst": "De woonkamer met de hoge ramen, en het erf tussen de knotlinden.",
     "fotos": [
-      { "src": "/img/woonkamer-ramen.jpg", "breedte": 1100, "hoogte": 735, "alt": "Zithoek in de woonkamer bij de hoge ramen" },
-      { "src": "/img/zithoek.jpg", "breedte": 1100, "hoogte": 735, "alt": "Woonkamer met twee banken, salontafel en televisie" },
-      { "src": "/img/tv-hoek.jpg", "breedte": 1100, "hoogte": 735, "alt": "Leren fauteuil, antieke kist met televisie en de deur naar buiten" },
-      { "src": "/img/uitzicht-keuken.jpg", "breedte": 1100, "hoogte": 735, "alt": "Uitzicht vanuit het keukenraam op het weiland" },
-      { "src": "/img/voorkant.jpg", "breedte": 1100, "hoogte": 735, "alt": "Voorkant van de boerderij tussen de knotlinden" },
-      { "src": "/img/herfst.jpg", "breedte": 1100, "hoogte": 1466, "alt": "De boerderij in de herfst, met picknicktafel op het grasveld" }
+      {
+        "src": "/img/woonkamer-ramen.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Zithoek in de woonkamer bij de hoge ramen"
+      },
+      {
+        "src": "/img/zithoek.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Woonkamer met twee banken, salontafel en televisie"
+      },
+      {
+        "src": "/img/tv-hoek.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Leren fauteuil, antieke kist met televisie en de deur naar buiten"
+      },
+      {
+        "src": "/img/uitzicht-keuken.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Uitzicht vanuit het keukenraam op het weiland"
+      },
+      {
+        "src": "/img/voorkant.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Voorkant van de boerderij tussen de knotlinden"
+      },
+      {
+        "src": "/img/herfst.jpg",
+        "breedte": 1100,
+        "hoogte": 1466,
+        "alt": "De boerderij in de herfst, met picknicktafel op het grasveld"
+      }
     ]
   },
   "voorzieningen": {
@@ -41,26 +98,86 @@
   "omgeving": {
     "tekst": "Je stapt de deur uit het bos in. Fietsen, wandelen, mountainbiken en paardrijden kan vanaf het erf. Gasten zien regelmatig wilde dieren in de tuin. Het laatste stuk van de toegangsweg is onverhard. In de buurt lopen onder meer het Marskramerpad en het Appense Schouwpad (12 km).\n\nApeldoorn met Paleis Het Loo en Apenheul, en de Hanzesteden Deventer en Zutphen liggen op korte afstand.",
     "plekken": [
-      { "naam": "Recreatiepark Bussloo", "tekst": "Grote plas met zwemstranden", "afstand": "Vlakbij" },
-      { "naam": "Thermen Bussloo", "tekst": "Sauna en wellness", "afstand": "Vlakbij" },
-      { "naam": "Golfbaan De Breuninkhof", "tekst": "9 holes, plus pitch & putt", "afstand": "Vlakbij" },
-      { "naam": "Klarenbeek", "tekst": "Supermarkt en restaurant", "afstand": "ca. 2 km" },
-      { "naam": "Golfbaan De Scherpenberg", "tekst": "18 holes", "afstand": "ca. 5 km" }
+      {
+        "naam": "Recreatiepark Bussloo",
+        "tekst": "Grote plas met zwemstranden",
+        "afstand": "Vlakbij"
+      },
+      {
+        "naam": "Thermen Bussloo",
+        "tekst": "Sauna en wellness",
+        "afstand": "Vlakbij"
+      },
+      {
+        "naam": "Golfbaan De Breuninkhof",
+        "tekst": "9 holes, plus pitch & putt",
+        "afstand": "Vlakbij"
+      },
+      {
+        "naam": "Klarenbeek",
+        "tekst": "Supermarkt en restaurant",
+        "afstand": "ca. 2 km"
+      },
+      {
+        "naam": "Golfbaan De Scherpenberg",
+        "tekst": "18 holes",
+        "afstand": "ca. 5 km"
+      }
     ],
     "fotos": [
-      { "src": "/img/rododendronlaan.jpg", "breedte": 1100, "hoogte": 735, "alt": "Bospad met bloeiende rododendrons in de buurt van het huis" },
-      { "src": "/img/bospad.jpg", "breedte": 1080, "hoogte": 1616, "alt": "Lange laan onder hoge bomen" },
-      { "src": "/img/wandelroute.jpg", "breedte": 1080, "hoogte": 1616, "alt": "Bordjes van het Marskramerpad en het Appense Schouwpad", "positie": "center 35%" }
+      {
+        "src": "/img/rododendronlaan.jpg",
+        "breedte": 1100,
+        "hoogte": 735,
+        "alt": "Bospad met bloeiende rododendrons in de buurt van het huis"
+      },
+      {
+        "src": "/img/bospad.jpg",
+        "breedte": 1080,
+        "hoogte": 1616,
+        "alt": "Lange laan onder hoge bomen"
+      },
+      {
+        "src": "/img/wandelroute.jpg",
+        "breedte": 1080,
+        "hoogte": 1616,
+        "alt": "Bordjes van het Marskramerpad en het Appense Schouwpad",
+        "positie": "center 35%"
+      }
     ]
   },
   "tarieven": {
     "titel": "Tarieven 2026–2027",
     "tekst": "Prijzen per verblijf, inclusief btw, voor maximaal 6 personen. In het hoogseizoen en de schoolvakanties boek je per week; daarbuiten ook een weekend of midweek.",
     "periodes": [
-      { "naam": "Laagseizoen", "kort": "Laagseizoen", "weekend": 504, "midweek": 560, "week": 840 },
-      { "naam": "Kerst & oud en nieuw", "kort": "Kerst", "weekend": null, "midweek": null, "week": 980 },
-      { "naam": "Hemelvaart (14–17 mei 2027)", "kort": "Hemelvaart", "weekend": null, "midweek": null, "week": 1309 },
-      { "naam": "Zomer (9 jul–3 sep 2027)", "kort": "Zomer", "weekend": null, "midweek": null, "week": 1115 }
+      {
+        "naam": "Laagseizoen",
+        "kort": "Laagseizoen",
+        "weekend": 504,
+        "midweek": 560,
+        "week": 840
+      },
+      {
+        "naam": "Kerst & oud en nieuw",
+        "kort": "Kerst",
+        "weekend": null,
+        "midweek": null,
+        "week": 980
+      },
+      {
+        "naam": "Hemelvaart (14–17 mei 2027)",
+        "kort": "Hemelvaart",
+        "weekend": null,
+        "midweek": null,
+        "week": 1309
+      },
+      {
+        "naam": "Zomer (9 jul–3 sep 2027)",
+        "kort": "Zomer",
+        "weekend": null,
+        "midweek": null,
+        "week": 1115
+      }
     ],
     "extra_persoon": 25,
     "schoonmaak": 90,
@@ -68,17 +185,32 @@
     "bedlinnen": 10,
     "keukenlinnen": 7,
     "kinderbed": 15,
-    "opmerking": "Boek je binnen 4 weken voor aankomst, dan krijg je last-minute korting."
+    "opmerking": "",
+    "lastminute_aan": true,
+    "lastminute_weken": 6,
+    "lastminute_procent": 10
   },
   "ervaringen": {
     "punten": [
-      { "titel": "Ligging in het bos", "tekst": "Rust, wilde dieren in de tuin en fietsroutes vanaf de deur." },
-      { "titel": "Ruim en schoon", "tekst": "Veel ruimte binnen en buiten, goed verzorgd en compleet ingericht." },
-      { "titel": "Persoonlijk contact", "tekst": "Een vriendelijke verhuurder die snel reageert." }
+      {
+        "titel": "Ligging in het bos",
+        "tekst": "Rust, wilde dieren in de tuin en fietsroutes vanaf de deur."
+      },
+      {
+        "titel": "Ruim en schoon",
+        "tekst": "Veel ruimte binnen en buiten, goed verzorgd en compleet ingericht."
+      },
+      {
+        "titel": "Persoonlijk contact",
+        "tekst": "Een vriendelijke verhuurder die snel reageert."
+      }
     ]
   },
   "familie": {
     "titel": "Een familiehuis",
     "tekst": "Petra's vader kocht de boerderij en verbouwde haar in 2008, met oog voor de originele details. Nu verhuurt Petra het huis namens de familie, en ontvangt ze graag gasten die net zo van de plek genieten als zij."
+  },
+  "beheerder": {
+    "tekst": "Aankomst en vertrek zijn op vrijdag of maandag. Je bent welkom vanaf 16:00 uur en vertrekt uiterlijk om 10:00 uur.\n\nNa onze bevestiging betaal je binnen 7 dagen een aanbetaling van 25% van de huur plus de borg. Het restant betaal je uiterlijk 4 weken voor aankomst. De borg krijg je binnen 7 dagen na vertrek terug.\n\nDe eindschoonmaak betaal je ter plaatse. Heb je vragen? Mail gerust naar info@debroekhof.nl."
   }
 }
