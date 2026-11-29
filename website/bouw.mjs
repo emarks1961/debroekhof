@@ -33,6 +33,10 @@ async function inhoudUitSupabase() {
   const res = await fetch(`${env('SUPABASE_URL')}/rest/v1/website_inhoud?select=sleutel,waarde`, {
     headers: { apikey: env('SUPABASE_ANON_KEY'), Authorization: `Bearer ${env('SUPABASE_ANON_KEY')}` },
   });
+  if (res.status === 404) {      // tabel nog niet aangemaakt (SQL nog niet gedraaid)
+    console.log('Tabel website_inhoud bestaat nog niet: standaardinhoud gebruikt.');
+    return {};
+  }
   if (!res.ok) throw new Error(`Inhoud ophalen uit Supabase mislukt (HTTP ${res.status}): ${await res.text()}`);
   const rijen = await res.json();
   console.log(`Inhoud uit Supabase: ${rijen.map(r => r.sleutel).join(', ') || '(nog niets)'}`);
@@ -163,7 +167,11 @@ async function haalFotos() {
   for (const [pad, naam] of opTeHalen) {
     const url = `${env('SUPABASE_URL')}/storage/v1/object/public/${FOTO_BUCKET}/${pad.split('/').map(encodeURIComponent).join('/')}`;
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`Foto ${pad} ophalen mislukt (HTTP ${res.status})`);
+    if (res.status === 404) {      // tabel nog niet aangemaakt (SQL nog niet gedraaid)
+    console.log('Tabel website_inhoud bestaat nog niet: standaardinhoud gebruikt.');
+    return {};
+  }
+  if (!res.ok) throw new Error(`Foto ${pad} ophalen mislukt (HTTP ${res.status})`);
     writeFileSync(new URL('img/' + naam, DIST), Buffer.from(await res.arrayBuffer()));
   }
   if (opTeHalen.size) console.log(`${opTeHalen.size} geüploade foto('s) opgehaald.`);
