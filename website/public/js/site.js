@@ -283,6 +283,7 @@ const verblijf = (function () {
     laatste = h ? {
       aankomst: a, vertrek: v, personen: st.pers, huisdieren: st.dieren, bedlinnen: st.bed, keukenlinnen: st.keuken,
       kinderbed: gekozen.some(x => /kinderbed/i.test(x.naam)), overigTekst: ovTekst, overigBedrag: ovBedrag, totaal,
+      bruto: h.totaal + extra, korting,   // huur inclusief 7e persoon
       prijsindicatie: [
         `Huur ${h.tekst}: ${euro(h.totaal)}`,
         korting ? `last-minute korting ${procent}%: − ${euro(korting)}` : '',
@@ -408,6 +409,7 @@ form.addEventListener('submit', async e => {
         bedlinnen: v.bedlinnen, keukenlinnen: v.keukenlinnen, kinderbed: v.kinderbed,
         overige_extras: v.overigTekst, prijs_overige_extras: v.overigBedrag,
         prijsindicatie: v.prijsindicatie,
+        bruto_huurprijs: v.bruto, lastminute_korting: v.korting,
       }),
     });
     const j = await r.json().catch(() => ({}));
