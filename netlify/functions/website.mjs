@@ -202,7 +202,10 @@ function knop(href, tekst) {
   return `<a href="${esc(href)}" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 16px;border-radius:4px;text-decoration:none;font-weight:bold;background:#8c6d3f;color:#fff">${tekst}</a>`;
 }
 
-function aanvraagMailInfo(a, prijsindicatie) {
+// Link naar de agenda van De Broekhof in Micazu (instelling micazu_kalender_url, anders de Micazu-site)
+const MICAZU_STANDAARD = 'https://www.micazu.nl/';
+
+function aanvraagMailInfo(a, prijsindicatie, micazuUrl = MICAZU_STANDAARD) {
   const rij = (k, v) => `<tr><td style="padding:3px 16px 3px 0;color:#666">${k}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`;
   const basis = (env('URL') || '').replace(/\/$/, '');
   const link = basis ? `${basis}/?aanvraag=${encodeURIComponent(a.id)}` : '';
@@ -220,6 +223,8 @@ function aanvraagMailInfo(a, prijsindicatie) {
     <div style="background:#fffbeb;border:1px solid #f0cc70;padding:12px 16px;margin:16px 0">
       <p style="margin:0 0 8px">De datums zijn nog <b>niet</b> geblokkeerd. Ga je akkoord, maak dan de boeking aan;
       alle gegevens uit de aanvraag staan dan al ingevuld.</p>
+      <p style="margin:0 0 8px">Check eerst even de <a href="${esc(micazuUrl)}" style="color:#8c6d3f;font-weight:bold">Micazu-kalender</a>
+      of er niet toevallig een andere boeking voor deze datums is binnengekomen.</p>
       ${link ? knop(link, '📅 Boeking aanmaken in de beheerapp') : ''}
     </div>
     <p>Antwoorden aan de aanvrager kan direct op deze mail.</p>`;
@@ -337,7 +342,7 @@ async function aanvraag(req, context) {
   await mail({
     naar: inst.email_info || 'info@debroekhof.nl',
     onderwerp: `Website-aanvraag: ${a.naam}, ${periode}`,
-    html: aanvraagMailInfo(rij, prijsindicatie),
+    html: aanvraagMailInfo(rij, prijsindicatie, inst.micazu_kalender_url || MICAZU_STANDAARD),
     tekst: `Website-aanvraag van ${a.naam} (${a.email}) voor ${periode}, ${a.personen} personen.`,
     antwoordAan: a.email,
     soort: 'website-aanvraag',
