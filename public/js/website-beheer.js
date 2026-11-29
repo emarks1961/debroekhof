@@ -52,7 +52,13 @@
       { v: 'bedlinnen', l: 'Bedlinnen per persoon €', t: 'getal' },
       { v: 'keukenlinnen', l: 'Keukenlinnen per set €', t: 'getal' },
       { v: 'kinderbed', l: 'Kinderbedje €', t: 'getal' },
-      { v: 'opmerking', l: 'Opmerking (bijv. over last-minute korting)', t: 'lang' },
+      { v: 'lastminute_aan', l: 'Last-minute korting geven', t: 'janee' },
+      { v: 'lastminute_weken', l: 'Last-minute: aankomst binnen (weken)', t: 'getal' },
+      { v: 'lastminute_procent', l: 'Last-minute: korting op de huur (%)', t: 'getal' },
+      { v: 'opmerking', l: 'Extra opmerking onder de tarieven (mag leeg)', t: 'lang' },
+    ] },
+    { sleutel: 'beheerder', titel: 'Informatie van de beheerder (pop-up bij de rekenhulp)', velden: [
+      { v: 'tekst', l: 'Tekst (lege regel = nieuwe alinea)', t: 'lang' },
     ] },
     { sleutel: 'ervaringen', titel: 'Wat gasten waarderen', velden: [
       { v: 'punten', l: 'Punten', t: 'lijst', kol: [['titel', 'Titel'], ['tekst', 'Tekst']] },
@@ -200,6 +206,14 @@
     def.velden.filter(v => v.t !== 'getal').forEach(v => {
       const label = el('label', {}, v.l);
       let veld;
+      if (v.t === 'janee') {
+        veld = el('input', { type: 'checkbox', 'aria-label': v.l, checked: obj[v.v] === true,
+          style: 'width:20px;height:20px;accent-color:var(--gold)',
+          onchange: e => { obj[v.v] = e.target.checked; markeer(); } });
+        body.append(el('div', { class: 'field', style: 'display:flex;align-items:center;gap:10px' },
+          veld, el('span', { style: 'font-size:.9rem;color:var(--text)' }, v.l)));
+        return;
+      }
       if (v.t === 'lijst') veld = lijstVeld(obj, v);
       else if (v.t === 'fotos') veld = fotoVeld(obj, v);
       else veld = invoer(obj, v.v, v.t, v.l);

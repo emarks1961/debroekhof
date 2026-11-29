@@ -80,6 +80,9 @@ function plusDagen(iso, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+// Aankomst en vertrek alleen op vrijdag of maandag
+const wisseldag = iso => [1, 5].includes(new Date(iso + 'T12:00:00Z').getUTCDay());
+
 function geldigeDatum(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(s + 'T12:00:00Z');
@@ -288,9 +291,11 @@ async function aanvraag(req, context) {
   }
   if (!geldigeDatum(a.aankomst)) velden.aankomst = 'Kies een aankomstdatum.';
   else if (a.aankomst < vandaag()) velden.aankomst = 'De aankomstdatum ligt in het verleden.';
+  else if (!wisseldag(a.aankomst)) velden.aankomst = 'Aankomst kan alleen op vrijdag of maandag.';
   if (!geldigeDatum(a.vertrek)) velden.vertrek = 'Kies een vertrekdatum.';
   else if (geldigeDatum(a.aankomst) && a.vertrek <= a.aankomst) velden.vertrek = 'De vertrekdatum moet na de aankomstdatum liggen.';
   else if (a.vertrek > plusDagen(vandaag(), 730)) velden.vertrek = 'Zo ver vooruit kun je nog niet aanvragen.';
+  else if (!wisseldag(a.vertrek)) velden.vertrek = 'Vertrek kan alleen op vrijdag of maandag.';
   if (a.personen < 2 || a.personen > 7) velden.personen = 'Het huis is voor 2 tot 7 personen.';
   if (a.huisdieren < 0 || a.huisdieren > 3) velden.huisdieren = 'Maximaal 3 huisdieren, in overleg.';
   if (a.bedlinnen < 0 || a.bedlinnen > Math.max(a.personen, 0)) velden.bedlinnen = 'Hooguit één set bedlinnen per persoon.';

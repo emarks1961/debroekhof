@@ -10,11 +10,24 @@ const vandaag = (() => { const n = new Date(); return iso(n.getFullYear(), n.get
 const $ = id => document.getElementById(id);
 
 // ── Prijscalculator ─────────────────────────────────────────────────────
-(function calculator() {
+// Aankomst en vertrek alleen op vrijdag (5) en maandag (1)
+const WISSELDAGEN = [1, 5];
+const isWisseldag = datum => WISSELDAGEN.includes(new Date(datum + 'T12:00').getDay());
+
+const calc = (function calculator() {
   // Tarieven staan in de pagina (blok "prijzen"), ingevuld vanuit de beheerapp
   const P = JSON.parse($('prijzen').textContent);
-  const st = { seizoen: '0', verblijf: 'week', pers: 6, linnen: false };
+  const st = { seizoen: '0', verblijf: 'week', pers: 6, dieren: 0, bed: 0, keuken: 0 };
+  const GRENS = { pers: [2, 7], dieren: [0, 3], bed: [0, 7], keuken: [0, 3] };
   const kan = (s, v) => P.periodes[s] && P.periodes[s][v] !== null && P.periodes[s][v] !== undefined;
+  const sets = n => `${n} ${n === 1 ? 'set' : 'sets'}`;
+
+  function lastMinute() {
+    const lm = P.lastminute, d = $('lm-datum').value;
+    if (!lm || !d || d < vandaag) return 0;
+    const dagen = Math.round((new Date(d + 'T12:00') - new Date(vandaag + 'T12:00')) / 86400000);
+    return dagen < lm.weken * 7 ? lm.procent : 0;
+  }
 
   function teken() {
     const alleenWeek = !kan(st.seizoen, 'weekend') && !kan(st.seizoen, 'midweek');
@@ -27,14 +40,33 @@ const $ = id => document.getElementById(id);
       });
     });
     $('alleen-week').hidden = !alleenWeek;
-    $('pers').textContent = st.pers;
+    st.bed = Math.min(st.bed, st.pers);
+    Object.keys(GRENS).forEach(k => { $(k).textContent = st[k]; });
+
     const huur = (P.periodes[st.seizoen] || {})[st.verblijf] || 0;
+    const procent = lastMinute();
+    const korting = Math.round(huur * procent / 100);
     const extra = Math.max(0, st.pers - 6) * P.extraPersoon;
-    const linnen = st.linnen ? st.pers * P.bedlinnen : 0;
+    const bed = st.bed * P.bedlinnen, keuken = st.keuken * P.keukenlinnen;
+    const ovBedrag = Math.max(0, Number(String($('ov-bedrag').value).replace(',', '.')) || 0);
+    const ovTekst = $('ov-tekst').value.trim();
+    const schoon = P.schoonmaak + st.dieren * P.huisdier;
+
     $('s-huur').textContent = euro(huur);
+    $('r-korting').hidden = !korting;
+    $('s-korting-label').textContent = `Last-minute korting (${String(procent).replace('.', ',')}%)`;
+    $('s-korting').textContent = '− ' + euro(korting);
     $('s-extra').textContent = euro(extra);
-    $('s-linnen').textContent = euro(linnen);
-    $('s-totaal').textContent = euro(huur + extra + linnen);
+    $('s-linnen-label').textContent = `Bedlinnen (${sets(st.bed)})`;
+    $('s-linnen').textContent = euro(bed);
+    $('s-keuken-label').textContent = `Keukenlinnen (${sets(st.keuken)})`;
+    $('s-keuken').textContent = euro(keuken);
+    $('r-overig').hidden = !ovBedrag && !ovTekst;
+    $('s-overig-label').textContent = ovTekst ? `Overige extra's: ${ovTekst}` : "Overige extra's";
+    $('s-overig').textContent = euro(ovBedrag);
+    $('s-schoon-label').textContent = st.dieren ? `Eindschoonmaak (met ${st.dieren} ${st.dieren === 1 ? 'huisdier' : 'huisdieren'})` : 'Eindschoonmaak';
+    $('s-schoon').textContent = euro(schoon);
+    $('s-totaal').textContent = euro(huur - korting + extra + bed + keuken + ovBedrag + schoon);
   }
 
   document.querySelectorAll('.pillen').forEach(groep => groep.addEventListener('click', e => {
@@ -43,10 +75,30 @@ const $ = id => document.getElementById(id);
     st[groep.dataset.groep] = p.dataset.waarde;
     teken();
   }));
-  $('pers-min').addEventListener('click', () => { st.pers = Math.max(2, st.pers - 1); teken(); });
-  $('pers-plus').addEventListener('click', () => { st.pers = Math.min(7, st.pers + 1); teken(); });
-  $('linnen').addEventListener('change', e => { st.linnen = e.target.checked; teken(); });
+  document.querySelectorAll('[data-teller]').forEach(k => k.addEventListener('click', () => {
+    const n = k.dataset.teller, [min, max] = GRENS[n];
+    st[n] = Math.min(n === 'bed' ? st.pers : max, Math.max(min, st[n] + Number(k.dataset.stap)));
+    teken();
+  }));
+  ['ov-tekst', 'ov-bedrag'].forEach(id => $(id).addEventListener('input', teken));
+  const lm = $('lm-datum');
+  lm.min = vandaag;
+  lm.addEventListener('change', () => {
+    $('lm-datum').setCustomValidity(lm.value && !isWisseldag(lm.value) ? 'Aankomst kan alleen op vrijdag of maandag.' : '');
+    lm.reportValidity();
+    teken();
+  });
+
+  // Informatie van de beheerder
+  const popup = $('info-beheerder');
+  $('info-open').addEventListener('click', () => popup.showModal());
+  popup.addEventListener('click', e => { if (e.target === popup) popup.close(); });
+
   teken();
+  return {
+    // Gekozen datums in de kalender of het formulier → aankomstdatum in de rekenhulp
+    aankomst(datum) { if (datum) { lm.value = datum; teken(); } },
+  };
 })();
 
 // ── Bezettingskalender ──────────────────────────────────────────────────
@@ -87,8 +139,13 @@ function tekenKalender() {
       const bezet = kal.geladen && isBezet(datum);
       // Een bezette dag kan nog wel vertrekdag zijn als de periode ervoor vrij is
       const kanVertrek = kal.aankomst && !kal.vertrek && datum > kal.aankomst && !overlapt(kal.aankomst, datum);
+      const wissel = WISSELDAGEN.includes(new Date(j, m, d).getDay());
       let el;
-      if (voorbij || (bezet && !kanVertrek)) {
+      if (!voorbij && !(bezet && !kanVertrek) && !wissel) {
+        el = document.createElement('span');
+        el.className = 'dag geen';
+        el.title = 'Aankomst en vertrek alleen op vrijdag of maandag';
+      } else if (voorbij || (bezet && !kanVertrek)) {
         el = document.createElement('span');
         el.className = 'dag' + (voorbij ? ' voorbij' : ' bezet');
         if (bezet && !voorbij) el.title = 'Bezet';
@@ -122,6 +179,7 @@ function kiesDatum(datum) {
   if (!kal.aankomst || kal.vertrek || datum <= kal.aankomst) {
     kal.aankomst = datum; kal.vertrek = null;
     form.aankomst.value = datum; form.vertrek.value = '';
+    calc.aankomst(datum);
     melding(`Aankomst ${nl(datum)}. Kies nu je vertrekdag.`);
   } else if (overlapt(kal.aankomst, datum)) {
     melding('In die periode is het huis al (deels) bezet. Kies een eerdere vertrekdag.', true);
@@ -150,6 +208,7 @@ $('kal-verder').addEventListener('click', () => { kal.offset = Math.min(22, kal.
   } else {
     melding('');
   }
+  calc.aankomst(kal.aankomst);
   if (kal.aankomst) {
     const a = new Date(kal.aankomst + 'T12:00'), n = new Date();
     kal.offset = Math.max(0, (a.getFullYear() - n.getFullYear()) * 12 + a.getMonth() - n.getMonth());
@@ -208,8 +267,10 @@ function controleer(d) {
   if (!d.land.trim()) f.land = 'Vul je land in.';
   if (!d.aankomst) f.aankomst = 'Kies een aankomstdatum.';
   else if (d.aankomst < vandaag) f.aankomst = 'De aankomstdatum ligt in het verleden.';
+  else if (!isWisseldag(d.aankomst)) f.aankomst = 'Aankomst kan alleen op vrijdag of maandag.';
   if (!d.vertrek) f.vertrek = 'Kies een vertrekdatum.';
   else if (d.aankomst && d.vertrek <= d.aankomst) f.vertrek = 'De vertrekdatum moet na de aankomstdatum liggen.';
+  else if (!isWisseldag(d.vertrek)) f.vertrek = 'Vertrek kan alleen op vrijdag of maandag.';
   if (!f.aankomst && !f.vertrek && kal.geladen && overlapt(d.aankomst, d.vertrek)) f.aankomst = 'In deze periode is het huis al (deels) bezet.';
   return f;
 }
