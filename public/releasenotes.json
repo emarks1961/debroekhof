@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.16.0",
+      "versie": "2.0.16.1",
       "datum": "2026-11-29",
       "commit": "",
+      "wijzigingen": [
+        "Maak je een boeking aan vanuit een website-aanvraag, dan staan de bruto huurprijs en de last-minute korting die de gast zag nu al ingevuld."
+      ]
+    },
+    {
+      "versie": "2.0.16.0",
+      "datum": "2026-11-29",
+      "commit": "a43a2cd3c6f83089981b6e18a8db5d0ac8aa3ebe",
       "wijzigingen": [
         "Per periode kun je nu een vaste wisseldag kiezen (alleen vrijdag of alleen maandag). Gasten boeken dan alleen hele weken van die dag tot die dag.",
         "De periodes en prijzen op de website zijn gelijk aan Micazu: kerst en oud & nieuw, voorjaarsvakantie, Pasen, meivakantie en herfstvakantie € 980 per week, Pinksteren € 560 per weekend, zomer € 1.115 per week van vrijdag tot vrijdag.",

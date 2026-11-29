@@ -2726,6 +2726,8 @@ async function openAanvraagUitLink(id) {
     zet('nb-huisdieren', a.huisdieren ?? (a.huisdier ? 1 : 0));
     zet('nb-bedlinnen', a.bedlinnen ?? 0);
     zet('nb-keuken', a.keukenlinnen ?? 0);
+    zet('nb-bruto', a.bruto_huurprijs);
+    zet('nb-korting', a.lastminute_korting ?? 0);
     // Overige extra's uit de keuzelijst van de website staan als laatste regel in het bericht
     const ov = /^Overige extra's: (.+?)(?: \(€ (\d+)\))?$/m.exec(a.bericht || '');
     if (ov) { zet('nb-overig', ov[1]); zet('nb-overig-prijs', ov[2] || 0); }
@@ -2737,6 +2739,7 @@ async function openAanvraagUitLink(id) {
     });
     if (typeof nbBerekenSchoonmaak === 'function') nbBerekenSchoonmaak();
     if (typeof nbBerekenExtras === 'function') nbBerekenExtras();
+    if (typeof nbBerekenHuur === 'function') nbBerekenHuur();
     const hint = document.getElementById('nb-aanvraag-hint');
     document.getElementById('nb-aanvraag-tekst').textContent =
       `Aanvraag van ${a.naam}, ontvangen ${new Date(a.ontvangen_op).toLocaleDateString('nl-NL')}.` +

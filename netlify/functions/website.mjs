@@ -265,6 +265,9 @@ async function aanvraag(req, context) {
     bedlinnen: getal(d.bedlinnen),
     keukenlinnen: getal(d.keukenlinnen),
     kinderbed: ja(d.kinderbed),
+    // Huur en last-minute korting zoals de website ze berekende (alleen een voorstel voor Nieuwe boeking)
+    bruto_huurprijs: Math.max(0, Math.min(20000, getal(d.bruto_huurprijs))) || null,
+    lastminute_korting: Math.max(0, Math.min(20000, getal(d.lastminute_korting))) || null,
     bericht: tekst(d.bericht, 2000) || null,
   };
   // Overige extra's uit de prijsberekening: bij het bericht zetten (komt zo ook in Nieuwe boeking)
