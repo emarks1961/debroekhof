@@ -224,3 +224,10 @@ button.dag:hover { outline: 2px solid var(--groen-2); }
 .kosten li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--lijn); font-size: 15px; }
 .kosten li:last-child { border-bottom: 0; }
 .kosten b { font-weight: 600; white-space: nowrap; }
+.extras { display: flex; flex-direction: column; gap: 8px; }
+.extras[hidden] { display: none; }
+.gekozen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.gekozen:empty { display: none; }
+.gekozen li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--grond-2); font-size: 14px; }
+.gekozen .weg { border: 0; background: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; color: var(--tekst-2); }
+.gekozen .weg:hover { background: rgba(0,0,0,.08); }

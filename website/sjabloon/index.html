@@ -238,10 +238,11 @@
             <button type="button" data-teller="keuken" data-stap="1" aria-label="Eén set keukenlinnen meer">+</button>
           </div>
         </div>
-        <label class="vink"><input type="checkbox" id="kinderbed"> Kinderbed <span class="opt">({{tarieven.kinderbed}})</span></label>
-        <div class="raster">
-          <label class="veld">Overige extra's<input id="ov-tekst" placeholder="Bijv. extra kinderstoel" autocomplete="off" maxlength="120"></label>
-          <label class="veld">Bedrag (€)<input id="ov-bedrag" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>
+        <div class="extras"{{tarieven.extras_verberg}}>
+          <label class="veld">Overige extra's
+            <select id="ov-keuze"><option value="">Kies een extra om toe te voegen…</option>{{tarieven.extras_opties}}</select>
+          </label>
+          <ul class="gekozen" id="ov-lijst"></ul>
         </div>
       </div>
       <div class="som" aria-live="polite">
@@ -250,7 +251,6 @@
         <div id="r-extra" hidden><span>Extra persoon</span><span id="s-extra"></span></div>
         <div id="r-bed" hidden><span id="s-bed-label">Bedlinnen</span><span id="s-bed"></span></div>
         <div id="r-keuken" hidden><span id="s-keuken-label">Keukenlinnen</span><span id="s-keuken"></span></div>
-        <div id="r-kinderbed" hidden><span>Kinderbed</span><span id="s-kinderbed"></span></div>
         <div id="r-overig" hidden><span id="s-overig-label">Overige extra's</span><span id="s-overig"></span></div>
         <div><span id="s-schoon-label">Eindschoonmaak</span><span id="s-schoon"></span></div>
         <div class="totaal"><span>Totaal</span><span id="s-totaal">–</span></div>

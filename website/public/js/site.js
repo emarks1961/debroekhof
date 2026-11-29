@@ -146,7 +146,7 @@ async function laadBezetting() {
 
 // ── Je verblijf: prijs uit datums, personen en extra's ──────────────────
 const verblijf = (function () {
-  const st = { pers: 2, dieren: 0, bed: 0, keuken: 0 };
+  const st = { pers: 2, dieren: 0, bed: 0, keuken: 0, extras: {} };
   const GRENS = { pers: [2, 7], dieren: [0, 3], bed: [0, 7], keuken: [0, 3] };
   const sets = n => `${n} ${n === 1 ? 'set' : 'sets'}`;
   const SOORT = { 3: 'weekend', 4: 'midweek', 7: 'week' };
@@ -219,9 +219,10 @@ const verblijf = (function () {
     const korting = h ? Math.round(h.totaal * procent / 100) : 0;
     const extra = Math.max(0, st.pers - 6) * P.extraPersoon;
     const bed = st.bed * P.bedlinnen, keuken = st.keuken * P.keukenlinnen;
-    const kinderbed = $('kinderbed').checked ? P.kinderbed : 0;
-    const ovBedrag = Math.max(0, Math.round(Number(String($('ov-bedrag').value).replace(',', '.')) || 0));
-    const ovTekst = $('ov-tekst').value.trim();
+    const gekozen = (P.extras || []).map((x, n) => ({ ...x, aantal: st.extras[n] || 0 })).filter(x => x.aantal);
+    const ovBedrag = gekozen.reduce((s, x) => s + x.prijs * x.aantal, 0);
+    const ovTekst = gekozen.map(x => (x.aantal > 1 ? `${x.aantal}× ` : '') + x.naam).join(', ');
+    tekenExtras();
     const schoon = P.schoonmaak + st.dieren * P.huisdier;
 
     $('s-huur-label').textContent = h ? `Huur (${h.tekst})` : 'Huur';
@@ -232,26 +233,24 @@ const verblijf = (function () {
     toon('r-extra', extra); $('s-extra').textContent = euro(extra);
     toon('r-bed', bed); $('s-bed-label').textContent = `Bedlinnen (${sets(st.bed)})`; $('s-bed').textContent = euro(bed);
     toon('r-keuken', keuken); $('s-keuken-label').textContent = `Keukenlinnen (${sets(st.keuken)})`; $('s-keuken').textContent = euro(keuken);
-    toon('r-kinderbed', kinderbed); $('s-kinderbed').textContent = euro(kinderbed);
     toon('r-overig', ovBedrag || ovTekst);
     $('s-overig-label').textContent = ovTekst ? `Overige extra's: ${ovTekst}` : "Overige extra's";
     $('s-overig').textContent = euro(ovBedrag);
     $('s-schoon-label').textContent = st.dieren ? `Eindschoonmaak (met ${st.dieren} ${st.dieren === 1 ? 'huisdier' : 'huisdieren'})` : 'Eindschoonmaak';
     $('s-schoon').textContent = euro(schoon);
-    const totaal = h ? h.totaal - korting + extra + bed + keuken + kinderbed + ovBedrag + schoon : null;
+    const totaal = h ? h.totaal - korting + extra + bed + keuken + ovBedrag + schoon : null;
     $('s-totaal').textContent = h ? euro(totaal) : '–';
     $('boeken').disabled = !h;
 
     laatste = h ? {
       aankomst: a, vertrek: v, personen: st.pers, huisdieren: st.dieren, bedlinnen: st.bed, keukenlinnen: st.keuken,
-      kinderbed: kinderbed > 0, overigTekst: ovTekst, overigBedrag: ovBedrag, totaal,
+      kinderbed: gekozen.some(x => /kinderbed/i.test(x.naam)), overigTekst: ovTekst, overigBedrag: ovBedrag, totaal,
       prijsindicatie: [
         `Huur ${h.tekst}: ${euro(h.totaal)}`,
         korting ? `last-minute korting ${procent}%: − ${euro(korting)}` : '',
         extra ? `extra persoon: ${euro(extra)}` : '',
         bed ? `bedlinnen ${sets(st.bed)}: ${euro(bed)}` : '',
         keuken ? `keukenlinnen ${sets(st.keuken)}: ${euro(keuken)}` : '',
-        kinderbed ? `kinderbed: ${euro(kinderbed)}` : '',
         ovBedrag || ovTekst ? `overige extra's${ovTekst ? ' (' + ovTekst + ')' : ''}: ${euro(ovBedrag)}` : '',
         `eindschoonmaak: ${euro(schoon)}`,
         `totaal: ${euro(totaal)}`,
@@ -264,8 +263,28 @@ const verblijf = (function () {
     st[n] = Math.min(n === 'bed' ? st.pers : max, Math.max(min, st[n] + Number(k.dataset.stap)));
     teken();
   }));
-  ['ov-tekst', 'ov-bedrag'].forEach(id => $(id).addEventListener('input', teken));
-  $('kinderbed').addEventListener('change', teken);
+  // Overige extra's: kiezen in de keuzelijst, weghalen met het kruisje
+  function tekenExtras() {
+    const ul = $('ov-lijst');
+    ul.replaceChildren(...(P.extras || []).flatMap((x, n) => {
+      if (!st.extras[n]) return [];
+      const li = document.createElement('li');
+      const naam = document.createElement('span');
+      naam.textContent = (st.extras[n] > 1 ? `${st.extras[n]}× ` : '') + x.naam;
+      const weg = document.createElement('button');
+      weg.type = 'button'; weg.className = 'weg'; weg.textContent = '×';
+      weg.setAttribute('aria-label', `${x.naam} weghalen`);
+      weg.addEventListener('click', () => { st.extras[n]--; teken(); });
+      li.append(naam, weg);
+      return [li];
+    }));
+  }
+  $('ov-keuze').addEventListener('change', e => {
+    const n = e.target.value;
+    if (n !== '') st.extras[n] = Math.min(10, (st.extras[n] || 0) + 1);
+    e.target.value = '';
+    teken();
+  });
 
   // Informatie van de beheerder
   const info = $('info-beheerder');
@@ -273,9 +292,7 @@ const verblijf = (function () {
   info.addEventListener('click', e => { if (e.target === info) info.close(); });
 
   function reset() {
-    Object.assign(st, { pers: 2, dieren: 0, bed: 0, keuken: 0 });
-    $('kinderbed').checked = false;
-    $('ov-tekst').value = $('ov-bedrag').value = '';
+    Object.assign(st, { pers: 2, dieren: 0, bed: 0, keuken: 0, extras: {} });
     $('aankomst').value = $('vertrek').value = '';
     teken();
   }

@@ -52,7 +52,7 @@
       { v: 'huisdier', l: 'Extra schoonmaak per huisdier €', t: 'getal' },
       { v: 'bedlinnen', l: 'Bedlinnen per persoon €', t: 'getal' },
       { v: 'keukenlinnen', l: 'Keukenlinnen per set €', t: 'getal' },
-      { v: 'kinderbed', l: 'Kinderbedje €', t: 'getal' },
+      { v: 'extras', l: "Overige extra's (keuzelijst in de rekenhulp, bijv. kinderbedje)", t: 'lijst', kol: [['naam', 'Omschrijving'], ['prijs', 'Prijs €', 'getal']] },
       { v: 'lastminute_aan', l: 'Last-minute korting geven', t: 'janee' },
       { v: 'lastminute_weken', l: 'Last-minute: aankomst binnen (weken)', t: 'getal' },
       { v: 'lastminute_procent', l: 'Last-minute: korting op de huur (%)', t: 'getal' },

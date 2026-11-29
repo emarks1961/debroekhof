@@ -192,7 +192,12 @@
     "huisdier": 10,
     "bedlinnen": 10,
     "keukenlinnen": 7,
-    "kinderbed": 15,
+    "extras": [
+      {
+        "naam": "Kinderbedje",
+        "prijs": 15
+      }
+    ],
     "opmerking": "",
     "lastminute_aan": true,
     "lastminute_weken": 6,
