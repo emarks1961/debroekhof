@@ -14,6 +14,7 @@ Apps Script + Google Sheet).
 | Database, login, PDF-opslag | Supabase (regio EU) — schema in `supabase/migrations/` |
 | Serverfuncties (Nuki, mail, PDF, geplande mails) | `netlify/functions/` — alleen ingebouwde Node-modules en `fetch` |
 | Versies | `public/releasenotes.json`, ophogen met `npm run release` |
+| Openbare website www.debroekhof.nl | `website/` (eigen Netlify-project, zie `website/LEESMIJ.md`); teksten en foto's te bewerken onder **Website** in de beheerapp |
 
 De browser leest en schrijft boekingen en betalingen rechtstreeks in Supabase.
 Alleen ingelogde accounts die in de tabel `beheerders` staan krijgen toegang
