@@ -134,12 +134,18 @@
           </tbody>
         </table>
       </div>
-      <p class="klein">{{tarieven.extra}}</p>
     </div>
 
     <div class="paneel">
       <h3>Wat kost jouw verblijf?</h3>
       <p class="zacht">Kies je datums in de kalender. Daaronder geef je het aantal personen en de extra's op, en zie je meteen wat je verblijf kost.</p>
+      <div>
+        <h4 class="kosten-kop">Extra kosten</h4>
+        <ul class="kosten">
+{{tarieven.extra}}
+        </ul>
+      </div>
+{{tarieven.extra_tekst}}
       <a class="knop" href="#beschikbaarheid">Kies je datums</a>
     </div>
   </div>

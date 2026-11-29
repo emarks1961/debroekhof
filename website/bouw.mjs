@@ -90,12 +90,13 @@ function blokken(i) {
   const vak = n => bedrag(n) === null ? '<td class="leeg">—</td>' : `<td>${euro(n)}</td>`;
 
   const extra = [
-    `7e persoon ${euro(t.extra_persoon)}`,
-    `eindschoonmaak ${euro(t.schoonmaak)} (met huisdier ${euro(Number(t.schoonmaak) + Number(t.huisdier))}), ter plaatse te betalen`,
-    `bedlinnen ${euro(t.bedlinnen)} p.p.`,
-    `keukenlinnen ${euro(t.keukenlinnen)} per set`,
-    `kinderbedje ${euro(t.kinderbed)}`,
-  ].join(' · ');
+    ['7e persoon', `${euro(t.extra_persoon)}`],
+    ['Eindschoonmaak, ter plaatse', `${euro(t.schoonmaak)}`],
+    ['Eindschoonmaak met huisdier', `${euro(Number(t.schoonmaak) + Number(t.huisdier))}`],
+    ['Bedlinnen', `${euro(t.bedlinnen)} p.p.`],
+    ['Keukenlinnen', `${euro(t.keukenlinnen)} per set`],
+    ['Kinderbedje', `${euro(t.kinderbed)}`],
+  ].map(([naam, prijs]) => `<li><span>${esc(naam)}</span><b>${esc(prijs)}</b></li>`).join('\n');
 
   const lmAan = t.lastminute_aan === true || t.lastminute_aan === 'ja';
   const lmWeken = Number(t.lastminute_weken) || 0, lmProcent = Number(t.lastminute_procent) || 0;
@@ -156,7 +157,8 @@ function blokken(i) {
     'tarieven.tekst': esc(t.tekst),
     'tarieven.rijen': periodes.map(p =>
       `            <tr><td>${esc(p.naam)}</td>${vak(p.weekend)}${vak(p.midweek)}${vak(p.week)}</tr>`).join('\n'),
-    'tarieven.extra': `Extra kosten: ${esc(extra)}.${lmZin ? ' ' + esc(lmZin) : ''}${t.opmerking ? ' ' + esc(t.opmerking) : ''}`,
+    'tarieven.extra': extra,
+    'tarieven.extra_tekst': [lmZin, t.opmerking].filter(Boolean).map(z => `<p class="klein">${esc(z)}</p>`).join('\n'),
     'lastminute.verberg': lastminute ? '' : ' hidden',
     'beheerder.tekst': alineas(i.beheerder.tekst, 'popup-tekst'),
     'tarieven.pillen': periodes.map((p, n) =>

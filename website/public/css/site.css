@@ -219,3 +219,8 @@ button.dag:hover { outline: 2px solid var(--groen-2); }
 .verborgen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .som [hidden] { display: none; }
 .verblijf h3 { color: var(--groen); }
+.kosten-kop { font-size: 15px; margin: 0 0 8px; color: var(--groen); }
+.kosten { list-style: none; margin: 0; padding: 0; }
+.kosten li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--lijn); font-size: 15px; }
+.kosten li:last-child { border-bottom: 0; }
+.kosten b { font-weight: 600; white-space: nowrap; }
