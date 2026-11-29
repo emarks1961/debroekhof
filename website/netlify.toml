@@ -2,7 +2,7 @@
 # Basismap in Netlify: website. Elke wijziging in GitHub (main) en elke klik op
 # "Publiceren" in de beheerapp (build hook) bouwt de site opnieuw.
 # bouw.mjs vult sjabloon/index.html met de inhoud uit de beheerapp (Supabase).
-# Headers en doorverwijzing staan in public/_headers en public/_redirects.
+# Headers staan in public/_headers. Doorsturen tussen debroekhof.nl en www regelt Netlify zelf (domeininstellingen).
 
 [build]
   command = "node bouw.mjs"
