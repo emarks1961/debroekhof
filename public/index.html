@@ -13,6 +13,7 @@
 <script src="js/api.js"></script>
 <script src="js/huurovereenkomst.js"></script>
 <script src="js/micazu-pdf.js"></script>
+<script src="js/website-beheer.js"></script>
 <script>
 // Inloggen en sessie: zie js/api.js (Supabase Auth).
 
@@ -39,7 +40,7 @@ function openNieuweBoeking() {
   toonPagina('page-nb');
 }
 function toonPagina(id) {
-  ['page-kalender','page-boekingen','page-nb','page-betalingen'].forEach(p => {
+  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-website'].forEach(p => {
     const el = document.getElementById(p);
     if (el) el.style.display = (p === id) ? '' : 'none';
   });
@@ -1162,6 +1163,7 @@ select.nb-inp{appearance:auto}
   <a href="#" id="nav-boekingen"                  onclick="setNav(this);openBoekingen();sluitMenu();return false;">Boekingen</a>
   <a href="#" id="nav-nb"                         onclick="setNav(this);openNieuweBoeking();sluitMenu();return false;">Nieuwe boeking</a>
   <a href="#" id="nav-betalingen"                 onclick="setNav(this);toonBetalingen();sluitMenu();return false;">Betalingen</a>
+  <a href="#" id="nav-website"                    onclick="setNav(this);toonWebsite();sluitMenu();return false;">Website</a>
   <a href="#" id="nav-uitloggen"                  onclick="doLogout();return false;">Uitloggen</a>
 </nav>
 
@@ -1420,6 +1422,22 @@ select.nb-inp{appearance:auto}
 </div>
 
 <!-- ─── Betalingen ─────────────────────────────────────────── -->
+<!-- ─── Website (www.debroekhof.nl) ──────────────────────────── -->
+<div id="page-website" style="display:none">
+  <div style="max-width:900px;margin:0 auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:var(--text);margin:0">Website</h2>
+        <p style="color:var(--text-3);font-size:.8rem;margin:2px 0 0">Teksten, tarieven en foto's van <a href="https://www.debroekhof.nl" target="_blank" rel="noopener" style="color:var(--gold)">www.debroekhof.nl</a></p>
+      </div>
+      <button class="btn primary" id="wb-opslaan" onclick="websiteOpslaan()" disabled>Opslaan en publiceren</button>
+    </div>
+    <p id="wb-laatst" style="color:var(--text-3);font-size:.8rem;margin:0 0 12px"></p>
+    <div id="wb-melding" style="display:none;margin:0 0 14px"></div>
+    <div id="wb-inhoud" style="color:var(--text-3)">Laden…</div>
+  </div>
+</div>
+
 <div id="page-betalingen" style="display:none">
   <div style="max-width:900px;margin:0 auto;padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">

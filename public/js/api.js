@@ -367,6 +367,44 @@
     }
   };
 
+  // ── Website (teksten, tarieven, foto's van www.debroekhof.nl) ────────
+  const WEBSITE_BUCKET = 'website';
+
+  window.beheerWebsite = {
+    async laden() {
+      await start();
+      return roepFunctie('website-laden', {});
+    },
+
+    async opslaan(inhoud) {
+      await start();
+      return roepFunctie('website-opslaan', { inhoud });
+    },
+
+    // Verkleint de foto tot hooguit 1600 pixels breed en zet hem in Storage
+    async fotoUploaden(bestand) {
+      await start();
+      const beeld = await createImageBitmap(bestand);
+      const schaal = Math.min(1, 1600 / beeld.width);
+      const breedte = Math.round(beeld.width * schaal), hoogte = Math.round(beeld.height * schaal);
+      const doek = document.createElement('canvas');
+      doek.width = breedte; doek.height = hoogte;
+      doek.getContext('2d').drawImage(beeld, 0, 0, breedte, hoogte);
+      const blob = await new Promise(ok => doek.toBlob(ok, 'image/jpeg', 0.82));
+      const naam = String(bestand.name || 'foto').replace(/\.[^.]*$/, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'foto';
+      const pad = `${new Date().toISOString().slice(0, 10)}/${naam}-${Date.now().toString(36)}.jpg`;
+      const { error } = await sb.storage.from(WEBSITE_BUCKET).upload(pad, blob, { contentType: 'image/jpeg' });
+      dbFout(error);
+      return { opslag: pad, breedte, hoogte };
+    },
+
+    fotoUrl(f) {
+      if (f && f.opslag) return sb.storage.from(WEBSITE_BUCKET).getPublicUrl(f.opslag).data.publicUrl;
+      return 'https://debroekhof-website.netlify.app' + ((f && f.src) || '');
+    },
+  };
+
   // ── Inloggen ─────────────────────────────────────────────────────────
   async function laadInstellingen() {
     const { data, error } = await sb.from('instellingen').select('sleutel, waarde');

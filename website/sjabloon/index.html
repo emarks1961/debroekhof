@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De Broekhof — vakantieboerderij in Klarenbeek, Gelderland</title>
+<meta name="description" content="Ruime vakantieboerderij voor 2 tot 7 personen aan de rand van de Veluwe in Klarenbeek. Drie slaapkamers, twee badkamers, groot grasveld met bos en weiland rondom.">
+<link rel="canonical" href="https://www.debroekhof.nl/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:title" content="De Broekhof — vakantieboerderij in Klarenbeek">
+<meta property="og:description" content="Rust, ruimte en bos rondom. Vakantieboerderij voor 2 tot 7 personen aan de rand van de Veluwe.">
+<meta property="og:url" content="https://www.debroekhof.nl/">
+<link rel="preload" href="/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VacationRental",
+  "name": "De Broekhof",
+  "url": "https://www.debroekhof.nl/",
+  "description": "Vakantieboerderij voor 2 tot 7 personen aan de rand van de Veluwe.",
+  "email": "info@debroekhof.nl",
+  "address": { "@type": "PostalAddress", "addressLocality": "Klarenbeek", "addressRegion": "Gelderland", "addressCountry": "NL" },
+  "containsPlace": { "@type": "Accommodation", "numberOfBedrooms": 3, "numberOfBathroomsTotal": 2, "occupancy": { "@type": "QuantitativeValue", "maxValue": 7 }, "floorSize": { "@type": "QuantitativeValue", "value": 160, "unitCode": "MTK" } }
+}
+</script>
+</head>
+<body>
+
+<header class="kop">
+  <nav aria-label="Hoofdmenu">
+    <a class="merk" href="#top">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#2C4A35" stroke-width="1.8" aria-hidden="true"><path d="M4 15 16 5l12 10"/><path d="M7 13v14h18V13"/><path d="M13 27v-7h6v7"/></svg>
+      De Broekhof
+    </a>
+    <div class="menu">
+      <a class="verberg" href="#huis">Het huis</a>
+      <a class="verberg" href="#omgeving">Omgeving</a>
+      <a href="#tarieven">Tarieven</a>
+      <a class="verberg" href="#ervaringen">Ervaringen</a>
+      <a class="knop" href="#beschikbaarheid">Beschikbaarheid</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+<div class="wrap">
+  <section class="held">
+    <div class="stapel">
+      <p class="label">{{kop.label}}</p>
+      <h1>{{kop.titel}}</h1>
+      <p class="intro">{{kop.intro}}</p>
+      <div class="knoppen">
+        <a class="knop" href="#beschikbaarheid">Bekijk beschikbaarheid</a>
+        <a class="knop licht" href="#tarieven">Bereken je prijs</a>
+      </div>
+      <div class="score"><b>{{score.cijfer}}</b><span class="zacht"><strong style="color:var(--tekst)">{{score.oordeel}}</strong> · gemiddelde van {{score.aantal}} gastbeoordelingen</span></div>
+    </div>
+    <div class="fotos">
+{{kop.fotos}}
+    </div>
+  </section>
+
+  <div class="cijfers">
+    <div><b>2–7</b><span>personen</span></div>
+    <div><b>3</b><span>slaapkamers</span></div>
+    <div><b>2</b><span>badkamers</span></div>
+    <div><b>160 m²</b><span>woonoppervlak</span></div>
+    <div><b>Drempelvrij</b><span>begane grond</span></div>
+  </div>
+</div>
+
+<section id="huis" class="sectie wit">
+  <div class="wrap rij">
+    <div class="stapel">
+      <h2>Het huis</h2>
+{{huis.tekst}}
+    </div>
+    <div class="kaarten">
+{{huis.kaarten}}
+    </div>
+  </div>
+</section>
+
+<section class="sectie">
+  <div class="wrap stapel" style="gap:28px">
+    <h2>Rondkijken</h2>
+    <p class="zacht" style="margin-top:-16px">{{rondkijken.tekst}}</p>
+    <div class="galerij">
+{{rondkijken.fotos}}
+    </div>
+  </div>
+</section>
+
+<section class="sectie donker">
+  <div class="wrap stapel" style="gap:32px">
+    <h2>Alles wat je nodig hebt</h2>
+    <ul class="lijst">
+{{voorzieningen.lijst}}
+    </ul>
+    <p class="klein" style="color:#B7C2B0">{{voorzieningen.opmerking}}</p>
+  </div>
+</section>
+
+<section id="omgeving" class="sectie">
+  <div class="wrap rij">
+    <div class="stapel">
+      <h2>De omgeving</h2>
+{{omgeving.tekst}}
+      <div class="fotos">
+{{omgeving.fotos}}
+      </div>
+    </div>
+    <div class="afstanden">
+{{omgeving.plekken}}
+    </div>
+  </div>
+</section>
+
+<section id="tarieven" class="sectie zand">
+  <div class="wrap rij">
+    <div class="stapel">
+      <h2>{{tarieven.titel}}</h2>
+      <p class="zacht">{{tarieven.tekst}}</p>
+      <div class="tabel">
+        <table>
+          <thead><tr><th scope="col">Periode</th><th scope="col">Weekend</th><th scope="col">Midweek</th><th scope="col">Week</th></tr></thead>
+          <tbody>
+{{tarieven.rijen}}
+          </tbody>
+        </table>
+      </div>
+      <p class="klein">{{tarieven.extra}}</p>
+    </div>
+
+    <div class="paneel" id="calculator">
+      <h3>Bereken je verblijf</h3>
+      <div class="stapel" style="gap:8px">
+        <p class="klein" style="font-weight:600;color:var(--tekst)">Periode</p>
+        <div class="pillen" data-groep="seizoen">
+{{tarieven.pillen}}
+        </div>
+      </div>
+      <div class="stapel" style="gap:8px">
+        <p class="klein" style="font-weight:600;color:var(--tekst)">Verblijf</p>
+        <div class="pillen" data-groep="verblijf">
+          <button type="button" class="pil" data-waarde="weekend" aria-pressed="false">Weekend</button>
+          <button type="button" class="pil" data-waarde="midweek" aria-pressed="false">Midweek</button>
+          <button type="button" class="pil" data-waarde="week" aria-pressed="true">Week</button>
+        </div>
+        <p class="klein" id="alleen-week" hidden style="color:var(--oker)">In deze periode alleen per week te boeken.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <p class="klein" style="font-weight:600;color:var(--tekst)" id="pers-label">Aantal personen</p>
+        <div class="teller" role="group" aria-labelledby="pers-label">
+          <button type="button" id="pers-min" aria-label="Eén persoon minder">−</button>
+          <output id="pers" aria-live="polite">6</output>
+          <button type="button" id="pers-plus" aria-label="Eén persoon meer">+</button>
+        </div>
+      </div>
+      <label class="vink"><input type="checkbox" id="linnen"> Bedlinnen voor iedereen ({{tarieven.bedlinnen}} p.p.)</label>
+      <div class="som" aria-live="polite">
+        <div><span>Huur</span><span id="s-huur"></span></div>
+        <div><span>Extra persoon</span><span id="s-extra"></span></div>
+        <div><span>Bedlinnen</span><span id="s-linnen"></span></div>
+        <div class="totaal"><span>Totaal</span><span id="s-totaal"></span></div>
+        <p class="klein">Exclusief eindschoonmaak {{tarieven.schoonmaak}}, ter plaatse te betalen.</p>
+      </div>
+      <a class="knop" href="#beschikbaarheid">Kies je datums</a>
+    </div>
+  </div>
+</section>
+
+<section id="ervaringen" class="sectie">
+  <div class="wrap stapel" style="gap:32px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px">
+      <span class="cijfer-groot">{{score.cijfer}}</span>
+      <div><h2 style="font-size:32px">Wat gasten waarderen</h2><p class="klein">Op basis van {{score.aantal}} beoordelingen via {{score.bron}}</p></div>
+    </div>
+    <div class="kaarten">
+{{ervaringen.punten}}
+    </div>
+  </div>
+</section>
+
+<section class="sectie wit">
+  <div class="wrap rij" style="align-items:center;gap:40px">
+    <div class="stapel" style="gap:12px">
+      <h2 style="font-size:32px">{{familie.titel}}</h2>
+      <p class="zacht" style="max-width:720px">{{familie.tekst}}</p>
+    </div>
+  </div>
+</section>
+
+<section id="beschikbaarheid" class="sectie donker">
+  <div class="wrap rij">
+    <div class="stapel" style="gap:16px">
+      <h2>Beschikbaarheid aanvragen</h2>
+      <p>Klik in de kalender op je aankomstdag en daarna op je vertrekdag, of vul de datums in het formulier in. Je betaalt pas nadat we je aanvraag hebben bevestigd.</p>
+      <p>Liever mailen? <a href="mailto:info@debroekhof.nl">info@debroekhof.nl</a></p>
+
+      <div class="kalender" id="kalender">
+        <div class="kal-kop">
+          <h3 style="font-size:20px">Bezetting</h3>
+          <div class="kal-nav">
+            <button type="button" id="kal-terug" aria-label="Vorige maand">‹</button>
+            <button type="button" id="kal-verder" aria-label="Volgende maand">›</button>
+          </div>
+        </div>
+        <div class="maanden" id="maanden" aria-live="polite"><p class="klein">Bezetting laden…</p></div>
+        <div class="legenda">
+          <span><i style="background:var(--vrij);border:1px solid #9FBF9A"></i>Vrij</span>
+          <span><i style="background:var(--oker)"></i>Bezet</span>
+          <span><i style="background:var(--groen-2)"></i>Jouw keuze</span>
+          <span>Vertrekdag is ook aankomstdag</span>
+        </div>
+        <p class="kal-melding" id="kal-melding"></p>
+      </div>
+    </div>
+
+    <form class="formulier" id="aanvraag" novalidate>
+      <fieldset class="groep breed">
+        <legend>Je gegevens</legend>
+        <div class="raster drie">
+          <label class="veld">Aanhef
+            <select name="aanhef" autocomplete="honorific-prefix"><option value="">—</option><option value="heer">heer</option><option value="mevrouw">mevrouw</option></select>
+          </label>
+          <label class="veld">Voornaam<input name="voornaam" autocomplete="given-name" required><span class="fout" id="f-voornaam"></span></label>
+          <label class="veld">Achternaam<input name="achternaam" autocomplete="family-name" required><span class="fout" id="f-achternaam"></span></label>
+        </div>
+        <div class="raster">
+          <label class="veld">E-mail<input name="email" type="email" autocomplete="email" required><span class="fout" id="f-email"></span></label>
+          <label class="veld">Telefoon<input name="telefoon" type="tel" autocomplete="tel" required><span class="fout" id="f-telefoon"></span></label>
+        </div>
+        <label class="veld">Adres<input name="adres" autocomplete="street-address" required><span class="fout" id="f-adres"></span></label>
+        <div class="raster drie">
+          <label class="veld">Postcode<input name="postcode" autocomplete="postal-code" required><span class="fout" id="f-postcode"></span></label>
+          <label class="veld">Plaats<input name="plaats" autocomplete="address-level2" required><span class="fout" id="f-plaats"></span></label>
+          <label class="veld">Land<input name="land" autocomplete="country-name" value="Nederland" required><span class="fout" id="f-land"></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="groep breed">
+        <legend>Je verblijf</legend>
+        <div class="raster">
+          <label class="veld">Aankomst<input name="aankomst" type="date" required><span class="fout" id="f-aankomst"></span></label>
+          <label class="veld">Vertrek<input name="vertrek" type="date" required><span class="fout" id="f-vertrek"></span></label>
+          <label class="veld">Personen
+            <select name="personen"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option></select>
+            <span class="opt">De 7e persoon kost {{tarieven.extra_persoon}}.</span><span class="fout" id="f-personen"></span>
+          </label>
+          <label class="veld">Huisdieren
+            <select name="huisdieren"><option value="0">Geen</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+            <span class="opt">In overleg; schoonmaak {{tarieven.huisdier}} extra per huisdier.</span><span class="fout" id="f-huisdieren"></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="groep breed">
+        <legend>Extra's</legend>
+        <div class="raster">
+          <label class="veld"><span>Bedlinnen <span class="opt">({{tarieven.bedlinnen}} per set)</span></span>
+            <select name="bedlinnen" id="bedlinnen"></select><span class="fout" id="f-bedlinnen"></span>
+          </label>
+          <label class="veld"><span>Keukenlinnen <span class="opt">({{tarieven.keukenlinnen}} per set)</span></span>
+            <select name="keukenlinnen"><option value="0">Geen</option><option value="1">1 set</option><option value="2">2 sets</option><option value="3">3 sets</option></select>
+            <span class="fout" id="f-keukenlinnen"></span>
+          </label>
+        </div>
+        <label class="vink"><input type="checkbox" name="kinderbed" value="1"> Kinderbed <span class="opt">({{tarieven.kinderbed}})</span></label>
+      </fieldset>
+
+      <label class="veld breed"><span>Bericht <span class="opt">(niet verplicht)</span></span><textarea name="bericht" rows="4"></textarea></label>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <p class="klein breed">We gebruiken je gegevens alleen om je aanvraag te beantwoorden en, als je boekt, je verblijf te regelen. Lees de <a href="/privacy.html">privacyverklaring</a>.</p>
+      <div class="status breed" id="status" role="status"></div>
+      <button type="submit" class="knop breed" id="verstuur">Aanvraag versturen</button>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="voet">
+  <div class="wrap">
+    <p>De Broekhof · Klarenbeek, Gelderland</p>
+    <p><a href="mailto:info@debroekhof.nl">info@debroekhof.nl</a> · <a href="/privacy.html">Privacy</a></p>
+  </div>
+</footer>
+
+<script type="application/json" id="prijzen">{{prijzen}}</script>
+<script src="/js/site.js" defer></script>
+</body>
+</html>

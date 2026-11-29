@@ -1,9 +1,19 @@
 {
   "versies": [
     {
+      "versie": "2.0.13.0",
+      "datum": "2026-11-29",
+      "commit": "",
+      "wijzigingen": [
+        "Nieuw tabblad Website: hier pas je zelf de teksten, tarieven en foto's van www.debroekhof.nl aan.",
+        "Met Opslaan en publiceren staat je wijziging na ongeveer een minuut op de website; een zip uploaden naar Netlify is niet meer nodig.",
+        "Nieuwe prijzen bij Tarieven gelden meteen ook voor de rekenhulp en het aanvraagformulier op de website."
+      ]
+    },
+    {
       "versie": "2.0.12.0",
       "datum": "2026-11-28",
-      "commit": "",
+      "commit": "e97e18deb4784b0ef8ec8b9ba3e6a3c65443e567",
       "wijzigingen": [
         "Een aanvraag via de website bevat nu dezelfde gegevens als Nieuwe boeking: aanhef, voor- en achternaam, adres, aantal huisdieren, bedlinnen, keukenlinnen en kinderbed.",
         "Telefoonnummer en adres zijn bij een aanvraag via de website verplicht.",

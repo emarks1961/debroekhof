@@ -9,6 +9,8 @@
 //     pdf-link         tijdelijke downloadlink voor een opgeslagen PDF
 //     mail             soort: overzicht | sleutelbeheerder | aankomst
 //     onedrive-koppelen  inlogadres van Microsoft om OneDrive te koppelen
+//     website-laden    teksten, tarieven en foto's van www.debroekhof.nl
+//     website-opslaan  opslaan en de website opnieuw laten bouwen (WEBSITE_BUILD_HOOK)
 //   Intern (header x-broekhof-geheim):
 //     dagelijks        aankomstmails + op maandag de betaalwaarschuwing (INTERN_GEHEIM)
 //     micazu-import    nieuwe Micazu-boeking uit micazu.gs (MICAZU_GEHEIM)
@@ -21,6 +23,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import websiteStandaard from '../../website/inhoud-standaard.json' with { type: 'json' };
 
 const TZ = 'Europe/Amsterdam';
 const BUCKET = 'huurovereenkomsten';
@@ -421,7 +424,52 @@ async function onedriveOpslaan(naam, inhoud, jaar) {
 }
 
 // ── Acties voor beheerders ───────────────────────────────────────────
+// ── Website (www.debroekhof.nl): teksten, tarieven en foto's ─────────
+// Wat niet in website_inhoud staat, komt uit de standaard die ook de
+// website zelf gebruikt (website/inhoud-standaard.json).
+const WEBSITE_ONDERDELEN = Object.keys(websiteStandaard);
+
+async function websiteInhoud() {
+  let rijen = [];
+  try { rijen = await db('website_inhoud?select=sleutel,waarde,gewijzigd_op,gewijzigd_door'); }
+  catch (e) { throw new Fout('De opslag voor de website is nog niet aangemaakt in Supabase.'); }
+  const db_ = Object.fromEntries(rijen.map(r => [r.sleutel, r.waarde]));
+  const inhoud = {};
+  for (const k of WEBSITE_ONDERDELEN) inhoud[k] = Object.assign({}, websiteStandaard[k], db_[k] || {});
+  const laatste = rijen.sort((a, b) => String(b.gewijzigd_op).localeCompare(String(a.gewijzigd_op)))[0];
+  return { inhoud, laatst: laatste ? { op: laatste.gewijzigd_op, door: laatste.gewijzigd_door } : null };
+}
+
+async function websitePubliceren() {
+  const hook = env('WEBSITE_BUILD_HOOK');
+  if (!hook) return false;
+  const res = await fetch(hook, { method: 'POST' });
+  if (!res.ok) throw new Fout(`Opgeslagen, maar publiceren lukte niet (Netlify ${res.status}).`);
+  return true;
+}
+
 const beheerActies = {
+  async 'website-laden'() {
+    return { status: 'ok', ...(await websiteInhoud()), standaard: websiteStandaard };
+  },
+
+  // Slaat de onderdelen op en laat Netlify de website opnieuw bouwen
+  async 'website-opslaan'({ inhoud }, _inst, gebruiker) {
+    if (!inhoud || typeof inhoud !== 'object') throw new Fout('Geen inhoud ontvangen');
+    const rijen = WEBSITE_ONDERDELEN.filter(k => inhoud[k] && typeof inhoud[k] === 'object')
+      .map(k => ({ sleutel: k, waarde: inhoud[k], gewijzigd_op: new Date().toISOString(), gewijzigd_door: gebruiker.naam }));
+    if (!rijen.length) throw new Fout('Niets om op te slaan');
+    await db('website_inhoud?on_conflict=sleutel', { method: 'POST', body: rijen, prefer: 'resolution=merge-duplicates' });
+    const gepubliceerd = await websitePubliceren();
+    return {
+      status: 'ok',
+      gepubliceerd,
+      message: gepubliceerd
+        ? 'Opgeslagen. De website wordt bijgewerkt; over ongeveer een minuut staat het online.'
+        : 'Opgeslagen. Automatisch publiceren is nog niet ingesteld, dus de website toont dit pas na de volgende update.',
+    };
+  },
+
   async nuki(d) {
     return maakNukiCode(d);
   },

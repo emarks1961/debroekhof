@@ -1,0 +1,264 @@
+// ═══════════════════════════════════════════════════════════════════════
+// website-beheer.js — De Broekhof beheer: tabblad "Website"
+//
+// Teksten, tarieven en foto's van www.debroekhof.nl bewerken. Opslaan gaat
+// via /api/actie (website-opslaan); daarna bouwt Netlify de website opnieuw.
+// Foto's gaan via window.beheerWebsite.fotoUploaden naar Supabase Storage.
+// ═══════════════════════════════════════════════════════════════════════
+
+(function () {
+  'use strict';
+
+  // Welke velden per onderdeel. t: tekst (één regel), lang (alinea's),
+  // getal, lijst (rijen met eigen velden), fotos (vast: vast aantal plekken)
+  const SCHEMA = [
+    { sleutel: 'kop', titel: 'Bovenaan de pagina', velden: [
+      { v: 'label', l: 'Regel boven de titel' },
+      { v: 'titel', l: 'Titel' },
+      { v: 'intro', l: 'Introtekst', t: 'lang' },
+      { v: 'fotos', l: "Foto's naast de titel (de eerste is de grote)", t: 'fotos', vast: 3 },
+    ] },
+    { sleutel: 'score', titel: 'Beoordeling', velden: [
+      { v: 'cijfer', l: 'Cijfer (bijv. 9,1)' },
+      { v: 'oordeel', l: 'Oordeel (bijv. Uitstekend)' },
+      { v: 'aantal', l: 'Aantal beoordelingen' },
+      { v: 'bron', l: 'Bron (bijv. Micazu)' },
+    ] },
+    { sleutel: 'huis', titel: 'Het huis', velden: [
+      { v: 'tekst', l: 'Tekst (lege regel = nieuwe alinea)', t: 'lang' },
+      { v: 'kaarten', l: 'Blokjes', t: 'lijst', kol: [['label', 'Kopje'], ['titel', 'Titel'], ['tekst', 'Tekst']] },
+    ] },
+    { sleutel: 'rondkijken', titel: 'Rondkijken (fotogalerij)', velden: [
+      { v: 'tekst', l: 'Tekst onder de kop' },
+      { v: 'fotos', l: "Foto's", t: 'fotos' },
+    ] },
+    { sleutel: 'voorzieningen', titel: 'Alles wat je nodig hebt', velden: [
+      { v: 'lijst', l: 'Voorzieningen (één per regel)', t: 'lang' },
+      { v: 'opmerking', l: 'Opmerking eronder' },
+    ] },
+    { sleutel: 'omgeving', titel: 'De omgeving', velden: [
+      { v: 'tekst', l: 'Tekst (lege regel = nieuwe alinea)', t: 'lang' },
+      { v: 'plekken', l: 'Uitjes in de buurt', t: 'lijst', kol: [['naam', 'Naam'], ['tekst', 'Omschrijving'], ['afstand', 'Afstand']] },
+      { v: 'fotos', l: "Foto's (de eerste is de grote)", t: 'fotos', vast: 3 },
+    ] },
+    { sleutel: 'tarieven', titel: 'Tarieven en rekenhulp', velden: [
+      { v: 'titel', l: 'Kop (bijv. Tarieven 2026–2027)' },
+      { v: 'tekst', l: 'Toelichting', t: 'lang' },
+      { v: 'periodes', l: 'Periodes (leeg laten = niet te boeken)', t: 'lijst',
+        kol: [['naam', 'Periode in de tabel'], ['kort', 'Knop rekenhulp'], ['weekend', 'Weekend €', 'getal'], ['midweek', 'Midweek €', 'getal'], ['week', 'Week €', 'getal']] },
+      { v: 'extra_persoon', l: '7e persoon €', t: 'getal' },
+      { v: 'schoonmaak', l: 'Eindschoonmaak €', t: 'getal' },
+      { v: 'huisdier', l: 'Extra schoonmaak per huisdier €', t: 'getal' },
+      { v: 'bedlinnen', l: 'Bedlinnen per persoon €', t: 'getal' },
+      { v: 'keukenlinnen', l: 'Keukenlinnen per set €', t: 'getal' },
+      { v: 'kinderbed', l: 'Kinderbedje €', t: 'getal' },
+      { v: 'opmerking', l: 'Opmerking (bijv. over last-minute korting)', t: 'lang' },
+    ] },
+    { sleutel: 'ervaringen', titel: 'Wat gasten waarderen', velden: [
+      { v: 'punten', l: 'Punten', t: 'lijst', kol: [['titel', 'Titel'], ['tekst', 'Tekst']] },
+    ] },
+    { sleutel: 'familie', titel: 'Een familiehuis', velden: [
+      { v: 'titel', l: 'Kop' },
+      { v: 'tekst', l: 'Tekst', t: 'lang' },
+    ] },
+  ];
+
+  let inhoud = null;      // wat op het scherm staat
+  let gewijzigd = false;
+
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'style') e.style.cssText = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined) e.append(kid);
+    return e;
+  };
+
+  function melding(tekst, soort) {
+    const m = $('wb-melding');
+    m.textContent = tekst || '';
+    m.className = soort ? 'status ' + soort : '';
+    m.style.display = tekst ? '' : 'none';
+  }
+
+  function markeer() {
+    gewijzigd = true;
+    $('wb-opslaan').disabled = false;
+    melding('');
+  }
+
+  // ── Velden ───────────────────────────────────────────────────────────
+  const KNOP = 'background:transparent;border:1.5px solid var(--border);border-radius:var(--r);color:var(--text-2);cursor:pointer;padding:6px 10px;font-size:.8rem';
+
+  function invoer(obj, sleutel, soort, label) {
+    const waarde = obj[sleutel] === null || obj[sleutel] === undefined ? '' : obj[sleutel];
+    const bij = e => {
+      const v = e.target.value;
+      obj[sleutel] = soort === 'getal' ? (v.trim() === '' ? null : Number(v.replace(',', '.'))) : v;
+      markeer();
+    };
+    if (soort === 'lang') {
+      return el('textarea', { rows: 4, 'aria-label': label, oninput: bij,
+        style: 'width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--r);font-family:Raleway,sans-serif;font-size:.93rem;color:var(--text);background:#fff;resize:vertical;line-height:1.5' }, String(waarde));
+    }
+    return el('input', { value: String(waarde), 'aria-label': label, oninput: bij,
+      inputmode: soort === 'getal' ? 'decimal' : undefined });
+  }
+
+  function knoppen(lijst, n, opnieuw, magWeg = true) {
+    const zet = (a, b) => { [lijst[a], lijst[b]] = [lijst[b], lijst[a]]; markeer(); opnieuw(); };
+    return el('div', { style: 'display:flex;gap:4px;flex-shrink:0' },
+      el('button', { type: 'button', style: KNOP, title: 'Omhoog', disabled: n === 0, onclick: () => zet(n, n - 1) }, '↑'),
+      el('button', { type: 'button', style: KNOP, title: 'Omlaag', disabled: n === lijst.length - 1, onclick: () => zet(n, n + 1) }, '↓'),
+      magWeg ? el('button', { type: 'button', class: 'del-btn', title: 'Weghalen',
+        onclick: () => { if (confirm('Weghalen?')) { lijst.splice(n, 1); markeer(); opnieuw(); } } }, '×') : null);
+  }
+
+  function lijstVeld(obj, veld) {
+    const doos = el('div');
+    const teken = () => {
+      const lijst = obj[veld.v] = obj[veld.v] || [];
+      doos.textContent = '';
+      lijst.forEach((rij, n) => {
+        const cellen = veld.kol.map(([k, l, s]) => el('div', { style: s === 'getal' ? 'flex:0 0 90px' : 'flex:1 1 160px' },
+          el('div', { style: 'font-size:.68rem;color:var(--text-3);margin-bottom:2px' }, l), invoer(rij, k, s, l)));
+        doos.append(el('div', { class: 'field', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;background:#fff' },
+          cellen, knoppen(lijst, n, teken)));
+      });
+      doos.append(el('button', { type: 'button', class: 'add-btn', onclick: () => {
+        lijst.push(Object.fromEntries(veld.kol.map(([k, , s]) => [k, s === 'getal' ? null : '']))); markeer(); teken();
+      } }, '+ Toevoegen'));
+    };
+    teken();
+    return doos;
+  }
+
+  function kiesBestand() {
+    return new Promise(ok => {
+      const i = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', style: 'display:none' });
+      i.addEventListener('change', () => { ok(i.files[0] || null); i.remove(); });
+      document.body.append(i);
+      i.click();
+    });
+  }
+
+  async function uploaden(knop) {
+    const bestand = await kiesBestand();
+    if (!bestand) return null;
+    const oud = knop.textContent;
+    knop.disabled = true; knop.textContent = 'Uploaden…';
+    try {
+      return await window.beheerWebsite.fotoUploaden(bestand);
+    } catch (e) {
+      melding('Foto uploaden mislukt: ' + e.message, 'fail');
+      return null;
+    } finally {
+      knop.disabled = false; knop.textContent = oud;
+    }
+  }
+
+  function fotoVeld(obj, veld) {
+    const doos = el('div');
+    const teken = () => {
+      const lijst = obj[veld.v] = obj[veld.v] || [];
+      doos.textContent = '';
+      lijst.forEach((f, n) => {
+        const vervang = el('button', { type: 'button', style: KNOP, onclick: async e => {
+          const nieuw = await uploaden(e.currentTarget);
+          if (!nieuw) return;
+          lijst[n] = Object.assign({ alt: f.alt }, nieuw); markeer(); teken();
+        } }, 'Vervangen');
+        doos.append(el('div', { style: 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;background:#fff' },
+          el('img', { src: window.beheerWebsite.fotoUrl(f), alt: '', loading: 'lazy',
+            style: 'width:110px;height:74px;object-fit:cover;border-radius:3px;background:var(--bg);flex-shrink:0' }),
+          el('div', { style: 'flex:1 1 200px' },
+            el('div', { style: 'font-size:.68rem;color:var(--text-3);margin-bottom:2px' }, 'Beschrijving (voor Google en schermlezers)'),
+            el('div', { class: 'field', style: 'margin:0' }, invoer(f, 'alt', 't', 'Beschrijving'))),
+          el('div', { style: 'display:flex;gap:4px;align-items:center' }, vervang,
+            veld.vast ? null : knoppen(lijst, n, teken))));
+      });
+      if (!veld.vast) {
+        doos.append(el('button', { type: 'button', class: 'add-btn', onclick: async e => {
+          const nieuw = await uploaden(e.currentTarget);
+          if (!nieuw) return;
+          lijst.push(Object.assign({ alt: '' }, nieuw)); markeer(); teken();
+        } }, "+ Foto toevoegen"));
+      }
+    };
+    teken();
+    return doos;
+  }
+
+  function onderdeel(def) {
+    const obj = inhoud[def.sleutel] = inhoud[def.sleutel] || {};
+    const getallen = def.velden.filter(v => v.t === 'getal');
+    const body = el('div', { class: 'cat-body' });
+    def.velden.filter(v => v.t !== 'getal').forEach(v => {
+      const label = el('label', {}, v.l);
+      let veld;
+      if (v.t === 'lijst') veld = lijstVeld(obj, v);
+      else if (v.t === 'fotos') veld = fotoVeld(obj, v);
+      else veld = invoer(obj, v.v, v.t, v.l);
+      body.append(el('div', { class: 'field' }, label, veld));
+    });
+    if (getallen.length) {
+      body.append(el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px' },
+        getallen.map(v => el('div', { class: 'field', style: 'margin:0' }, el('label', {}, v.l), invoer(obj, v.v, 'getal', v.l)))));
+    }
+    const kop = el('div', { class: 'cat-header', onclick: () => { body.hidden = !body.hidden; pijl.textContent = body.hidden ? '▸' : '▾'; } },
+      el('span', { style: "font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;color:var(--text)" }, def.titel));
+    const pijl = el('span', { style: 'color:var(--text-3)' }, '▸');
+    kop.append(pijl);
+    body.hidden = true;
+    return el('div', { class: 'cat-card', style: 'background:var(--card)' }, kop, body);
+  }
+
+  function tekenAlles(laatst) {
+    const doel = $('wb-inhoud');
+    doel.textContent = '';
+    SCHEMA.forEach(def => doel.append(onderdeel(def)));
+    $('wb-laatst').textContent = laatst
+      ? `Laatst opgeslagen ${new Date(laatst.op).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' })}${laatst.door ? ' door ' + laatst.door : ''}.`
+      : 'Nog niets aangepast: je ziet de teksten die nu op de website staan.';
+    gewijzigd = false;
+    $('wb-opslaan').disabled = true;
+  }
+
+  // ── Laden en opslaan ─────────────────────────────────────────────────
+  window.toonWebsite = async function () {
+    toonPagina('page-website');
+    if (inhoud && gewijzigd) return;     // niet-opgeslagen werk niet weggooien
+    $('wb-inhoud').textContent = 'Laden…';
+    melding('');
+    const res = await window.beheerWebsite.laden();
+    if (!res || res.status !== 'ok') {
+      $('wb-inhoud').textContent = '';
+      melding((res && res.message) || 'Laden mislukt', 'fail');
+      return;
+    }
+    inhoud = res.inhoud;
+    tekenAlles(res.laatst);
+  };
+
+  window.websiteOpslaan = async function () {
+    if (!inhoud) return;
+    const knop = $('wb-opslaan');
+    knop.disabled = true;
+    melding('Bezig met opslaan…', 'bezig');
+    const res = await window.beheerWebsite.opslaan(inhoud);
+    if (!res || res.status !== 'ok') {
+      knop.disabled = false;
+      melding((res && res.message) || 'Opslaan mislukt', 'fail');
+      return;
+    }
+    gewijzigd = false;
+    $('wb-laatst').textContent = `Laatst opgeslagen ${new Date().toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' })}${window.BROEKHOF.naam ? ' door ' + window.BROEKHOF.naam : ''}.`;
+    melding(res.message, 'ok');
+  };
+
+  window.addEventListener('beforeunload', e => { if (gewijzigd) { e.preventDefault(); e.returnValue = ''; } });
+})();

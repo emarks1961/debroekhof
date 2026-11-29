@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+// ═══════════════════════════════════════════════════════════════════════
+// bouw.mjs — maakt de openbare website (www.debroekhof.nl) klaar in dist/
+//
+// 1. Kopieert public/ naar dist/ (opmaak, lettertypes, foto's, privacy).
+// 2. Haalt de teksten, tarieven en foto's op die in de beheerapp onder
+//    "Website" zijn ingevuld (Supabase-tabel website_inhoud). Wat daar
+//    niet staat, komt uit inhoud-standaard.json.
+// 3. Vult daarmee sjabloon/index.html en schrijft dist/index.html.
+//    Foto's die via de beheerapp zijn geüpload, worden naar dist/img/ gehaald,
+//    zodat de site alles zelf aanbiedt (geen externe adressen nodig).
+//
+// Omgevingsvariabelen (Netlify, project debroekhof-website):
+//   SUPABASE_URL, SUPABASE_ANON_KEY  — zonder deze alleen de standaardinhoud
+// Alleen ingebouwde Node-modules en fetch.
+// ═══════════════════════════════════════════════════════════════════════
+
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+
+const MAP = new URL('./', import.meta.url);
+const DIST = new URL('dist/', MAP);
+const FOTO_BUCKET = 'website';
+const env = k => process.env[k] || '';
+
+// ── Inhoud ophalen ───────────────────────────────────────────────────
+const standaard = JSON.parse(readFileSync(new URL('inhoud-standaard.json', MAP), 'utf8'));
+
+async function inhoudUitSupabase() {
+  if (!env('SUPABASE_URL') || !env('SUPABASE_ANON_KEY')) {
+    console.log('Geen SUPABASE_URL/SUPABASE_ANON_KEY: standaardinhoud gebruikt.');
+    return {};
+  }
+  const res = await fetch(`${env('SUPABASE_URL')}/rest/v1/website_inhoud?select=sleutel,waarde`, {
+    headers: { apikey: env('SUPABASE_ANON_KEY'), Authorization: `Bearer ${env('SUPABASE_ANON_KEY')}` },
+  });
+  if (res.status === 404) {      // tabel nog niet aangemaakt (SQL nog niet gedraaid)
+    console.log('Tabel website_inhoud bestaat nog niet: standaardinhoud gebruikt.');
+    return {};
+  }
+  if (!res.ok) throw new Error(`Inhoud ophalen uit Supabase mislukt (HTTP ${res.status}): ${await res.text()}`);
+  const rijen = await res.json();
+  console.log(`Inhoud uit Supabase: ${rijen.map(r => r.sleutel).join(', ') || '(nog niets)'}`);
+  return Object.fromEntries(rijen.map(r => [r.sleutel, r.waarde]));
+}
+
+// Per onderdeel: wat in Supabase staat wint, ontbrekende velden uit de standaard
+function samenvoegen(db) {
+  const uit = {};
+  for (const [sleutel, waarde] of Object.entries(standaard)) {
+    uit[sleutel] = Object.assign({}, waarde, db[sleutel] && typeof db[sleutel] === 'object' ? db[sleutel] : {});
+  }
+  return uit;
+}
+
+// ── Hulpjes ──────────────────────────────────────────────────────────
+const esc = s => String(s ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const bedrag = n => (n === null || n === undefined || n === '' || isNaN(Number(n)))
+  ? null : Number(n);
+const euro = n => '€ ' + Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+
+const alineas = (tekst, klasse = 'zacht') => String(tekst || '')
+  .split(/\n\s*\n/).map(a => a.trim()).filter(Boolean)
+  .map(a => `      <p class="${klasse}">${esc(a).replace(/\n/g, '<br>')}</p>`).join('\n');
+
+const regels = tekst => String(tekst || '').split('\n').map(r => r.trim()).filter(Boolean);
+
+// Foto's: geüpload in Supabase Storage → naar dist/img/ halen
+const opTeHalen = new Map();   // opslagpad → bestandsnaam in dist/img
+function fotoSrc(f) {
+  if (f.opslag) {
+    const naam = 'w-' + String(f.opslag).replace(/[^A-Za-z0-9._-]/g, '-');
+    opTeHalen.set(f.opslag, naam);
+    return '/img/' + naam;
+  }
+  return f.src;
+}
+
+function foto(f, { klasse = 'foto', lui = true, extra = '' } = {}) {
+  const b = Number(f.breedte) || 1100, h = Number(f.hoogte) || 735;
+  return `      <img class="${klasse}" src="${esc(fotoSrc(f))}" width="${b}" height="${h}" alt="${esc(f.alt)}"`
+    + (lui ? ' loading="lazy"' : '') + extra + '>';
+}
+
+// ── Blokken ──────────────────────────────────────────────────────────
+function blokken(i) {
+  const t = i.tarieven;
+  const periodes = (t.periodes || []).filter(p => p && p.naam);
+  const vak = n => bedrag(n) === null ? '<td class="leeg">—</td>' : `<td>${euro(n)}</td>`;
+
+  const extra = [
+    `7e persoon ${euro(t.extra_persoon)}`,
+    `eindschoonmaak ${euro(t.schoonmaak)} (met huisdier ${euro(Number(t.schoonmaak) + Number(t.huisdier))}), ter plaatse te betalen`,
+    `bedlinnen ${euro(t.bedlinnen)} p.p.`,
+    `keukenlinnen ${euro(t.keukenlinnen)} per set`,
+    `kinderbedje ${euro(t.kinderbed)}`,
+  ].join(' · ');
+
+  const prijzen = {
+    periodes: periodes.map(p => ({ weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week) })),
+    extraPersoon: Number(t.extra_persoon) || 0,
+    bedlinnen: Number(t.bedlinnen) || 0,
+  };
+
+  const hero = (i.kop.fotos || []).slice(0, 3);
+  const omg = (i.omgeving.fotos || []).slice(0, 3);
+
+  return {
+    'kop.label': esc(i.kop.label),
+    'kop.titel': esc(i.kop.titel),
+    'kop.intro': esc(i.kop.intro),
+    'kop.fotos': hero.map((f, n) => foto(f, {
+      klasse: n === 0 ? 'foto groot' : 'foto', lui: false, extra: n === 0 ? ' fetchpriority="high"' : '',
+    })).join('\n'),
+
+    'score.cijfer': esc(i.score.cijfer),
+    'score.oordeel': esc(i.score.oordeel),
+    'score.aantal': esc(i.score.aantal),
+    'score.bron': esc(i.score.bron),
+
+    'huis.tekst': alineas(i.huis.tekst),
+    'huis.kaarten': (i.huis.kaarten || []).map((k, n, alle) =>
+      `      <div class="kaart${n === 2 && alle.length === 3 ? ' breed' : ''}"><p class="label">${esc(k.label)}</p>`
+      + `<p><b>${esc(k.titel)}</b></p><p class="klein">${esc(k.tekst)}</p></div>`).join('\n'),
+
+    'rondkijken.tekst': esc(i.rondkijken.tekst),
+    'rondkijken.fotos': (i.rondkijken.fotos || []).map(f => foto(f)).join('\n'),
+
+    'voorzieningen.lijst': '      ' + regels(i.voorzieningen.lijst).map(r => `<li>${esc(r)}</li>`).join(''),
+    'voorzieningen.opmerking': esc(i.voorzieningen.opmerking),
+
+    'omgeving.tekst': alineas(i.omgeving.tekst),
+    'omgeving.fotos': omg.map((f, n) => foto(f, {
+      klasse: n === 0 ? 'foto groot' : 'foto', extra: f.positie ? ` style="object-position:${esc(f.positie)}"` : '',
+    })).join('\n'),
+    'omgeving.plekken': (i.omgeving.plekken || []).filter(p => p && p.naam).map(p =>
+      `      <div><span><b>${esc(p.naam)}</b><span class="klein">${esc(p.tekst)}</span></span><em>${esc(p.afstand)}</em></div>`).join('\n'),
+
+    'tarieven.titel': esc(t.titel),
+    'tarieven.tekst': esc(t.tekst),
+    'tarieven.rijen': periodes.map(p =>
+      `            <tr><td>${esc(p.naam)}</td>${vak(p.weekend)}${vak(p.midweek)}${vak(p.week)}</tr>`).join('\n'),
+    'tarieven.extra': `Extra kosten: ${esc(extra)}.${t.opmerking ? ' ' + esc(t.opmerking) : ''}`,
+    'tarieven.pillen': periodes.map((p, n) =>
+      `          <button type="button" class="pil" data-waarde="${n}" aria-pressed="${n === 0}">${esc(p.kort || p.naam)}</button>`).join('\n'),
+    'tarieven.extra_persoon': esc(euro(t.extra_persoon)),
+    'tarieven.schoonmaak': esc(euro(t.schoonmaak)),
+    'tarieven.huisdier': esc(euro(t.huisdier)),
+    'tarieven.bedlinnen': esc(euro(t.bedlinnen)),
+    'tarieven.keukenlinnen': esc(euro(t.keukenlinnen)),
+    'tarieven.kinderbed': esc(euro(t.kinderbed)),
+
+    'ervaringen.punten': (i.ervaringen.punten || []).filter(p => p && p.titel).map(p =>
+      `      <div class="kaart"><p><b>${esc(p.titel)}</b></p><p class="klein">${esc(p.tekst)}</p></div>`).join('\n'),
+
+    'familie.titel': esc(i.familie.titel),
+    'familie.tekst': esc(i.familie.tekst),
+
+    // In een <script type="application/json">: geen "<" laten staan
+    prijzen: JSON.stringify(prijzen).replace(/</g, '\\u003c'),
+  };
+}
+
+// ── Bouwen ───────────────────────────────────────────────────────────
+async function haalFotos() {
+  for (const [pad, naam] of opTeHalen) {
+    const url = `${env('SUPABASE_URL')}/storage/v1/object/public/${FOTO_BUCKET}/${pad.split('/').map(encodeURIComponent).join('/')}`;
+    const res = await fetch(url);
+    if (res.status === 404) {      // tabel nog niet aangemaakt (SQL nog niet gedraaid)
+    console.log('Tabel website_inhoud bestaat nog niet: standaardinhoud gebruikt.');
+    return {};
+  }
+  if (!res.ok) throw new Error(`Foto ${pad} ophalen mislukt (HTTP ${res.status})`);
+    writeFileSync(new URL('img/' + naam, DIST), Buffer.from(await res.arrayBuffer()));
+  }
+  if (opTeHalen.size) console.log(`${opTeHalen.size} geüploade foto('s) opgehaald.`);
+}
+
+const inhoud = samenvoegen(await inhoudUitSupabase());
+const vervang = blokken(inhoud);
+
+rmSync(DIST, { recursive: true, force: true });
+cpSync(new URL('public/', MAP), DIST, { recursive: true });
+mkdirSync(new URL('img/', DIST), { recursive: true });
+
+const html = readFileSync(new URL('sjabloon/index.html', MAP), 'utf8')
+  .replace(/\{\{([a-z_.]+)\}\}/g, (heel, naam) => {
+    if (!(naam in vervang)) throw new Error(`Onbekend veld in sjabloon: ${heel}`);
+    return vervang[naam];
+  });
+writeFileSync(new URL('index.html', DIST), html);
+await haalFotos();
+console.log('Website klaar in website/dist/.');
