@@ -105,7 +105,11 @@ function blokken(i) {
     : '';
 
   const prijzen = {
-    periodes: periodes.map(p => ({ weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week) })),
+    periodes: periodes.map(p => ({
+      naam: p.kort || p.naam, van: p.van || null, tot: p.tot || null,
+      weekend: bedrag(p.weekend), midweek: bedrag(p.midweek), week: bedrag(p.week),
+    })),
+    kinderbed: Number(t.kinderbed) || 0,
     extraPersoon: Number(t.extra_persoon) || 0,
     bedlinnen: Number(t.bedlinnen) || 0,
     keukenlinnen: Number(t.keukenlinnen) || 0,

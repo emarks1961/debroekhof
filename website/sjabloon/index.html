@@ -56,7 +56,7 @@
       <p class="intro">{{kop.intro}}</p>
       <div class="knoppen">
         <a class="knop" href="#beschikbaarheid">Bekijk beschikbaarheid</a>
-        <a class="knop licht" href="#tarieven">Bereken je prijs</a>
+        <a class="knop licht" href="#beschikbaarheid">Bereken je prijs</a>
       </div>
       <div class="score"><b>{{score.cijfer}}</b><span class="zacht"><strong style="color:var(--tekst)">{{score.oordeel}}</strong> · gemiddelde van {{score.aantal}} gastbeoordelingen</span></div>
     </div>
@@ -137,72 +137,9 @@
       <p class="klein">{{tarieven.extra}}</p>
     </div>
 
-    <div class="paneel" id="calculator">
-      <h3>Bereken je verblijf</h3>
-      <div class="stapel" style="gap:8px">
-        <p class="klein" style="font-weight:600;color:var(--tekst)">Periode</p>
-        <div class="pillen" data-groep="seizoen">
-{{tarieven.pillen}}
-        </div>
-      </div>
-      <div class="stapel" style="gap:8px">
-        <p class="klein" style="font-weight:600;color:var(--tekst)">Verblijf</p>
-        <div class="pillen" data-groep="verblijf">
-          <button type="button" class="pil" data-waarde="weekend" aria-pressed="false">Weekend</button>
-          <button type="button" class="pil" data-waarde="midweek" aria-pressed="false">Midweek</button>
-          <button type="button" class="pil" data-waarde="week" aria-pressed="true">Week</button>
-        </div>
-        <p class="klein" id="alleen-week" hidden style="color:var(--oker)">In deze periode alleen per week te boeken.</p>
-      </div>
-      <div class="rekenrij">
-        <p class="klein" id="pers-label">Aantal personen</p>
-        <div class="teller" role="group" aria-labelledby="pers-label">
-          <button type="button" data-teller="pers" data-stap="-1" aria-label="Eén persoon minder">−</button>
-          <output id="pers" aria-live="polite">6</output>
-          <button type="button" data-teller="pers" data-stap="1" aria-label="Eén persoon meer">+</button>
-        </div>
-      </div>
-      <div class="rekenrij">
-        <p class="klein" id="dieren-label">Huisdieren <span class="opt">(schoonmaak +{{tarieven.huisdier}} per dier)</span></p>
-        <div class="teller" role="group" aria-labelledby="dieren-label">
-          <button type="button" data-teller="dieren" data-stap="-1" aria-label="Eén huisdier minder">−</button>
-          <output id="dieren" aria-live="polite">0</output>
-          <button type="button" data-teller="dieren" data-stap="1" aria-label="Eén huisdier meer">+</button>
-        </div>
-      </div>
-      <div class="rekenrij">
-        <p class="klein" id="bed-label">Bedlinnen, sets <span class="opt">({{tarieven.bedlinnen}} per set)</span></p>
-        <div class="teller" role="group" aria-labelledby="bed-label">
-          <button type="button" data-teller="bed" data-stap="-1" aria-label="Eén set bedlinnen minder">−</button>
-          <output id="bed" aria-live="polite">0</output>
-          <button type="button" data-teller="bed" data-stap="1" aria-label="Eén set bedlinnen meer">+</button>
-        </div>
-      </div>
-      <div class="rekenrij">
-        <p class="klein" id="keuken-label">Keukenlinnen, sets <span class="opt">({{tarieven.keukenlinnen}} per set)</span></p>
-        <div class="teller" role="group" aria-labelledby="keuken-label">
-          <button type="button" data-teller="keuken" data-stap="-1" aria-label="Eén set keukenlinnen minder">−</button>
-          <output id="keuken" aria-live="polite">0</output>
-          <button type="button" data-teller="keuken" data-stap="1" aria-label="Eén set keukenlinnen meer">+</button>
-        </div>
-      </div>
-      <div class="raster rekenextra">
-        <label class="veld">Overige extra's<input id="ov-tekst" placeholder="Bijv. kinderbedje" autocomplete="off"></label>
-        <label class="veld">Bedrag (€)<input id="ov-bedrag" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>
-      </div>
-      <label class="veld" id="lm-veld"{{lastminute.verberg}}>Aankomstdatum <span class="opt">(voor de last-minute korting)</span><input id="lm-datum" type="date"></label>
-      <div class="som" aria-live="polite">
-        <div><span>Huur</span><span id="s-huur"></span></div>
-        <div id="r-korting" hidden><span id="s-korting-label">Last-minute korting</span><span id="s-korting"></span></div>
-        <div><span>Extra persoon</span><span id="s-extra"></span></div>
-        <div><span id="s-linnen-label">Bedlinnen</span><span id="s-linnen"></span></div>
-        <div><span id="s-keuken-label">Keukenlinnen</span><span id="s-keuken"></span></div>
-        <div id="r-overig" hidden><span id="s-overig-label">Overige extra's</span><span id="s-overig"></span></div>
-        <div><span id="s-schoon-label">Eindschoonmaak</span><span id="s-schoon"></span></div>
-        <div class="totaal"><span>Totaal</span><span id="s-totaal"></span></div>
-        <p class="klein">De eindschoonmaak betaal je ter plaatse.</p>
-        <p class="klein"><button type="button" class="tekstlink" id="info-open">Informatie van de beheerder</button></p>
-      </div>
+    <div class="paneel">
+      <h3>Wat kost jouw verblijf?</h3>
+      <p class="zacht">Kies je datums in de kalender. Daaronder geef je het aantal personen en de extra's op, en zie je meteen wat je verblijf kost.</p>
       <a class="knop" href="#beschikbaarheid">Kies je datums</a>
     </div>
   </div>
@@ -232,8 +169,8 @@
 <section id="beschikbaarheid" class="sectie donker">
   <div class="wrap rij">
     <div class="stapel" style="gap:16px">
-      <h2>Beschikbaarheid aanvragen</h2>
-      <p>Klik in de kalender op je aankomstdag en daarna op je vertrekdag, of vul de datums in het formulier in. Je betaalt pas nadat we je aanvraag hebben bevestigd.</p>
+      <h2>Beschikbaarheid en prijs</h2>
+      <p>1. Klik in de kalender op je aankomstdag en daarna op je vertrekdag (vrijdag of maandag).<br>2. Geef het aantal personen en je extra's op; de prijs zie je meteen.<br>3. Klik op <b>Boeken</b> en vul je gegevens in. Je betaalt pas nadat we je aanvraag hebben bevestigd.</p>
       <p>Liever mailen? <a href="mailto:info@debroekhof.nl">info@debroekhof.nl</a></p>
 
       <div class="kalender" id="kalender">
@@ -255,64 +192,66 @@
       </div>
     </div>
 
-    <form class="formulier" id="aanvraag" novalidate>
-      <fieldset class="groep breed">
-        <legend>Je gegevens</legend>
-        <div class="raster drie">
-          <label class="veld">Aanhef
-            <select name="aanhef" autocomplete="honorific-prefix"><option value="">—</option><option value="heer">heer</option><option value="mevrouw">mevrouw</option></select>
-          </label>
-          <label class="veld">Voornaam<input name="voornaam" autocomplete="given-name" required><span class="fout" id="f-voornaam"></span></label>
-          <label class="veld">Achternaam<input name="achternaam" autocomplete="family-name" required><span class="fout" id="f-achternaam"></span></label>
+    <div class="paneel verblijf" id="verblijf">
+      <h3>Je verblijf</h3>
+      <div class="raster">
+        <label class="veld">Aankomst<input id="aankomst" type="date"><span class="fout" id="f-aankomst"></span></label>
+        <label class="veld">Vertrek<input id="vertrek" type="date"><span class="fout" id="f-vertrek"></span></label>
+      </div>
+      <p class="klein" id="periode-tekst">Kies je datums in de kalender.</p>
+      <div class="stapel" style="gap:14px">
+        <div class="rekenrij">
+          <p class="klein" id="pers-label">Personen <span class="opt">(7e persoon +{{tarieven.extra_persoon}})</span></p>
+          <div class="teller" role="group" aria-labelledby="pers-label">
+            <button type="button" data-teller="pers" data-stap="-1" aria-label="Eén persoon minder">−</button>
+            <output id="pers" aria-live="polite">2</output>
+            <button type="button" data-teller="pers" data-stap="1" aria-label="Eén persoon meer">+</button>
+          </div>
         </div>
+        <div class="rekenrij">
+          <p class="klein" id="dieren-label">Huisdieren <span class="opt">(in overleg, schoonmaak +{{tarieven.huisdier}} per dier)</span></p>
+          <div class="teller" role="group" aria-labelledby="dieren-label">
+            <button type="button" data-teller="dieren" data-stap="-1" aria-label="Eén huisdier minder">−</button>
+            <output id="dieren" aria-live="polite">0</output>
+            <button type="button" data-teller="dieren" data-stap="1" aria-label="Eén huisdier meer">+</button>
+          </div>
+        </div>
+        <div class="rekenrij">
+          <p class="klein" id="bed-label">Bedlinnen, sets <span class="opt">({{tarieven.bedlinnen}} per set)</span></p>
+          <div class="teller" role="group" aria-labelledby="bed-label">
+            <button type="button" data-teller="bed" data-stap="-1" aria-label="Eén set bedlinnen minder">−</button>
+            <output id="bed" aria-live="polite">0</output>
+            <button type="button" data-teller="bed" data-stap="1" aria-label="Eén set bedlinnen meer">+</button>
+          </div>
+        </div>
+        <div class="rekenrij">
+          <p class="klein" id="keuken-label">Keukenlinnen, sets <span class="opt">({{tarieven.keukenlinnen}} per set)</span></p>
+          <div class="teller" role="group" aria-labelledby="keuken-label">
+            <button type="button" data-teller="keuken" data-stap="-1" aria-label="Eén set keukenlinnen minder">−</button>
+            <output id="keuken" aria-live="polite">0</output>
+            <button type="button" data-teller="keuken" data-stap="1" aria-label="Eén set keukenlinnen meer">+</button>
+          </div>
+        </div>
+        <label class="vink"><input type="checkbox" id="kinderbed"> Kinderbed <span class="opt">({{tarieven.kinderbed}})</span></label>
         <div class="raster">
-          <label class="veld">E-mail<input name="email" type="email" autocomplete="email" required><span class="fout" id="f-email"></span></label>
-          <label class="veld">Telefoon<input name="telefoon" type="tel" autocomplete="tel" required><span class="fout" id="f-telefoon"></span></label>
+          <label class="veld">Overige extra's<input id="ov-tekst" placeholder="Bijv. extra kinderstoel" autocomplete="off" maxlength="120"></label>
+          <label class="veld">Bedrag (€)<input id="ov-bedrag" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>
         </div>
-        <label class="veld">Adres<input name="adres" autocomplete="street-address" required><span class="fout" id="f-adres"></span></label>
-        <div class="raster drie">
-          <label class="veld">Postcode<input name="postcode" autocomplete="postal-code" required><span class="fout" id="f-postcode"></span></label>
-          <label class="veld">Plaats<input name="plaats" autocomplete="address-level2" required><span class="fout" id="f-plaats"></span></label>
-          <label class="veld">Land<input name="land" autocomplete="country-name" value="Nederland" required><span class="fout" id="f-land"></span></label>
-        </div>
-      </fieldset>
-
-      <fieldset class="groep breed">
-        <legend>Je verblijf</legend>
-        <div class="raster">
-          <label class="veld">Aankomst<input name="aankomst" type="date" required><span class="fout" id="f-aankomst"></span></label>
-          <label class="veld">Vertrek<input name="vertrek" type="date" required><span class="fout" id="f-vertrek"></span></label>
-          <label class="veld">Personen
-            <select name="personen"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option></select>
-            <span class="opt">De 7e persoon kost {{tarieven.extra_persoon}}.</span><span class="fout" id="f-personen"></span>
-          </label>
-          <label class="veld">Huisdieren
-            <select name="huisdieren"><option value="0">Geen</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
-            <span class="opt">In overleg; schoonmaak {{tarieven.huisdier}} extra per huisdier.</span><span class="fout" id="f-huisdieren"></span>
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset class="groep breed">
-        <legend>Extra's</legend>
-        <div class="raster">
-          <label class="veld"><span>Bedlinnen <span class="opt">({{tarieven.bedlinnen}} per set)</span></span>
-            <select name="bedlinnen" id="bedlinnen"></select><span class="fout" id="f-bedlinnen"></span>
-          </label>
-          <label class="veld"><span>Keukenlinnen <span class="opt">({{tarieven.keukenlinnen}} per set)</span></span>
-            <select name="keukenlinnen"><option value="0">Geen</option><option value="1">1 set</option><option value="2">2 sets</option><option value="3">3 sets</option></select>
-            <span class="fout" id="f-keukenlinnen"></span>
-          </label>
-        </div>
-        <label class="vink"><input type="checkbox" name="kinderbed" value="1"> Kinderbed <span class="opt">({{tarieven.kinderbed}})</span></label>
-      </fieldset>
-
-      <label class="veld breed"><span>Bericht <span class="opt">(niet verplicht)</span></span><textarea name="bericht" rows="4"></textarea></label>
-      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <p class="klein breed">We gebruiken je gegevens alleen om je aanvraag te beantwoorden en, als je boekt, je verblijf te regelen. Lees de <a href="/privacy.html">privacyverklaring</a>.</p>
-      <div class="status breed" id="status" role="status"></div>
-      <button type="submit" class="knop breed" id="verstuur">Aanvraag versturen</button>
-    </form>
+      </div>
+      <div class="som" aria-live="polite">
+        <div><span id="s-huur-label">Huur</span><span id="s-huur">–</span></div>
+        <div id="r-korting" hidden><span id="s-korting-label">Last-minute korting</span><span id="s-korting"></span></div>
+        <div id="r-extra" hidden><span>Extra persoon</span><span id="s-extra"></span></div>
+        <div id="r-bed" hidden><span id="s-bed-label">Bedlinnen</span><span id="s-bed"></span></div>
+        <div id="r-keuken" hidden><span id="s-keuken-label">Keukenlinnen</span><span id="s-keuken"></span></div>
+        <div id="r-kinderbed" hidden><span>Kinderbed</span><span id="s-kinderbed"></span></div>
+        <div id="r-overig" hidden><span id="s-overig-label">Overige extra's</span><span id="s-overig"></span></div>
+        <div><span id="s-schoon-label">Eindschoonmaak</span><span id="s-schoon"></span></div>
+        <div class="totaal"><span>Totaal</span><span id="s-totaal">–</span></div>
+        <p class="klein">De eindschoonmaak betaal je ter plaatse. <button type="button" class="tekstlink" id="info-open">Informatie van de beheerder</button></p>
+      </div>
+      <button type="button" class="knop" id="boeken" disabled>Boeken</button>
+    </div>
   </div>
 </section>
 
@@ -323,6 +262,44 @@
 {{beheerder.tekst}}
   <form method="dialog"><button class="knop">Sluiten</button></form>
 </dialog>
+
+<dialog class="popup breed-popup" id="gegevens" aria-labelledby="gegevens-titel">
+  <form class="formulier" id="aanvraag" novalidate>
+    <div class="breed">
+      <h3 id="gegevens-titel">Je gegevens</h3>
+      <p class="klein" id="samenvatting"></p>
+    </div>
+    <fieldset class="groep breed">
+      <legend class="verborgen">Je gegevens</legend>
+      <div class="raster drie">
+        <label class="veld">Aanhef
+          <select name="aanhef" autocomplete="honorific-prefix"><option value="">—</option><option value="heer">heer</option><option value="mevrouw">mevrouw</option></select>
+        </label>
+        <label class="veld">Voornaam<input name="voornaam" autocomplete="given-name" required><span class="fout" id="f-voornaam"></span></label>
+        <label class="veld">Achternaam<input name="achternaam" autocomplete="family-name" required><span class="fout" id="f-achternaam"></span></label>
+      </div>
+      <div class="raster">
+        <label class="veld">E-mail<input name="email" type="email" autocomplete="email" required><span class="fout" id="f-email"></span></label>
+        <label class="veld">Telefoon<input name="telefoon" type="tel" autocomplete="tel" required><span class="fout" id="f-telefoon"></span></label>
+      </div>
+      <label class="veld">Adres<input name="adres" autocomplete="street-address" required><span class="fout" id="f-adres"></span></label>
+      <div class="raster drie">
+        <label class="veld">Postcode<input name="postcode" autocomplete="postal-code" required><span class="fout" id="f-postcode"></span></label>
+        <label class="veld">Plaats<input name="plaats" autocomplete="address-level2" required><span class="fout" id="f-plaats"></span></label>
+        <label class="veld">Land<input name="land" autocomplete="country-name" value="Nederland" required><span class="fout" id="f-land"></span></label>
+      </div>
+    </fieldset>
+    <label class="veld breed"><span>Bericht <span class="opt">(niet verplicht)</span></span><textarea name="bericht" rows="3"></textarea></label>
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <p class="klein breed">We gebruiken je gegevens alleen om je aanvraag te beantwoorden en, als je boekt, je verblijf te regelen. Lees de <a href="/privacy.html">privacyverklaring</a>.</p>
+    <div class="status breed" id="status" role="status"></div>
+    <div class="breed knoppenrij">
+      <button type="button" class="knop licht" id="gegevens-sluit">Terug</button>
+      <button type="submit" class="knop" id="verstuur">Aanvraag versturen</button>
+    </div>
+  </form>
+</dialog>
+
 
 <footer class="voet">
   <div class="wrap">

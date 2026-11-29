@@ -44,8 +44,9 @@
     { sleutel: 'tarieven', titel: 'Tarieven en rekenhulp', velden: [
       { v: 'titel', l: 'Kop (bijv. Tarieven 2026–2027)' },
       { v: 'tekst', l: 'Toelichting', t: 'lang' },
-      { v: 'periodes', l: 'Periodes (leeg laten = niet te boeken)', t: 'lijst',
-        kol: [['naam', 'Periode in de tabel'], ['kort', 'Knop rekenhulp'], ['weekend', 'Weekend €', 'getal'], ['midweek', 'Midweek €', 'getal'], ['week', 'Week €', 'getal']] },
+      { v: 'periodes', l: 'Periodes (prijs leeg = niet te boeken; zonder datums = alle overige dagen)', t: 'lijst',
+        kol: [['naam', 'Periode in de tabel'], ['kort', 'Korte naam'], ['van', 'Aankomst vanaf', 'datum'], ['tot', 'Tot (eerste dag erna)', 'datum'],
+              ['weekend', 'Weekend €', 'getal'], ['midweek', 'Midweek €', 'getal'], ['week', 'Week €', 'getal']] },
       { v: 'extra_persoon', l: '7e persoon €', t: 'getal' },
       { v: 'schoonmaak', l: 'Eindschoonmaak €', t: 'getal' },
       { v: 'huisdier', l: 'Extra schoonmaak per huisdier €', t: 'getal' },
@@ -104,13 +105,15 @@
     const waarde = obj[sleutel] === null || obj[sleutel] === undefined ? '' : obj[sleutel];
     const bij = e => {
       const v = e.target.value;
-      obj[sleutel] = soort === 'getal' ? (v.trim() === '' ? null : Number(v.replace(',', '.'))) : v;
+      obj[sleutel] = soort === 'getal' ? (v.trim() === '' ? null : Number(v.replace(',', '.')))
+        : soort === 'datum' ? (v || null) : v;
       markeer();
     };
     if (soort === 'lang') {
       return el('textarea', { rows: 4, 'aria-label': label, oninput: bij,
         style: 'width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--r);font-family:Raleway,sans-serif;font-size:.93rem;color:var(--text);background:#fff;resize:vertical;line-height:1.5' }, String(waarde));
     }
+    if (soort === 'datum') return el('input', { type: 'date', value: String(waarde), 'aria-label': label, onchange: bij });
     return el('input', { value: String(waarde), 'aria-label': label, oninput: bij,
       inputmode: soort === 'getal' ? 'decimal' : undefined });
   }
@@ -130,7 +133,7 @@
       const lijst = obj[veld.v] = obj[veld.v] || [];
       doos.textContent = '';
       lijst.forEach((rij, n) => {
-        const cellen = veld.kol.map(([k, l, s]) => el('div', { style: s === 'getal' ? 'flex:0 0 90px' : 'flex:1 1 160px' },
+        const cellen = veld.kol.map(([k, l, s]) => el('div', { style: s === 'getal' ? 'flex:0 0 90px' : s === 'datum' ? 'flex:0 0 150px' : 'flex:1 1 160px' },
           el('div', { style: 'font-size:.68rem;color:var(--text-3);margin-bottom:2px' }, l), invoer(rij, k, s, l)));
         doos.append(el('div', { class: 'field', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;background:#fff' },
           cellen, knoppen(lijst, n, teken)));

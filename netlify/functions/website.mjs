@@ -202,7 +202,7 @@ function knop(href, tekst) {
   return `<a href="${esc(href)}" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 16px;border-radius:4px;text-decoration:none;font-weight:bold;background:#8c6d3f;color:#fff">${tekst}</a>`;
 }
 
-function aanvraagMailInfo(a) {
+function aanvraagMailInfo(a, prijsindicatie) {
   const rij = (k, v) => `<tr><td style="padding:3px 16px 3px 0;color:#666">${k}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`;
   const basis = (env('URL') || '').replace(/\/$/, '');
   const link = basis ? `${basis}/?aanvraag=${encodeURIComponent(a.id)}` : '';
@@ -214,6 +214,7 @@ function aanvraagMailInfo(a) {
       ${rij('Personen', a.personen)}${rij('Huisdieren', a.huisdieren || 0)}
       ${rij('Bedlinnen', a.bedlinnen ? `${a.bedlinnen}×` : 'nee')}${rij('Keukenlinnen', a.keukenlinnen ? `${a.keukenlinnen}×` : 'nee')}
       ${rij('Kinderbed', a.kinderbed ? 'ja' : 'nee')}
+      ${prijsindicatie ? rij('Prijs volgens website', prijsindicatie) : ''}
     </table>
     ${a.bericht ? `<p style="margin-top:16px"><b>Bericht:</b><br>${esc(a.bericht).replace(/\n/g, '<br>')}</p>` : ''}
     <div style="background:#fffbeb;border:1px solid #f0cc70;padding:12px 16px;margin:16px 0">
@@ -266,6 +267,15 @@ async function aanvraag(req, context) {
     kinderbed: ja(d.kinderbed),
     bericht: tekst(d.bericht, 2000) || null,
   };
+  // Overige extra's uit de prijsberekening: bij het bericht zetten (komt zo ook in Nieuwe boeking)
+  const overig = tekst(d.overige_extras, 120);
+  const overigBedrag = Math.max(0, Math.min(10000, getal(d.prijs_overige_extras)));
+  if (overig || overigBedrag) {
+    a.bericht = [a.bericht, `Overige extra's: ${overig || '(geen omschrijving)'}${overigBedrag ? ` (€ ${overigBedrag})` : ''}`]
+      .filter(Boolean).join('\n\n');
+  }
+  // Prijsindicatie zoals de gast die op de website zag: alleen in de mail aan info
+  const prijsindicatie = tekst(d.prijsindicatie, 600) || null;
   // Oudere versies van het formulier stuurden "naam" en "huisdier"
   if (!a.voornaam && !a.achternaam && d.naam) {
     const delen = tekst(d.naam, 140).split(/\s+/);
@@ -324,7 +334,7 @@ async function aanvraag(req, context) {
   await mail({
     naar: inst.email_info || 'info@debroekhof.nl',
     onderwerp: `Website-aanvraag: ${a.naam}, ${periode}`,
-    html: aanvraagMailInfo(rij),
+    html: aanvraagMailInfo(rij, prijsindicatie),
     tekst: `Website-aanvraag van ${a.naam} (${a.email}) voor ${periode}, ${a.personen} personen.`,
     antwoordAan: a.email,
     soort: 'website-aanvraag',
