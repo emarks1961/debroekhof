@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.16.1",
+      "versie": "2.0.16.2",
       "datum": "2026-11-29",
       "commit": "",
+      "wijzigingen": [
+        "Bij een aanvraag via de website staat in de mail en bovenaan Nieuwe boeking nu de tip om eerst de Micazu-kalender te checken, met een link ernaartoe."
+      ]
+    },
+    {
+      "versie": "2.0.16.1",
+      "datum": "2026-11-29",
+      "commit": "a6757cf2ce686eb6207a8f0f6f2f27b67bce1314",
       "wijzigingen": [
         "Maak je een boeking aan vanuit een website-aanvraag, dan staan de bruto huurprijs en de last-minute korting die de gast zag nu al ingevuld."
       ]

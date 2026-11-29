@@ -1232,7 +1232,11 @@ select.nb-inp{appearance:auto}
       <div id="nb-aanvraag-hint" style="display:none;background:#eef6ee;border:1px solid #a9cfa9;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5">
         <b>Aanvraag via de website</b><br>
         <span id="nb-aanvraag-tekst" style="white-space:pre-line"></span><br>
-        De gegevens uit de aanvraag zijn al ingevuld. Controleer de aanhef, vul de huurprijs aan en sla de boeking op.
+        De gegevens uit de aanvraag zijn al ingevuld. Controleer de aanhef en de prijzen, vul de borg aan en sla de boeking op.
+        <div style="margin-top:10px;background:#fffbeb;border:1px solid #f0cc70;border-radius:4px;padding:8px 12px">
+          ⚠ Check eerst even de <a id="nb-micazu-link" href="https://www.micazu.nl/" target="_blank" rel="noopener" style="font-weight:600">Micazu-kalender</a>
+          of er niet toevallig een andere boeking voor deze datums is binnengekomen.
+        </div>
       </div>
       <div id="nb-pdf-hint" style="display:none;background:#fffbeb;border:1px solid #f0cc70;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5">
         <b>Adresgegevens aanvullen uit Micazu</b><br>
@@ -2745,6 +2749,7 @@ async function openAanvraagUitLink(id) {
       `Aanvraag van ${a.naam}, ontvangen ${new Date(a.ontvangen_op).toLocaleDateString('nl-NL')}.` +
       (a.kinderbed && !ov ? ' Wil een kinderbed (€ 15, staat bij overige extra\'s).' : '') +
       (a.bericht ? `\nBericht: ${a.bericht}` : '');
+    document.getElementById('nb-micazu-link').href = window.BROEKHOF.instellingen.micazu_kalender_url || 'https://www.micazu.nl/';
     hint.style.display = 'block';
     if (a.status === 'nieuw') beheerAuth.aanvraagStatus(a.id, 'overgenomen');
   } catch (e) {
