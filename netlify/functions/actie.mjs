@@ -585,7 +585,8 @@ const beheerActies = {
       cc: naarHuurder ? [inst.email_info] : [],
       onderwerp: 'Reserveringsbevestiging en huurovereenkomst',
       tekst: emailTekst,
-      html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(emailTekst)}</div>`,
+      // Links (zoals een betaallink) klikbaar maken
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(emailTekst).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}">${u}</a>`)}</div>`,
       bijlagen: [{ naam, inhoud: pdf }],
       soort: 'bevestiging', boekingId: b.id,
     }, inst);

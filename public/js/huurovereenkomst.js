@@ -50,6 +50,34 @@
   }
   const soort = data => (/^data:image\/png/.test(data) ? 'PNG' : 'JPEG');
 
+  // ── Betaal-QR-code (EPC/SEPA-formaat) ─────────────────────────────
+  // Veel bank-apps (o.a. Rabobank en de meeste Duitse en Belgische banken)
+  // vullen na het scannen rekening, naam, bedrag en omschrijving zelf in.
+  function ibanGeldig(iban) {
+    const s = String(iban || '').replace(/\s+/g, '').toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+    const cijfers = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+    let rest = 0;
+    for (const c of cijfers) rest = (rest * 10 + Number(c)) % 97;
+    return rest === 1;
+  }
+  // Geeft de tekst voor de QR-code, of null als er iets ontbreekt
+  window.betaalQrTekst = function ({ iban, naam, bedrag, omschrijving }) {
+    const rekening = String(iban || '').replace(/\s+/g, '').toUpperCase();
+    const n = Math.round((Number(bedrag) || 0) * 100) / 100;
+    if (!ibanGeldig(rekening) || !String(naam || '').trim() || !(n >= 0.01 && n <= 999999999.99)) return null;
+    return ['BCD', '002', '1', 'SCT', '', String(naam).trim().slice(0, 70), rekening,
+      `EUR${n.toFixed(2)}`, '', '', String(omschrijving || '').trim().slice(0, 140)].join('\n');
+  };
+  function qrModules(tekst) {
+    if (!window.qrcode) return null;
+    window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8'];
+    const qr = window.qrcode(0, 'M');
+    qr.addData(tekst, 'Byte');
+    qr.make();
+    return qr;
+  }
+
   window.maakHuurovereenkomstPdf = async function (p, inst, documentnaam) {
     inst = inst || {};
     const v = k => String(p[k] ?? '').trim();
@@ -280,6 +308,44 @@
         ' Is het restant op dat moment niet ontvangen, dan behouden wij ons het recht voor de boeking als geannuleerd te beschouwen.'],
       schoonmaakZin,
     ]);
+    // Snel betalen: betaal-QR-code en/of betaallink (per boeking te kiezen)
+    const betaalBedrag = kort ? getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')) : getal(v('Aanbetaling'));
+    const qrTekst = v('Betaal QR') === 'ja'
+      ? window.betaalQrTekst({ iban, naam: tnv || bedrijf, bedrag: betaalBedrag, omschrijving: v('Betaalomschrijving') })
+      : null;
+    const qr = qrTekst ? qrModules(qrTekst) : null;
+    const betaallink = /^https:\/\/\S+$/.test(v('Betaallink')) ? v('Betaallink') : '';
+    if (qr || betaallink) {
+      const wat = kort ? 'het volledige bedrag' : 'de aanbetaling';
+      const QR = 30, tekstX = qr ? 29.5 + QR + 6 : 29.5, tekstB = R - tekstX;
+      ruimte(qr ? QR + REGEL * 2 : REGEL * 5);
+      lettertype(true); doc.text('Snel betalen', KOL_KOP, y); y += REGEL;
+      const boven = y;
+      if (qr) {
+        const n = qr.getModuleCount(), m = QR / n;
+        doc.setFillColor(0, 0, 0);
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) if (qr.isDark(r, c)) doc.rect(29.5 + c * m, boven + r * m, m, m, 'F');
+        }
+        y = boven + 3;
+        rijkeTekst(['Scan deze code met uw bank-app om ', [`${wat} van ${euro(betaalBedrag)}`], ' te betalen;',
+          ' rekening, bedrag en omschrijving zijn dan al ingevuld. Niet elke bank-app kan deze code lezen.',
+          ' Lukt het niet, maak het bedrag dan over zoals hierboven staat.'], tekstX, tekstB);
+        y += REGEL * 0.5;
+      }
+      if (betaallink) {
+        rijkeTekst([qr ? 'U kunt ook betalen via deze betaallink:' : `U kunt ${wat} van ${euro(betaalBedrag)} eenvoudig betalen via deze betaallink:`], tekstX, tekstB);
+        lettertype(false, PT, LINK);
+        for (const regel of doc.splitTextToSize(betaallink, tekstB)) {
+          ruimte(REGEL);
+          doc.textWithLink(regel, tekstX, y, { url: betaallink });
+          y += REGEL;
+        }
+        lettertype(false);
+      }
+      y = Math.max(y, qr ? boven + QR + REGEL * 0.6 : y) + REGEL * 1.2;
+    }
+
     blok('Sleutels', [
       ['De check-in en sleuteloverdracht zal op ', [`${v('Datum start')} om ${v('Tijdstip check in')} uur`],
         ` plaatsvinden op de Broekhof door ${ontvangst}.${ontvangstTel ? ` Indien u onverhoopt later aankomt kunt u haar telefonisch bereiken op ${ontvangstTel}.` : ''}`,
