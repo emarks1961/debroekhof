@@ -463,7 +463,8 @@ function selecteerVerwerking(actie, icon, label) {
 }
 
 function voerVerwerkingUit() {
-  if (huidigVerwerking === 'opslaan')                      voerActieUit('opslaan');
+  if (nbSoort() !== 'boeking')                             voerActieUit('opslaan');
+  else if (huidigVerwerking === 'opslaan')                      voerActieUit('opslaan');
   else if (huidigVerwerking === 'pdf')                     voerActieUit('pdf');
   else if (huidigVerwerking === 'verstuur-info')           voerActieUit('verstuur-info');
   else if (huidigVerwerking === 'verstuur-huurder')        voerActieUit('verstuur-huurder');
@@ -489,16 +490,23 @@ async function voerActieUit(actieType) {
   const g = id => document.getElementById(id).value.trim();
 
   // Validatie
-  const voornaam   = g('nb-voornaam');
-  const achternaam = g('nb-achternaam');
+  const soort      = nbSoort();
+  const blokkering = soort === 'blokkering';
+  const voornaam   = blokkering ? '' : g('nb-voornaam');
+  const achternaam = blokkering ? (g('nb-reden') || 'Geblokkeerd') : g('nb-achternaam');
   const aankomst   = g('nb-aankomst');
   const vertrek    = g('nb-vertrek');
-  if (!voornaam || !achternaam || !aankomst || !vertrek) {
-    errEl.textContent = '⚠ Vul minimaal naam, aankomst- en vertrekdatum in.';
+  const fout = !aankomst || !vertrek ? 'Vul de aankomst- en vertrekdatum in.'
+    : !blokkering && (!voornaam || !achternaam) ? 'Vul minimaal naam, aankomst- en vertrekdatum in.'
+    : soort === 'optie' && !g('nb-optie-tot') ? 'Vul in tot en met wanneer de optie geldig is.'
+    : '';
+  if (fout) {
+    errEl.textContent = '⚠ ' + fout;
     errEl.style.display = 'block';
     errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
+  if (soort !== 'boeking') actieType = 'opslaan';
 
   // Datumhulpfuncties
   const maanden   = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
@@ -546,7 +554,10 @@ async function voerActieUit(actieType) {
     g('nb-telefoon'), g('nb-adres'), g('nb-postcode'), g('nb-plaats'), g('nb-land'), // 18-22
     g('nb-email'), '', g('nb-code'), checkin, checkout,        // 23-27
     g('nb-overig'), g('nb-overig-prijs'), g('nb-bruto'), g('nb-korting'), // 28-31
+    soort, soort === 'optie' ? g('nb-optie-tot') : '',        // 32-33
   ];
+  // Blokkering: alleen periode en reden, verder niets
+  if (blokkering) [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 28, 29, 30, 31].forEach(i => { rij[i] = ''; });
 
   // PDF placeholders
   const placeholders = {
@@ -561,6 +572,7 @@ async function voerActieUit(actieType) {
     'Telefoonnummer':           g('nb-telefoon'),
     'E-mail':                   g('nb-email'),
     'Datum start':              aankomstMetDag,
+    'Korte termijn':            isKorteTermijn(aankomst) ? 'ja' : '',
     'Datum eind':               vertrekMetDag,
     'Tijdstip check in':        checkin,
     'Tijdstip check out':       checkout,
@@ -590,9 +602,12 @@ Hartelijk dank voor uw boeking!
 
 U heeft vakantiewoning de Broekhof gereserveerd van ${aankomstMetDag} tot en met ${vertrekMetDag} voor ${personenTxt}.
 
-Graag ontvangen wij uw aanbetaling binnen één week na ontvangst van de huurovereenkomst. 
+${isKorteTermijn(aankomst)
+  ? `Omdat de huurperiode binnen vier weken begint, ontvangen wij het volledige bedrag graag binnen één week na ontvangst van de huurovereenkomst en in elk geval vóór aankomst, op
+rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`
+  : `Graag ontvangen wij uw aanbetaling binnen één week na ontvangst van de huurovereenkomst. 
 Het resterende deel ontvangen wij graag vier weken voor het begin van de huurperiode op
-rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.
+rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`}
 
 Bijgaand ontvangt u de reserveringsbevestiging met de huurovereenkomst met verdere details en instructies voor de betaling, check-in en check-out.
 
@@ -658,7 +673,8 @@ ${inst.telefoon || ''}`;
       });
       const json = await resp.json();
       if (json.status !== 'ok') throw new Error(json.message);
-      succEl.innerHTML = bewerkRijnr ? '✓ Boeking gewijzigd.' : '✓ Boeking opgeslagen.';
+      const wat = { boeking: 'Boeking', optie: 'Optie', blokkering: 'Blokkering' }[soort];
+      succEl.innerHTML = `✓ ${wat} ${bewerkRijnr ? 'gewijzigd' : 'opgeslagen'}.`;
       succEl.style.display = 'block';
       resetFormulier();
 
@@ -717,6 +733,7 @@ ${inst.telefoon || ''}`;
     // Herstel label op basis van huidige keuze
     const labels = {'opslaan':'Alleen gegevens opslaan','pdf':'Genereer bevestiging (PDF)','verstuur-info':'Verstuur bevestiging naar info','verstuur-huurder':'Verstuur bevestiging naar huurder','informeer-sleutelbeheerder':'Informeer sleutelbeheerder'};
     if (verwerkTxt) verwerkTxt.textContent = labels[huidigVerwerking] || 'Verwerken';
+    if (nbSoort() !== 'boeking') nbSoortGewijzigd();
     toonResultaatMelding(succEl, errEl, verwerkBtn, verwerkTxt);
   }
 }
@@ -788,6 +805,166 @@ async function vulAanUitMicazuPdf(input) {
   }
 }
 
+// ── Soort: boeking, optie of blokkering ──────────────────────────────
+let nbOrigineleSoort = null; // soort van de geopende boeking (null = nieuw)
+let nbBewerkt = null;        // de geopende boeking zelf
+
+function nbSoort() {
+  const r = document.querySelector('input[name="nb-soort"]:checked');
+  return r ? r.value : 'boeking';
+}
+
+function nbSoortGewijzigd() {
+  const soort = nbSoort();
+  const anders = soort !== 'boeking';
+  const toon = (id, ja) => { const el = document.getElementById(id); if (el) el.style.display = ja ? '' : 'none'; };
+  toon('nb-optie-rij', soort === 'optie');
+  toon('nb-reden-rij', soort === 'blokkering');
+  // Bij een blokkering alleen de periode en de reden
+  document.querySelectorAll('#nb-form .nb-sectie').forEach(sec => {
+    if (sec.id !== 'nb-soort-sectie' && sec.id !== 'nb-periode-sectie') sec.style.display = soort === 'blokkering' ? 'none' : '';
+  });
+  // Optie of blokkering: alleen opslaan, niets versturen, geen deurcode
+  ['nb-opt-pdf', 'nb-opt-info', 'nb-opt-huurder', 'nb-opt-sleutel', 'nb-herinnering-wrapper', 'nb-nuki-btn'].forEach(id => toon(id, !anders));
+  if (soort === 'optie' && !document.getElementById('nb-optie-tot').value) {
+    const d = new Date(); d.setDate(d.getDate() + 7);
+    document.getElementById('nb-optie-tot').value = d.toISOString().slice(0, 10);
+  }
+  const uitleg = document.getElementById('nb-soort-uitleg');
+  uitleg.textContent = soort === 'optie'
+    ? 'De datums worden vastgehouden (oranje in de kalender), ook op de website en in Micazu. Er gaat nog niets naar de gast. Is de optie verlopen, dan krijgt info@ een mail.'
+    : soort === 'blokkering'
+    ? 'De periode is niet te boeken (donkergrijs in de kalender), ook niet op de website en in Micazu.'
+    : '';
+  uitleg.style.display = anders ? '' : 'none';
+  toon('nb-omzetten', bewerkRijnr && nbOrigineleSoort === 'optie' && soort === 'optie');
+  // Annuleren kan bij een opgeslagen boeking; een geannuleerde boeking kan niet meer worden verstuurd
+  const geannuleerd = !!(nbBewerkt && bewerkRijnr && nbBewerkt.geannuleerd);
+  toon('nb-annuleer-wrapper', bewerkRijnr && nbOrigineleSoort === 'boeking' && soort === 'boeking' && !geannuleerd);
+  toon('nb-soort-sectie', !geannuleerd);
+  const melding = document.getElementById('nb-geannuleerd-melding');
+  if (melding) {
+    melding.style.display = geannuleerd ? 'block' : 'none';
+    if (geannuleerd) melding.innerHTML = `<b>Deze boeking is geannuleerd</b> op ${nbBewerkt.annuleringsdatum || '?'}`
+      + ` (annuleringskosten € ${(parseFloat(nbBewerkt.annuleringskosten) || 0).toLocaleString('nl-NL')}).`
+      + ' Je kunt de gegevens nog bekijken; versturen kan niet meer.';
+  }
+  if (geannuleerd) ['nb-verwerk-wrapper', 'nb-herinnering-wrapper'].forEach(id => toon(id, false));
+  else toon('nb-verwerk-wrapper', true);
+  if (anders) {
+    huidigVerwerking = 'opslaan';
+    document.querySelectorAll('.nb-menu-opt').forEach(b => b.classList.remove('geselecteerd'));
+    const opt = document.getElementById('nb-opt-opslaan'); if (opt) opt.classList.add('geselecteerd');
+  }
+  const icon = document.getElementById('nb-verwerk-icon'), label = document.getElementById('nb-verwerk-label');
+  if (icon && label && (anders || huidigVerwerking === 'opslaan')) {
+    icon.textContent = '💾';
+    label.textContent = soort === 'optie' ? 'Optie opslaan' : soort === 'blokkering' ? 'Blokkering opslaan' : 'Alleen gegevens opslaan';
+  }
+}
+
+// ── Annuleren ──────────────────────────────────────────────────────────
+// Boeking op korte termijn: aankomst binnen 5 weken, dan vallen aanbetaling
+// (binnen een week) en restant (vier weken voor aankomst) samen.
+function isKorteTermijn(aankomstIso) {
+  if (!aankomstIso) return false;
+  const vandaag = new Date(); vandaag.setHours(12, 0, 0, 0);
+  const dagen = (new Date(aankomstIso + 'T12:00:00') - vandaag) / 86400000;
+  return dagen < 35;
+}
+
+function openAnnuleerVenster() {
+  const b = nbBewerkt;
+  if (!b || !bewerkRijnr) return;
+  document.getElementById('annuleer-wie').textContent =
+    `${[b.voornaam, b.achternaam].filter(Boolean).join(' ')}, ${b.aankomst} t/m ${b.vertrek}`;
+  document.getElementById('annuleer-datum').value = new Date().toISOString().slice(0, 10);
+  stelAnnuleringskostenVoor();
+  const email = document.getElementById('nb-email').value.trim();
+  const vink = document.getElementById('annuleer-mail');
+  vink.checked = false;
+  vink.disabled = !email;
+  document.getElementById('annuleer-mail-adres').textContent = email ? `(${email})` : '(geen e-mailadres bekend)';
+  document.getElementById('annuleer-fout').style.display = 'none';
+  document.getElementById('annuleer-modal').style.display = 'flex';
+}
+
+// Voorstel annuleringskosten volgens de huurovereenkomst:
+// altijd de aanbetaling zonder borg. Bij een boeking op korte termijn (aankomst
+// binnen 5 weken na boeken) en annuleren binnen 3/2/1 week voor aankomst:
+// 50%/75%/100% van de huursom, als dat meer is.
+function stelAnnuleringskostenVoor() {
+  const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
+  const dag = iso => iso ? new Date(iso + 'T12:00:00') : null;
+  const basis = Math.max(0, getalNb('nb-aanbetaling') - getalNb('nb-borg'));
+  const aankomst = dag(document.getElementById('nb-aankomst').value);
+  const [d, m, y] = String(nbBewerkt?.tijdstempel || '').split('-');
+  const geboekt = y ? dag(`${y}-${m}-${d}`) : null;
+  const annuleer = dag(document.getElementById('annuleer-datum').value);
+  let kosten = basis, uitleg = 'aanbetaling zonder borg';
+  if (aankomst && geboekt && annuleer && (aankomst - geboekt) / 86400000 < 35) {
+    const dagenVoor = Math.round((aankomst - annuleer) / 86400000);
+    const pct = dagenVoor <= 7 ? 100 : dagenVoor <= 14 ? 75 : dagenVoor <= 21 ? 50 : 0;
+    const staffel = getalNb('nb-totaal') * pct / 100;
+    if (pct && staffel > basis) { kosten = staffel; uitleg = `${pct}% van de huursom, geannuleerd ${dagenVoor} dagen voor aankomst`; }
+  }
+  document.getElementById('annuleer-kosten').value = String(Math.round(kosten * 100) / 100);
+  document.getElementById('annuleer-kosten-uitleg').textContent = `voorstel: ${uitleg}`;
+}
+
+function sluitAnnuleerVenster() {
+  document.getElementById('annuleer-modal').style.display = 'none';
+}
+
+async function bevestigAnnulering() {
+  const knop = document.getElementById('annuleer-knop');
+  const fout = document.getElementById('annuleer-fout');
+  fout.style.display = 'none';
+  knop.disabled = true; knop.textContent = '⏳ Bezig…';
+  try {
+    const resp = await beheerApi('proxy.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        actie: 'annuleerBoeking', rijnr: bewerkRijnr,
+        datum: document.getElementById('annuleer-datum').value,
+        kosten: document.getElementById('annuleer-kosten').value,
+        mailGast: document.getElementById('annuleer-mail').checked,
+      }),
+    });
+    const json = await resp.json();
+    if (json.status !== 'ok') throw new Error(json.message);
+    sluitAnnuleerVenster();
+    const v = Number(json.verrekening) || 0;
+    const euro = n => '€ ' + Math.abs(n).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let tekst = '✓ Boeking geannuleerd. De datums zijn weer vrij.';
+    if (v < 0) tekst += ` Terug te betalen aan de gast: ${euro(v)} (staat bij Betalingen).`;
+    if (v > 0) tekst += ` Nog te ontvangen van de gast: ${euro(v)} (staat bij Betalingen).`;
+    if (json.nuki) tekst += json.nuki.status === 'ok' ? ` ${json.nuki.message}.` : ` ⚠ Deurcode: ${json.nuki.message}.`;
+    if (json.mail) tekst += json.mail.status === 'ok' ? ` Annuleringsbevestiging verstuurd naar ${json.mail.naar}.` : ` ⚠ Mail aan de gast: ${json.mail.message}.`;
+    kalBoekingen = [];
+    resetFormulier();
+    const succ = document.getElementById('nb-success');
+    succ.textContent = tekst;
+    succ.style.display = 'block';
+    succ.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    fout.textContent = '⚠ ' + e.message;
+    fout.style.display = 'block';
+  } finally {
+    knop.disabled = false; knop.textContent = 'Annuleren bevestigen';
+  }
+}
+
+// Optie wordt een gewone boeking; daarna kan de bevestiging zoals altijd worden verstuurd
+function nbZetOm() {
+  document.querySelector('input[name="nb-soort"][value="boeking"]').checked = true;
+  nbSoortGewijzigd();
+  const succ = document.getElementById('nb-success');
+  succ.innerHTML = 'Dit is nu een boeking. Controleer de gegevens en kies onderaan <b>Alleen gegevens opslaan</b> of <b>Verstuur bevestiging</b>.';
+  succ.style.display = 'block';
+  succ.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function resetFormulier() {
   document.getElementById('nb-form').reset();
   document.getElementById('nb-land').value       = 'Nederland';
@@ -801,6 +978,9 @@ function resetFormulier() {
   document.getElementById('nb-overig-prijs').value = '0';
   document.getElementById('nb-schoonmaak').value = '90';
   bewerkRijnr = null;
+  nbOrigineleSoort = null;
+  nbBewerkt = null;
+  nbSoortGewijzigd();
   document.getElementById('nb-pdf-hint').style.display = 'none';
   document.getElementById('nb-aanvraag-hint').style.display = 'none';
   // Verwijder rode randen
@@ -1043,14 +1223,28 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 /* ── Kalender ──────────────────────────────────────────────── */
 .kal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px;box-sizing:border-box;width:100%}
 .kal-dag-naam{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:6px 0}
-.kal-cel{min-height:64px;padding:4px;border-radius:4px;background:var(--card);border:1px solid var(--border);position:relative;font-size:.8rem}
-.kal-cel.leeg{background:transparent;border-color:transparent}
-.kal-cel.vandaag{border-color:var(--gold);background:var(--gold-light,#fdf5e4)}
-.kal-cel.bezet{background:var(--gold);border-color:var(--gold)}
-.kal-dag-nr{font-size:.75rem;color:var(--text-3);line-height:1;margin-bottom:2px}
-.kal-cel.bezet .kal-dag-nr{color:rgba(255,255,255,.7)}
-.kal-naam{font-size:.72rem;font-weight:700;color:#fff;line-height:1.2;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.kal-naam:hover{opacity:.85}
+.kal-cel{min-height:48px;padding:4px 5px;border-radius:6px;background:#E3F0E1;border:0;position:relative;font-size:.8rem;cursor:pointer;color:#1F3326;text-align:left}
+.kal-cel:hover{outline:2px solid #2C4A35}
+.kal-cel.leeg{background:transparent;cursor:default}
+.kal-cel.leeg:hover{outline:0}
+.kal-cel.wissel .kal-dag-nr{font-weight:800;color:#1F3326}
+.kal-cel.korting{background:#FBE98A}
+.kal-cel.geenprijs{background:#E6E6E3}
+.kal-cel.geenprijs .kal-dag-nr{color:#8E918A}
+.kal-cel.bezet{background:var(--gold);color:#fff}
+.kal-cel.optie{background:#EE9A3A;color:#fff}
+.kal-cel.blokkering{background:#7d7d7d;color:#fff}
+.kal-cel.voorbij{opacity:.45}
+.kal-cel.vandaag{box-shadow:inset 0 0 0 2px #2C4A35}
+.kal-legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:.78rem;color:var(--text-2)}
+.kal-legenda span{display:inline-flex;align-items:center;gap:5px}
+.kal-legenda i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.kal-dag-nr{font-size:.78rem;color:#1F3326;line-height:1;margin-bottom:3px}
+.kal-cel.bezet .kal-dag-nr,.kal-cel.optie .kal-dag-nr,.kal-cel.blokkering .kal-dag-nr{color:#fff}
+.kal-naam{font-size:.7rem;font-weight:600;color:inherit;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kal-pop-boeking{border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.kal-pop-boeking .rij{display:flex;gap:8px;font-size:.84rem;line-height:1.5}
+.kal-pop-boeking .rij b{min-width:110px;color:var(--text-3);font-weight:600}
 @media(max-width:500px){
   .kal-cel{min-height:44px;padding:3px}
   .kal-naam{font-size:.62rem}
@@ -1080,6 +1274,14 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 
 /* ── Nieuw boeking formulier ──────────────────────────────── */
 .nb-sectie{margin-bottom:24px}
+.nb-soort-keuze{display:flex;gap:8px;flex-wrap:wrap}
+.nb-soort-keuze label{display:flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--border);border-radius:20px;background:var(--card);cursor:pointer;font-size:.88rem;font-weight:600}
+.nb-soort-keuze label:has(input:checked){color:#fff;border-color:transparent}
+.nb-soort-boeking:has(input:checked){background:var(--gold)}
+.nb-soort-optie:has(input:checked){background:#e67e22}
+.nb-soort-blokkering:has(input:checked){background:#7d7d7d}
+.nb-soort-keuze input{accent-color:#fff;margin:0}
+.nb-soort-uitleg{margin-top:10px;font-size:.82rem;color:var(--text-2);line-height:1.5}
 .nb-sectie-titel{font-family:"Cormorant Garamond",serif;font-size:1rem;font-weight:700;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:14px}
 .nb-rij{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;align-items:start}
 .nb-rij-1{grid-template-columns:1fr}
@@ -1243,12 +1445,33 @@ select.nb-inp{appearance:auto}
         Open de boeking in Micazu en download het bestand <i>Boeking details</i> (PDF). Kies dat bestand hieronder; adres, telefoon, e-mail en aanhef worden dan ingevuld.
         <div style="margin-top:10px"><label style="display:inline-block;background:var(--nav);color:#fff;padding:8px 14px;border-radius:4px;cursor:pointer;font-weight:600">📄 Kies PDF uit Micazu<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="vulAanUitMicazuPdf(this)"></label></div>
       </div>
+      <div id="nb-geannuleerd-melding" style="display:none;background:#eeeeee;border:1px solid #bdbdbd;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5"></div>
       <div id="nb-error" style="display:none;background:#fdecea;border:1px solid #ef9a9a;border-radius:6px;padding:16px 20px;margin-bottom:20px;color:#c62828;font-size:.88rem"></div>
       <div id="nb-success" style="display:none;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;padding:16px 20px;margin-bottom:20px;color:#2e7d32;font-size:.9rem;font-weight:600"></div>
       <form id="nb-form" onsubmit="return false;">
 
+  <!-- Soort: boeking, optie of blokkering -->
+  <div class="nb-sectie" id="nb-soort-sectie">
+    <div class="nb-sectie-titel">Soort</div>
+    <div class="nb-soort-keuze">
+      <label class="nb-soort-boeking"><input type="radio" name="nb-soort" value="boeking" checked onchange="nbSoortGewijzigd()"> Boeking</label>
+      <label class="nb-soort-optie"><input type="radio" name="nb-soort" value="optie" onchange="nbSoortGewijzigd()"> Optie</label>
+      <label class="nb-soort-blokkering"><input type="radio" name="nb-soort" value="blokkering" onchange="nbSoortGewijzigd()"> Blokkering</label>
+    </div>
+    <div class="nb-rij nb-rij-1" id="nb-optie-rij" style="display:none;margin-top:12px">
+      <div class="nb-veld"><label class="nb-lbl">Optie geldig t/m *</label><input class="nb-inp" type="date" id="nb-optie-tot"></div>
+    </div>
+    <div class="nb-rij nb-rij-1" id="nb-reden-rij" style="display:none;margin-top:12px">
+      <div class="nb-veld"><label class="nb-lbl">Reden</label><input class="nb-inp" type="text" id="nb-reden" placeholder="bv. eigen gebruik, onderhoud"></div>
+    </div>
+    <div id="nb-soort-uitleg" class="nb-soort-uitleg" style="display:none"></div>
+    <div id="nb-omzetten" style="display:none;margin-top:10px">
+      <button type="button" onclick="nbZetOm()" style="background:#2e7d32;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:.85rem;font-weight:600;cursor:pointer">✔ Omzetten naar boeking</button>
+    </div>
+  </div>
+
   <!-- Periode -->
-  <div class="nb-sectie">
+  <div class="nb-sectie" id="nb-periode-sectie">
     <div class="nb-sectie-titel">Periode</div>
     <div class="nb-rij">
       <div class="nb-veld"><label class="nb-lbl">Aankomstdatum *</label><input class="nb-inp" type="date" id="nb-aankomst" required></div>
@@ -1388,6 +1611,11 @@ select.nb-inp{appearance:auto}
       </div>
     </div>
 
+    <!-- Annuleren (alleen bij een bestaande boeking) -->
+    <div id="nb-annuleer-wrapper" style="display:none;margin:-16px 0 24px">
+      <button type="button" onclick="openAnnuleerVenster()" style="width:100%;background:transparent;color:#c62828;border:1px solid #c62828;border-radius:6px;padding:12px 18px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">✖ Boeking annuleren</button>
+    </div>
+
     <!-- Tweede dropdown: Herinneringsmail -->
     <div style="margin-bottom:32px;position:relative" id="nb-herinnering-wrapper">
       <div style="display:flex;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)">
@@ -1470,6 +1698,41 @@ select.nb-inp{appearance:auto}
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button onclick="sluitFinModal()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem">Annuleren</button>
       <button onclick="slaFinModalOp()" style="background:var(--gold);color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem;font-weight:600">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Kalender: informatie bij een datum ─────────────────── -->
+<div id="kal-pop" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--card);border-radius:8px;width:100%;max-width:460px;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 8px 40px rgba(0,0,0,.3);color:var(--text-2)">
+    <h3 id="kal-pop-titel" style="margin:0 0 12px;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text)"></h3>
+    <div id="kal-pop-inhoud"></div>
+    <div style="text-align:right;margin-top:6px"><button onclick="document.getElementById('kal-pop').style.display='none'" style="background:transparent;border:1px solid var(--border);color:var(--text-3);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem">Sluiten</button></div>
+  </div>
+</div>
+
+<!-- ─── Annuleren ──────────────────────────────────────────── -->
+<div id="annuleer-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--card);border-radius:8px;width:100%;max-width:440px;padding:24px;box-shadow:0 8px 40px rgba(0,0,0,.3);font-size:.88rem;color:var(--text-2);line-height:1.5">
+    <h3 style="margin:0 0 6px;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text)">Boeking annuleren</h3>
+    <p id="annuleer-wie" style="margin:0 0 14px"></p>
+    <div style="margin-bottom:12px">
+      <label class="nb-lbl">Datum annulering</label>
+      <input type="date" id="annuleer-datum" class="nb-inp" onchange="stelAnnuleringskostenVoor()">
+    </div>
+    <div style="margin-bottom:12px">
+      <label class="nb-lbl">Annuleringskosten (€) <span class="nb-sub" id="annuleer-kosten-uitleg"></span></label>
+      <input type="number" id="annuleer-kosten" class="nb-inp" min="0" step="0.01" value="0">
+    </div>
+    <label id="annuleer-mail-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;cursor:pointer">
+      <input type="checkbox" id="annuleer-mail" style="margin-top:3px;accent-color:var(--gold)">
+      <span>Stuur de gast een annuleringsbevestiging <span id="annuleer-mail-adres" style="color:var(--text-3)"></span></span>
+    </label>
+    <p style="margin:0 0 16px;font-size:.8rem;color:var(--text-3)">De datums komen vrij. Openstaande betalingen vervallen. Wat de gast al betaalde, wordt verrekend met de annuleringskosten; het verschil komt bij Betalingen. De deurcode wordt uit het slot gehaald.</p>
+    <div id="annuleer-fout" style="display:none;color:#c62828;margin-bottom:12px"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="sluitAnnuleerVenster()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem">Terug</button>
+      <button id="annuleer-knop" onclick="bevestigAnnulering()" style="background:#c62828;color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem;font-weight:600">Annuleren bevestigen</button>
     </div>
   </div>
 </div>
@@ -1626,6 +1889,31 @@ async function laadFinancieel() {
     // Bereken betalingen voor elke boeking
     let items = [];
     for (const b of json.boekingen) {
+      if ((b.soort || 'boeking') !== 'boeking') continue; // opties en blokkeringen hebben geen betalingen
+      if (b.geannuleerd) {
+        // Na annuleren: alleen wat al betaald is, plus de verrekening (terugbetalen of nog ontvangen)
+        const reeds = berekenBetalingen(b).filter(i => (i.type === 'aanbetaling' || i.type === 'restant') && (statusMap[i.id] || {}).betaald);
+        const v = parseFloat(b.verrekening) || 0;
+        if (v !== 0) {
+          const [dd, mm, jj] = (b.annuleringsdatum || '').split('-');
+          const dag = new Date(jj, mm - 1, Number(dd) + 14);
+          reeds.push({
+            id: `${b.rijnr}-annulering`, rijnr: b.rijnr, type: 'annulering', naam: b.achternaam,
+            aankomst: b.aankomst + ' (geannuleerd)',
+            datum: `${dag.getFullYear()}-${String(dag.getMonth() + 1).padStart(2, '0')}-${String(dag.getDate()).padStart(2, '0')}`,
+            bedrag: v, label: v < 0 ? 'Terugbetalen' : 'Annuleringskosten', kleur: v < 0 ? '#c62828' : '#6a1b9a',
+          });
+        }
+        for (const item of reeds) {
+          const st = statusMap[item.id] || {};
+          if (st.verwijderd) continue;
+          item.betaald = st.betaald || false;
+          item.notitie = st.notitie || '';
+          if (st.datum) item.datum = st.datum;
+          items.push(item);
+        }
+        continue;
+      }
       // DEBUG: log elk boeking-object voor Verleg
       if ((b.achternaam || '').toLowerCase().includes('verleg')) {
         console.log('[DEBUG Verleg] rijnr:', b.rijnr,
@@ -1839,6 +2127,7 @@ async function laadKalender() {
     const json = await resp.json();
     if (json.status !== 'ok') throw new Error(json.message);
     kalBoekingen = json.boekingen;
+    await laadKalTarieven();
     renderKalender();
   } catch(e) {
     document.getElementById('kal-inhoud').innerHTML =
@@ -1856,74 +2145,142 @@ function kalenderMaand(delta) {
 // Sla boeking-data op in een map voor veilige onclick-referentie
 const kalBoekingMap = {};
 
+// Tarieven van de website (periodes met wisseldag, last-minute) voor de kleuren
+let kalTarieven = null;
+async function laadKalTarieven() {
+  if (kalTarieven) return kalTarieven;
+  try {
+    const j = await window.beheerWebsite.laden();
+    kalTarieven = (j.inhoud && j.inhoud.tarieven) || (j.standaard && j.standaard.tarieven) || {};
+  } catch (e) { kalTarieven = {}; }
+  return kalTarieven;
+}
+
+const kalISO = (j, m, d) => `${j}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const kalNlNaarISO = s => { const p = String(s || '').split('-'); return p.length === 3 && p[2].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : ''; };
+const kalPlus = (iso, n) => { const x = new Date(iso + 'T12:00'); x.setDate(x.getDate() + n); return kalISO(x.getFullYear(), x.getMonth(), x.getDate()); };
+const KAL_WISSEL = { vrijdag: 5, maandag: 1 };
+
+// Zelfde regels als de website: vrijdag of maandag, binnen een periode met vaste wisseldag alleen die dag
+function kalIsWisseldag(datum) {
+  const wd = new Date(datum + 'T12:00').getDay();
+  if (wd !== 1 && wd !== 5) return false;
+  const p = ((kalTarieven && kalTarieven.periodes) || []).find(x => KAL_WISSEL[String(x.wissel || '').toLowerCase()] != null
+    && x.van && x.tot && datum > x.van && datum < x.tot);
+  return !p || wd === KAL_WISSEL[String(p.wissel).toLowerCase()];
+}
+
+// Boekingen (niet geannuleerd) die op een dag liggen: van aankomst tot de dag vóór vertrek
+function kalOpDag(datum) {
+  return kalBoekingen.filter(b => !b.geannuleerd)
+    .map(b => ({ b, van: kalNlNaarISO(b.aankomst), tot: kalNlNaarISO(b.vertrek) }))
+    .filter(x => x.van && x.tot && datum >= x.van && datum < x.tot);
+}
+
 function renderKalender() {
   document.getElementById('kal-label').textContent = MAANDEN_NL[kalMaand] + ' ' + kalJaar;
+  const t = kalTarieven || {};
+  const vandaagISO = (() => { const n = new Date(); return kalISO(n.getFullYear(), n.getMonth(), n.getDate()); })();
+  const laatstePrijs = (t.periodes || []).map(p => p.tot).filter(Boolean).sort().pop() || null;
+  const lmAan = t.lastminute_aan === true || t.lastminute_aan === 'ja';
+  const lmTot = lmAan && Number(t.lastminute_weken) > 0 && Number(t.lastminute_procent) > 0
+    ? kalPlus(vandaagISO, Number(t.lastminute_weken) * 7) : null;
 
-  function parseNL(s) {
-    if (!s) return null;
-    const p = s.split('-');
-    if (p.length === 3 && p[2].length === 4)
-      return new Date(parseInt(p[2]), parseInt(p[1])-1, parseInt(p[0]));
-    return null;
-  }
-
-  // Bouw dagMap voor huidige maand
-  const dagMap = {};
-  const maandStart = new Date(kalJaar, kalMaand, 1);
-  const maandEind  = new Date(kalJaar, kalMaand + 1, 0);
-
-  for (const b of kalBoekingen) {
-    const start = parseNL(b.aankomst);
-    const eind  = parseNL(b.vertrek);
-    if (!start || !eind || eind < maandStart || start > maandEind) continue;
-
-    // Bewaar in map voor onclick
-    kalBoekingMap[b.rijnr] = b;
-
-    // Clip periode tot huidige maand
-    const vanDag  = Math.max(1, start <= maandStart ? 1 : start.getDate());
-    const totDag  = Math.min(maandEind.getDate(), eind >= maandEind ? maandEind.getDate() : eind.getDate());
-
-    for (let d = vanDag; d <= totDag; d++) {
-      if (!dagMap[d]) dagMap[d] = [];
-      if (!dagMap[d].find(x => x.rijnr === b.rijnr)) dagMap[d].push(b);
-    }
-  }
-
-  const aantalDagen = maandEind.getDate();
-  let startKolom = maandStart.getDay(); // 0=zo
+  const aantalDagen = new Date(kalJaar, kalMaand + 1, 0).getDate();
+  let startKolom = new Date(kalJaar, kalMaand, 1).getDay();
   if (startKolom === 0) startKolom = 7;
   startKolom--;
 
-  const vandaag = new Date();
-  const dagNamen = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let html = '<div class="kal-grid">';
-  dagNamen.forEach(d => { html += `<div class="kal-dag-naam">${d}</div>`; });
+  ['Ma','Di','Wo','Do','Vr','Za','Zo'].forEach(d => { html += `<div class="kal-dag-naam">${d}</div>`; });
   for (let i = 0; i < startKolom; i++) html += '<div class="kal-cel leeg"></div>';
 
   for (let dag = 1; dag <= aantalDagen; dag++) {
-    const boekingen = dagMap[dag] || [];
-    const isBezet   = boekingen.length > 0;
-    const isVandaag = dag === vandaag.getDate() &&
-                      kalMaand === vandaag.getMonth() &&
-                      kalJaar  === vandaag.getFullYear();
-
+    const datum = kalISO(kalJaar, kalMaand, dag);
+    const op = kalOpDag(datum);
+    op.forEach(x => { kalBoekingMap[x.b.rijnr] = x.b; });
+    const soorten = op.map(x => x.b.soort || 'boeking');
     let klasse = 'kal-cel';
-    if (isBezet)   klasse += ' bezet';
-    if (isVandaag && !isBezet) klasse += ' vandaag';
+    if (soorten.includes('boeking')) klasse += ' bezet';
+    else if (soorten.includes('optie')) klasse += ' optie';
+    else if (soorten.length) klasse += ' blokkering';
+    else if (laatstePrijs && datum > laatstePrijs) klasse += ' geenprijs';
+    else if (lmTot && datum >= vandaagISO && datum < lmTot) klasse += ' korting';
+    if (kalIsWisseldag(datum)) klasse += ' wissel';
+    if (datum < vandaagISO) klasse += ' voorbij';
+    if (datum === vandaagISO) klasse += ' vandaag';
 
     let inhoud = `<div class="kal-dag-nr">${dag}</div>`;
-    const uniek = [...new Map(boekingen.map(b => [b.rijnr, b])).values()];
-    uniek.forEach(b => {
-      // Gebruik rijnr als sleutel — geen inline JSON meer
-      inhoud += `<div class="kal-naam" onclick="kalKlikBoeking(${b.rijnr})">${b.achternaam}</div>`;
-    });
-
-    html += `<div class="${klasse}">${inhoud}</div>`;
+    html += `<div class="${klasse}" onclick="kalKlikDatum('${datum}')">${inhoud}</div>`;
   }
 
   html += '</div>';
+  html += `<div class="kal-legenda">
+    <span><i style="background:#E3F0E1;border:1px solid #9FBF9A"></i>Beschikbaar</span>
+    <span><b>12</b>&nbsp;Aankomst/vertrek</span>
+    <span><i style="background:#FBE98A"></i>Last-minute korting</span>
+    <span><i style="background:#EE9A3A"></i>In optie</span>
+    <span><i style="background:var(--gold)"></i>Bezet</span>
+    <span><i style="background:#7d7d7d"></i>Blokkering</span>
+    <span><i style="background:#E6E6E3;border:1px solid #CFCFCB"></i>Geen prijzen beschikbaar</span></div>`;
   document.getElementById('kal-inhoud').innerHTML = html;
+}
+
+// Klik op een datum: pop-up met de boeking(en) van die dag, of een nieuwe boeking beginnen
+function kalKlikDatum(datum) {
+  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const [j, m, d] = datum.split('-');
+  const dagNaam = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'][new Date(datum + 'T12:00').getDay()];
+  document.getElementById('kal-pop-titel').textContent = `${dagNaam} ${+d} ${MAANDEN_NL[+m - 1].toLowerCase()} ${j}`;
+  // Boekingen op deze dag, plus wie er die dag vertrekt
+  const lijst = kalBoekingen.filter(b => !b.geannuleerd).filter(b => {
+    const van = kalNlNaarISO(b.aankomst), tot = kalNlNaarISO(b.vertrek);
+    return van && tot && datum >= van && datum <= tot;
+  });
+  const rij = (k, v) => v ? `<div class="rij"><b>${k}</b><span>${v}</span></div>` : '';
+  const euro = v => parseFloat(v) ? '€ ' + parseFloat(v).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  let html = '';
+  lijst.forEach(b => {
+    kalBoekingMap[b.rijnr] = b;
+    const soort = b.soort || 'boeking';
+    const kleur = soort === 'optie' ? '#EE9A3A' : soort === 'blokkering' ? '#7d7d7d' : 'var(--gold)';
+    const label = soort === 'optie' ? `Optie t/m ${b.optieTot || '?'}` : soort === 'blokkering' ? 'Blokkering' : 'Boeking';
+    const vertrektHier = kalNlNaarISO(b.vertrek) === datum, komtHier = kalNlNaarISO(b.aankomst) === datum;
+    html += `<div class="kal-pop-boeking" style="border-left:4px solid ${kleur}">
+      <div style="font-weight:700;color:var(--text);margin-bottom:4px">${soort === 'blokkering' ? esc(b.achternaam) : esc([b.aanhef, b.voornaam, b.achternaam].filter(Boolean).join(' '))}
+        <span style="font-size:.72rem;font-weight:600;color:${kleur};margin-left:6px">${label}${vertrektHier ? ' · vertrekt vandaag' : komtHier ? ' · komt vandaag aan' : ''}</span></div>
+      ${rij('Periode', `${b.aankomst}${b.checkIn ? ' ' + b.checkIn : ''} t/m ${b.vertrek}${b.checkOut ? ' ' + b.checkOut : ''}`)}
+      ${soort !== 'blokkering' ? rij('Personen', esc(b.personen)) + rij('Huisdieren', b.huisdieren && b.huisdieren !== '0' ? esc(b.huisdieren) : '')
+        + rij('Telefoon', b.telefoon ? `<a href="tel:${esc(b.telefoon)}">${esc(b.telefoon)}</a>` : '')
+        + rij('E-mail', b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : '')
+        + rij('Totaal', euro(b.totaal)) + rij('Toegangscode', esc(b.code)) + rij('Bron', esc(b.bron))
+        + rij('Bericht', esc(b.vraag)) : ''}
+      <div style="text-align:right;margin-top:6px"><button onclick="document.getElementById('kal-pop').style.display='none';kalKlikBoeking(${b.rijnr})" style="background:var(--gold);color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Openen</button></div>
+    </div>`;
+  });
+  const vrij = !kalOpDag(datum).length;
+  if (vrij) {
+    html += `<p style="margin:0 0 10px">${lijst.length ? 'Na het vertrek is het huis vrij.' : 'Het huis is vrij.'}
+      ${kalIsWisseldag(datum) ? 'Op deze dag kan een gast aankomen.' : 'Aankomen kan alleen op vrijdag of maandag.'}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button onclick="kalNieuwVanaf('${datum}','boeking')" style="background:var(--gold);color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Nieuwe boeking</button>
+        <button onclick="kalNieuwVanaf('${datum}','optie')" style="background:#EE9A3A;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Optie</button>
+        <button onclick="kalNieuwVanaf('${datum}','blokkering')" style="background:#7d7d7d;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Blokkering</button>
+      </div>`;
+  }
+  document.getElementById('kal-pop-inhoud').innerHTML = html;
+  document.getElementById('kal-pop').style.display = 'flex';
+}
+
+// Nieuwe boeking, optie of blokkering met deze dag als aankomst
+function kalNieuwVanaf(datum, soort) {
+  document.getElementById('kal-pop').style.display = 'none';
+  openNieuweBoeking();
+  setNav(document.getElementById('nav-nb'));
+  document.getElementById('nb-aankomst').value = datum;
+  const r = document.querySelector(`input[name="nb-soort"][value="${soort}"]`);
+  if (r) { r.checked = true; nbSoortGewijzigd(); }
 }
 
 function kalKlikBoeking(rijnr) {
@@ -2091,6 +2448,8 @@ function renderBoekingen(boekingen) {
 
   // Filter
   const gefilterd = boekingen.filter(b => {
+    if (boekFilter === 'geannuleerd') return !!b.geannuleerd;
+    if (b.geannuleerd) return false;
     const st = boekingenStatus(b.aankomst, b.vertrek);
     if (boekFilter === 'alles') return true;
     return st === boekFilter || (boekFilter === 'komend' && st === 'huidig');
@@ -2108,6 +2467,7 @@ function renderBoekingen(boekingen) {
     <button class="${boekFilter==='huidig'?'sel':''}" onclick="setBoekFilter('huidig')">Huidig</button>
     <button class="${boekFilter==='verleden'?'sel':''}" onclick="setBoekFilter('verleden')">Verleden</button>
     <button class="${boekFilter==='alles'?'sel':''}" onclick="setBoekFilter('alles')">Alle</button>
+    <button class="${boekFilter==='geannuleerd'?'sel':''}" onclick="setBoekFilter('geannuleerd')">Geannuleerd</button>
   </div>`;
 
   if (!gefilterd.length) {
@@ -2143,17 +2503,58 @@ function renderBoekingen(boekingen) {
 
     const rijnr = b.rijnr || 0;
     const bData = encodeURIComponent(JSON.stringify(b));
+    const soort = b.soort || 'boeking';
+    if (b.geannuleerd) {
+      const kostenTxt = parseFloat(b.annuleringskosten) ? '€ ' + parseFloat(b.annuleringskosten).toLocaleString('nl-NL') : 'geen';
+      const v = parseFloat(b.verrekening) || 0;
+      html += `<div class="boek-kaart" style="opacity:.85">
+      <div class="boek-kaart-head" style="background:#9e9e9e">
+        <div class="periode" style="text-decoration:line-through">${aankomst}<br><small style="font-weight:400;opacity:.85">t/m ${vertrek}</small></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <span class="badge">Geannuleerd</span>
+          <button onclick="bewerkBoekingViaMap(${rijnr})" title="Bekijken" style="background:rgba(255,255,255,.2);border:none;border-radius:4px;color:#fff;cursor:pointer;padding:3px 6px;font-size:.85rem;line-height:1">✏️</button>
+        </div>
+      </div>
+      <div class="boek-kaart-body">
+        <div class="boek-row"><span class="ico">👤</span><span class="lbl">Huurder</span><span class="val">${String(huurder || '—').replace(/</g, '&lt;')}</span></div>
+        <div class="boek-row"><span class="ico">✖</span><span class="lbl">Geannuleerd op</span><span class="val">${b.annuleringsdatum || '—'}</span></div>
+        <div class="boek-row"><span class="ico">💶</span><span class="lbl">Annuleringskosten</span><span class="val">${kostenTxt}</span></div>
+        ${v ? `<div class="boek-row"><span class="ico">↩</span><span class="lbl">${v < 0 ? 'Terug te betalen' : 'Nog te ontvangen'}</span><span class="val">€ ${Math.abs(v).toLocaleString('nl-NL')}</span></div>` : ''}
+      </div>
+    </div>`;
+      return;
+    }
+    const kopKleur = soort === 'optie' ? ' style="background:#e67e22"' : soort === 'blokkering' ? ' style="background:#7d7d7d"' : '';
+    const soortBadge = soort === 'optie' ? `<span class="badge">Optie t/m ${b.optieTot || '?'}</span>`
+      : soort === 'blokkering' ? '<span class="badge">Blokkering</span>' : '';
+    const escH = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    if (soort === 'blokkering') {
+      html += `<div class="boek-kaart">
+      <div class="boek-kaart-head"${kopKleur}>
+        <div class="periode">${aankomst}<br><small style="font-weight:400;opacity:.85">t/m ${vertrek}</small></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          ${soortBadge}
+          <button onclick="bewerkBoekingViaMap(${rijnr})" title="Bewerken" style="background:rgba(255,255,255,.2);border:none;border-radius:4px;color:#fff;cursor:pointer;padding:3px 6px;font-size:.85rem;line-height:1">✏️</button>
+          <button onclick="verwijderBoeking(${rijnr},'blokkering ${escH(aankomst)}')" title="Verwijderen" style="background:rgba(255,255,255,.2);border:none;border-radius:4px;color:#fff;cursor:pointer;padding:3px 6px;font-size:.85rem;line-height:1">🗑️</button>
+        </div>
+      </div>
+      <div class="boek-kaart-body">
+        <div class="boek-row"><span class="ico">⛔</span><span class="lbl">Reden</span><span class="val">${escH(b.achternaam)}</span></div>
+      </div>
+    </div>`;
+      return;
+    }
     html += `<div class="boek-kaart">
-      <div class="boek-kaart-head">
+      <div class="boek-kaart-head"${kopKleur}>
         <div class="periode">
           ${aankomst} ${checkIn ? '<small style="opacity:.8">'+checkIn+'</small>' : ''}<br>
           <small style="font-weight:400;opacity:.85">t/m ${vertrek} ${checkOut ? '<span style="opacity:.8">'+checkOut+'</span>' : ''}</small>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          ${badge ? `<span class="badge ${st}">${badge}</span>` : ''}
+          ${soortBadge || (badge ? `<span class="badge ${st}">${badge}</span>` : '')}
           <button onclick="bewerkBoekingViaMap(${rijnr})" title="Bewerken" style="background:rgba(255,255,255,.2);border:none;border-radius:4px;color:#fff;cursor:pointer;padding:3px 6px;font-size:.85rem;line-height:1">✏️</button>
           <button onclick="verwijderBoeking(${rijnr},'${[b.aanhef,b.voornaam,b.achternaam].filter(Boolean).join(' ')}')" title="Verwijderen" style="background:rgba(255,255,255,.2);border:none;border-radius:4px;color:#fff;cursor:pointer;padding:3px 6px;font-size:.85rem;line-height:1">🗑️</button>
-          <label title="Aankomstmail 4 dagen vooraf naar huurder sturen" style="display:flex;align-items:center;gap:3px;cursor:pointer;background:rgba(255,255,255,.15);border-radius:4px;padding:3px 6px;font-size:.72rem;color:#fff;white-space:nowrap">
+          <label title="Aankomstmail 4 dagen vooraf naar huurder sturen" style="${soort !== 'boeking' ? 'display:none;' : ''}display:flex;align-items:center;gap:3px;cursor:pointer;background:rgba(255,255,255,.15);border-radius:4px;padding:3px 6px;font-size:.72rem;color:#fff;white-space:nowrap">
             <input type="checkbox" id="mail-huurder-${rijnr}" ${b.mailHuurder ? 'checked' : ''} onchange="toggleMailHuurder(${rijnr},this.checked)" style="accent-color:#fff;width:13px;height:13px;cursor:pointer">
             ✉ auto
           </label>
@@ -2235,6 +2636,7 @@ async function genereerHuurovereenkomst() {
     'Telefoonnummer':           g('nb-telefoon'),
     'E-mail':                   g('nb-email'),
     'Datum start':              fmtLangMetDag(aankomst),
+    'Korte termijn':            isKorteTermijn(aankomst) ? 'ja' : '',
     'Datum eind':               fmtLangMetDag(g('nb-vertrek')),
     'Tijdstip check in':        g('nb-checkin'),
     'Tijdstip check out':       g('nb-checkout'),
@@ -2351,6 +2753,15 @@ function bewerkBoeking(rijnr, bDataStr) {
   s('nb-restant',    b.restant);
   s('nb-borg',       b.borg || '0');
 
+  // Soort: boeking, optie of blokkering
+  nbOrigineleSoort = b.soort || 'boeking';
+  nbBewerkt = b;
+  const radio = document.querySelector(`input[name="nb-soort"][value="${nbOrigineleSoort}"]`);
+  if (radio) radio.checked = true;
+  s('nb-optie-tot', nlNaarISO(b.optieTot));
+  s('nb-reden', nbOrigineleSoort === 'blokkering' ? b.achternaam : '');
+  nbSoortGewijzigd();
+
   // Knoptekst aanpassen
   // Knoppen staan altijd zichtbaar, geen tekstwijziging nodig
 
@@ -2366,7 +2777,8 @@ function bewerkBoeking(rijnr, bDataStr) {
 }
 
 async function verwijderBoeking(rijnr, naam) {
-  if (!confirm(`Boeking van ${naam} verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+  const vraag = String(naam).startsWith('blokkering ') ? `Blokkering vanaf ${String(naam).slice(11)} verwijderen?` : `Boeking van ${naam} verwijderen?`;
+  if (!confirm(`${vraag} Dit kan niet ongedaan worden gemaakt.`)) return;
 
   try {
     const resp = await beheerApi('proxy.php', {

@@ -7,11 +7,11 @@
 <p>Log in met je e-mailadres en wachtwoord. Wachtwoord kwijt? Klik op <b>Wachtwoord vergeten?</b>. Je krijgt dan een mail met een link om een nieuw wachtwoord te kiezen.</p>
 
 <h4>Kalender</h4>
-<p>Hier zie je per maand welke dagen bezet zijn. Met ‹ en › blader je naar een andere maand, met ↺ ververs je de kalender. Klik op een boeking om die te openen.</p>
+<p>Hier zie je per maand welke dagen bezet zijn. Met ‹ en › blader je naar een andere maand, met ↺ ververs je de kalender. De kleuren zijn als op de website: lichtgroen beschikbaar, vetgedrukt een aankomst- of vertrekdag, geel last-minute korting, oranje een optie, bruin een boeking, grijs een blokkering en lichtgrijs nog geen prijzen. Klik op een datum: je ziet in een pop-up de boeking van die dag met de knop <b>Openen</b>. Is de dag vrij, dan kun je meteen een <b>Nieuwe boeking</b>, <b>Optie</b> of <b>Blokkering</b> vanaf die dag beginnen.</p>
 
 <h4>Boekingen</h4>
 <ul>
-  <li>Kies bovenaan <b>Komend</b>, <b>Huidig</b>, <b>Verleden</b> of <b>Alle</b>.</li>
+  <li>Kies bovenaan <b>Komend</b>, <b>Huidig</b>, <b>Verleden</b>, <b>Alle</b> of <b>Geannuleerd</b>.</li>
   <li>Met ✏️ open je een boeking om te wijzigen, met 🗑️ verwijder je hem.</li>
   <li><b>📧 Overzicht</b> mailt een overzicht van de komende boekingen. Je kiest naar wie: <b>Info</b>, <b>Sleutelbeheerder</b> of <b>Beide</b> (dan krijgt info een kopie).</li>
   <li>Een Micazu-boeking wordt automatisch ingelezen. Bruto huurprijs, last-minute korting, linnen, overige extra's (zoals een kinderbedje) en het bericht van de huurder zijn al overgenomen. Vul aanhef, contactgegevens en borg aan en sla op.</li>
@@ -23,12 +23,18 @@
 
 <h4>Nieuwe boeking</h4>
 <ul>
+  <li>Kies bovenaan de soort: <b>Boeking</b>, <b>Optie</b> of <b>Blokkering</b>.</li>
+  <li><b>Optie</b>: vul de gast en de periode in en tot en met wanneer de optie geldig is (standaard een week). Er gaat niets naar de gast: geen bevestiging, geen betalingen en geen deurcode. Wil de gast boeken, open dan de optie, klik op <b>✔ Omzetten naar boeking</b> en verstuur de bevestiging zoals altijd.</li>
+  <li><b>Blokkering</b>: vul alleen de periode en een reden in, bijvoorbeeld eigen gebruik of onderhoud.</li>
+  <li>Een optie en een blokkering houden de datums bezet, ook op de website en in Micazu.</li>
+  <li><b>Annuleren</b>: open de boeking en klik onderaan op <b>✖ Boeking annuleren</b>. Vul de datum en de annuleringskosten in (standaard de aanbetaling zonder borg; bij een boeking op korte termijn en annuleren binnen drie, twee of één week voor aankomst 50%, 75% of 100% van de huursom, zoals in de huurovereenkomst staat) en vink aan of de gast een annuleringsbevestiging krijgt. De datums komen vrij, openstaande betalingen vervallen en wat de gast al betaalde wordt verrekend met de kosten: bij <b>Betalingen</b> staat dan wat je moet terugbetalen of nog ontvangt. De deurcode wordt uit het slot gehaald.</li>
   <li>Vul de verplichte velden (*) in. Prijs extra's, schoonmaak, totaal, aanbetaling en restant rekent de app zelf uit.</li>
   <li>Bij <b>Financieel</b> vul je de <b>bruto huurprijs</b> en eventueel een <b>last-minute korting</b> in. De huurprijs is bruto min korting.</li>
   <li>Onder <b>Verblijf</b> kun je <b>overige extra's</b> (bv. kinderbedje) met een prijs invullen. Prijs extra's = bedlinnen × € 10 + keukenlinnen × € 7 + overige extra's.</li>
   <li>Een Micazu-boeking als Excel-bestand? Gebruik de knop <b>Importeer</b> bovenaan het formulier.</li>
   <li><b>Toegangscode</b>: klik op 🎲 <b>Genereer</b> voor een code van 6 cijfers en daarna op 🔒 <b>Leg vast</b>. De code werkt dan in het Nuki-slot van 30 minuten voor de check-in tot 30 minuten na de check-out.</li>
   <li>Onderaan kies je met het pijltje wat de app moet doen: alleen opslaan, de bevestiging (PDF) maken, de bevestiging naar info of naar de huurder sturen, of de sleutelbeheerder informeren. Klik daarna op de grote knop.</li>
+  <li>Begint de huurperiode binnen vijf weken, dan vragen de bevestiging (PDF) en de mail aan de huurder om het hele bedrag in één keer, binnen een week en vóór aankomst. Aanbetaling en restant staan dan bij <b>Betalingen</b> op dezelfde datum.</li>
   <li>De bevestiging (PDF) heeft dezelfde opmaak als het oude Google Doc: briefhoofd met logo, bankrekening en KvK-nummer, handtekening en paginanummers. KvK-nummer en handtekening staan bij de instellingen in Supabase.</li>
   <li>Met de knop eronder stuur je een herinnering met aankomstinformatie en toegangscode naar info, de huurder of de sleutelbeheerder.</li>
 </ul>
@@ -58,9 +64,10 @@
 <h4>Wat de app zelf doet</h4>
 <ul>
   <li>Elke ochtend rond 07:00 krijgen huurder en sleutelbeheerder 4 dagen voor aankomst automatisch een mail met de aankomstinformatie en toegangscode. Onderaan staat de knop <b>Ik wil graag nog extra's bestellen</b>: die opent een mail aan info met een lijstje extra's (bedlinnen, keukenlinnen, kinderbed, extra personen, extra huisdieren, overig) dat de huurder kan invullen.</li>
-  <li>Is er sinds het vorige overzicht een boeking bijgekomen, dan krijgt de sleutelbeheerder die ochtend ook automatisch het overzicht (met info in kopie). De nieuwe boekingen staan bovenaan genoemd en zijn in het overzicht gemarkeerd met NIEUW.</li>
+  <li>Is er sinds het vorige overzicht een boeking bijgekomen, dan krijgt de sleutelbeheerder die ochtend ook automatisch het overzicht (met info in kopie). De nieuwe boekingen staan bovenaan genoemd en zijn in het overzicht gemarkeerd met NIEUW. Annuleringen sinds het vorige overzicht staan er ook bovenaan bij.</li>
   <li>Op maandag krijgt info@debroekhof.nl een mail als er betalingen te laat zijn.</li>
-  <li>De website laat zien welke dagen bezet zijn. Dat komt uit de boekingen in deze app en uit de agenda van Micazu, zonder namen van gasten.</li>
+  <li>Verloopt een optie, dan krijgt info@debroekhof.nl die ochtend een mail. De optie blijft staan tot je hem omzet naar een boeking of verwijdert.</li>
+  <li>De website laat zien welke dagen bezet zijn. Dat komt uit de boekingen in deze app en uit de agenda van Micazu, zonder namen van gasten. De kleuren zijn als bij Micazu: lichtgroen beschikbaar, vetgedrukt een aankomst- of vertrekdag, geel last-minute korting, oranje in optie, bruin bezet en lichtgrijs nog geen prijzen (na de laatste periode bij Tarieven).</li>
   <li>Vraagt iemand via de website een periode aan, dan krijgt info@debroekhof.nl een mail en de aanvrager een ontvangstbevestiging. Met de knop <b>Boeking aanmaken in de beheerapp</b> in die mail opent <b>Nieuwe boeking</b> met alles uit de aanvraag al ingevuld: naam, aanhef, contactgegevens, adres, datums, personen, huisdieren, bedlinnen, keukenlinnen, de overige extra's met hun prijs, en de bruto huurprijs en last-minute korting zoals de website ze berekende. Check eerst via de link <b>Micazu-kalender</b> (in de mail en bovenaan het scherm) of er niet toevallig een andere boeking voor die datums is binnengekomen. Controleer daarna de aanhef en de prijzen, vul de borg aan en sla op. Een aanvraag houdt de datums nog niet vrij; dat gebeurt pas als je de boeking opslaat.</li>
   <li>Micazu haalt de boekingen die je zelf in deze app zet regelmatig op, zodat ze daar ook als bezet staan.</li>
   <li>Komt er een Micazu-mail binnen dat je een boekingsaanvraag hebt geaccepteerd, dan maakt de app de boeking zelf aan (met 📥) en krijgt info@debroekhof.nl een melding met de oorspronkelijke mail. Andere Micazu-mails worden alleen doorgestuurd naar info@debroekhof.nl.</li>

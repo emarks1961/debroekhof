@@ -96,7 +96,7 @@ async function laadBoeking(id) {
 
 async function actieveBoekingen() {
   const grens = plusDagen(vandaag(), -7);
-  return db(`boekingen?verwijderd_op=is.null&vertrek=gte.${grens}&order=aankomst.asc&select=*`);
+  return db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&soort=eq.boeking&vertrek=gte.${grens}&order=aankomst.asc&select=*`);
 }
 
 // ── Datums (altijd Nederlandse tijd) ─────────────────────────────────
@@ -331,6 +331,45 @@ async function maakNukiCode({ naam, code, aankomst, vertrek, checkIn, checkOut }
   return { status: 'error', message: `Nuki API fout ${res.status}: ${(await res.text()).slice(0, 200)}` };
 }
 
+// Haalt de toegangscode van een boeking uit het slot (bij annuleren)
+async function verwijderNukiCode(code) {
+  const codeNum = parseInt(String(code || '').replace(/\D/g, ''), 10);
+  if (!codeNum) return null;
+  const lockId = env('NUKI_SMARTLOCK_ID');
+  const koppen = { Authorization: `Bearer ${env('NUKI_API_TOKEN')}`, 'Content-Type': 'application/json' };
+  const res = await fetch(`https://api.nuki.io/smartlock/${lockId}/auth`, { headers: koppen });
+  if (!res.ok) return { status: 'error', message: `Nuki API fout ${res.status}` };
+  const lijst = (await res.json()).filter(a => Number(a.code) === codeNum);
+  if (!lijst.length) return { status: 'ok', message: 'Geen code in het slot gevonden' };
+  for (const a of lijst) {
+    const del = await fetch(`https://api.nuki.io/smartlock/${lockId}/auth/${a.id}`, { method: 'DELETE', headers: koppen });
+    if (!del.ok && del.status !== 204) return { status: 'error', message: `Nuki API fout ${del.status} bij verwijderen` };
+  }
+  return { status: 'ok', message: 'Code uit het slot verwijderd' };
+}
+
+// ── Annuleren ────────────────────────────────────────────────────────
+const euroC = n => `€ ${Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+
+function annuleringMailHtml(b, inst, { kosten, verrekening, datum }) {
+  const aanhef = b.aanhef === 'mevrouw' ? 'mevrouw' : 'heer';
+  const geld = verrekening < 0
+    ? `<p>Wij betalen u <b>${euroC(-verrekening)}</b> terug. Dit is wat u al betaalde, verminderd met de annuleringskosten.</p>`
+    : verrekening > 0
+    ? `<p>Wij ontvangen graag binnen twee weken nog <b>${euroC(verrekening)}</b> op rekening ${esc(inst.iban || '')} t.n.v. ${esc(inst.iban_tnv || '')}, onder vermelding van ${esc(b.achternaam)} ${nl(b.aankomst)}.</p>`
+    : '';
+  return `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;max-width:600px">
+    <p>Geachte ${aanhef} ${esc(b.achternaam)}${b.voornaam ? `, beste ${esc(b.voornaam)}` : ''},</p>
+    <p>Hierbij bevestigen wij de annulering van uw boeking van vakantiewoning de Broekhof van
+      <b>${nlLang(b.aankomst)}</b> tot en met <b>${nlLang(b.vertrek)}</b>, geannuleerd op ${nl(datum)}.</p>
+    ${kosten > 0 ? `<p>De annuleringskosten bedragen <b>${euroC(kosten)}</b>.</p>` : ''}
+    ${geld}
+    <p>Wij vinden het jammer dat u niet komt en hopen u in de toekomst alsnog te mogen ontvangen.</p>
+    <p>Met vriendelijke groet,<br><br>${esc(inst.ondertekening || '')}<br>vakantieboerderij de Broekhof<br>
+      ${esc(inst.email_info || '')}${inst.telefoon ? `<br>${esc(inst.telefoon)}` : ''}</p>
+  </div>`;
+}
+
 // ── OneDrive (persoonlijk Microsoft-account, Microsoft Graph) ─────────
 // Bij het versturen van een bevestiging gaat de PDF ook naar OneDrive, in
 // <ONEDRIVE_MAP>/<jaar van aankomst>. Eenmalig koppelen via de beheerapp;
@@ -474,6 +513,55 @@ const beheerActies = {
     return maakNukiCode(d);
   },
 
+  // Boeking annuleren: datums vrij, openstaande betalingen vervallen, wat al betaald is
+  // wordt verrekend met de annuleringskosten, code uit het slot, eventueel mail aan de gast.
+  async annuleer({ boekingId, datum, kosten, mailGast }, inst) {
+    const b = await laadBoeking(boekingId);
+    if (b.geannuleerd_op) throw new Fout('Deze boeking is al geannuleerd');
+    if ((b.soort || 'boeking') !== 'boeking') throw new Fout('Alleen een boeking kan worden geannuleerd; een optie of blokkering kun je verwijderen');
+    const dag = /^\d{4}-\d{2}-\d{2}$/.test(datum || '') ? datum : vandaag();
+    const k = Math.max(0, Math.round((Number(kosten) || 0) * 100) / 100);
+    const betalingen = await db(`betalingen?boeking_id=eq.${b.id}&select=soort,bedrag,betaald`);
+    const betaald = betalingen.filter(p => p.betaald && (p.soort === 'aanbetaling' || p.soort === 'restant'))
+      .reduce((t, p) => t + Number(p.bedrag), 0);
+    const verrekening = Math.round((k - betaald) * 100) / 100;   // + nog te ontvangen, − terug te betalen
+
+    await db(`boekingen?id=eq.${b.id}`, { method: 'PATCH', body: {
+      geannuleerd_op: new Date().toISOString(), annuleringsdatum: dag,
+      annuleringskosten: k, annulering_verrekening: verrekening,
+    } });
+    await db(`betalingen?boeking_id=eq.${b.id}&betaald=eq.false`, { method: 'DELETE' });
+    if (verrekening !== 0) {
+      await db('betalingen?on_conflict=boeking_id,soort', { method: 'POST', prefer: 'resolution=merge-duplicates', body: {
+        boeking_id: b.id, soort: 'annulering', bedrag: Math.abs(verrekening), vervaldatum: plusDagen(dag, 14),
+        betaald: false, notitie: verrekening < 0 ? 'Terugbetalen na annulering' : 'Annuleringskosten nog te ontvangen',
+      } });
+    }
+
+    let nukiResultaat = null;
+    if (b.toegangscode && env('NUKI_API_TOKEN')) {
+      try { nukiResultaat = await verwijderNukiCode(b.toegangscode); }
+      catch (e) { nukiResultaat = { status: 'error', message: e.message }; }
+    }
+
+    let mailResultaat = null;
+    if (mailGast) {
+      if (!geldigAdres(b.email)) mailResultaat = { status: 'error', message: 'Geen geldig e-mailadres van de gast' };
+      else {
+        try {
+          await mail({
+            naar: b.email, cc: [inst.email_info],
+            onderwerp: `Annulering van uw boeking bij de Broekhof - ${nlLang(b.aankomst)}`,
+            html: annuleringMailHtml(b, inst, { kosten: k, verrekening, datum: dag }),
+            soort: 'annulering', boekingId: b.id,
+          }, inst);
+          mailResultaat = { status: 'ok', naar: b.email };
+        } catch (e) { mailResultaat = { status: 'error', message: e.message }; }
+      }
+    }
+    return { status: 'ok', betaald, verrekening, nuki: nukiResultaat, mail: mailResultaat };
+  },
+
   async 'onedrive-koppelen'() {
     return { status: 'ok', url: onedriveInlogUrl() };
   },
@@ -577,7 +665,7 @@ const beheerActies = {
 async function aankomstMails(inst) {
   const dagen = Number(inst.aankomstmail_dagen_vooraf) || 4;
   const datum = plusDagen(vandaag(), dagen);
-  const lijst = await db(`boekingen?verwijderd_op=is.null&aankomst=eq.${datum}&select=*`);
+  const lijst = await db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&soort=eq.boeking&aankomst=eq.${datum}&select=*`);
   const log = [];
   for (const b of lijst) {
     const al = await db(`mail_log?boeking_id=eq.${b.id}&soort=eq.aankomst&sleutel=eq.${b.aankomst}&status=eq.verzonden&select=id`);
@@ -613,25 +701,33 @@ async function sleutelbeheerderNieuweBoekingen(inst) {
     + '&order=verzonden_op.desc&limit=1&select=verzonden_op'))[0];
   const sinds = laatste?.verzonden_op || new Date(Date.now() - 864e5).toISOString();
   // Overgezette boekingen uit de oude Sheet tellen niet als nieuw
-  const nieuw = await db(`boekingen?verwijderd_op=is.null&legacy_rijnr=is.null&vertrek=gte.${vandaag()}`
-    + `&aangemaakt_op=gt.${encodeURIComponent(sinds)}&order=aankomst.asc&select=id,aankomst,vertrek,aanhef,voornaam,achternaam`);
-  if (!nieuw.length) return 'sleutelbeheerder: geen nieuwe boekingen';
+  // Een optie die een boeking is geworden telt vanaf het omzetten als nieuw
+  const nieuw = await db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&soort=eq.boeking&legacy_rijnr=is.null&vertrek=gte.${vandaag()}`
+    + `&or=(aangemaakt_op.gt.${encodeURIComponent(sinds)},omgezet_op.gt.${encodeURIComponent(sinds)})`
+    + `&order=aankomst.asc&select=id,aankomst,vertrek,aanhef,voornaam,achternaam`);
+  const geannuleerd = await db(`boekingen?verwijderd_op=is.null&soort=eq.boeking&vertrek=gte.${vandaag()}`
+    + `&geannuleerd_op=gt.${encodeURIComponent(sinds)}&order=aankomst.asc&select=id,aankomst,vertrek,voornaam,achternaam`);
+  if (!nieuw.length && !geannuleerd.length) return 'sleutelbeheerder: geen nieuwe boekingen of annuleringen';
   const lijst = await actieveBoekingen();
   const een = nieuw.length === 1;
+  const regel = b => `<li><strong>${nlLang(b.aankomst)} t/m ${nlLang(b.vertrek)} – ${esc([b.voornaam, b.achternaam].filter(Boolean).join(' '))}</strong></li>`;
   const intro = `
     <p>Beste ${esc(inst.naam_sleutelbeheerder || '')},</p>
-    <p>${een ? 'Er is een nieuwe boeking bijgekomen' : `Er zijn ${nieuw.length} nieuwe boekingen bijgekomen`}:</p>
-    <ul>${nieuw.map(b => `<li><strong>${nlLang(b.aankomst)} t/m ${nlLang(b.vertrek)} – ${esc([b.voornaam, b.achternaam].filter(Boolean).join(' '))}</strong></li>`).join('')}</ul>
-    <p>Hieronder het volledige overzicht; ${een ? 'de nieuwe boeking is' : 'de nieuwe boekingen zijn'} gemarkeerd met NIEUW.</p>
+    ${nieuw.length ? `<p>${een ? 'Er is een nieuwe boeking bijgekomen' : `Er zijn ${nieuw.length} nieuwe boekingen bijgekomen`}:</p>
+    <ul>${nieuw.map(regel).join('')}</ul>` : ''}
+    ${geannuleerd.length ? `<p>${geannuleerd.length === 1 ? 'Deze boeking is geannuleerd' : 'Deze boekingen zijn geannuleerd'}; de datums zijn weer vrij:</p>
+    <ul>${geannuleerd.map(regel).join('')}</ul>` : ''}
+    <p>Hieronder het volledige overzicht${nieuw.length ? `; ${een ? 'de nieuwe boeking is' : 'de nieuwe boekingen zijn'} gemarkeerd met NIEUW` : ''}.</p>
     <p>Met vriendelijke groet,<br><strong>${esc((inst.ondertekening || '').split(' ')[0])}</strong></p>
     <hr style="border:none;border-top:1px solid #ddd;margin:20px 0">`;
   await mail({
     naar: inst.email_sleutelbeheerder, cc: [inst.email_info],
-    onderwerp: `Boekingen De Broekhof - ${een ? 'nieuwe boeking' : `${nieuw.length} nieuwe boekingen`}`,
+    onderwerp: `Boekingen De Broekhof - ${[nieuw.length ? (een ? 'nieuwe boeking' : `${nieuw.length} nieuwe boekingen`) : '',
+      geannuleerd.length ? (geannuleerd.length === 1 ? 'annulering' : `${geannuleerd.length} annuleringen`) : ''].filter(Boolean).join(' en ')}`,
     html: overzichtHtml(lijst, inst, intro, new Set(nieuw.map(b => b.id))),
     soort: 'sleutelbeheerder-nieuw',
   }, inst);
-  return `sleutelbeheerder: overzicht met ${nieuw.length} nieuwe boeking(en)`;
+  return `sleutelbeheerder: overzicht met ${nieuw.length} nieuwe boeking(en) en ${geannuleerd.length} annulering(en)`;
 }
 
 async function betaalwaarschuwing(inst) {
@@ -683,8 +779,35 @@ async function betaalwaarschuwing(inst) {
   return `betaalwaarschuwing verstuurd (${n})`;
 }
 
+// Opties waarvan de geldigheid vandaag (of eerder) afloopt: één melding aan info@ per optie.
+// De optie blijft staan; de beheerder zet hem om of verwijdert hem.
+async function verlopenOpties(inst) {
+  const lijst = await db(`boekingen?verwijderd_op=is.null&soort=eq.optie&optie_tot=lte.${vandaag()}&order=aankomst.asc&select=*`);
+  const log = [];
+  for (const b of lijst) {
+    const al = await db(`mail_log?boeking_id=eq.${b.id}&soort=eq.optie-verlopen&sleutel=eq.${b.optie_tot}&status=eq.verzonden&select=id`);
+    if (al.length) continue;
+    const naam = [b.voornaam, b.achternaam].filter(Boolean).join(' ');
+    const link = beheerLink(b.id);
+    try {
+      await mail({
+        naar: inst.email_info,
+        onderwerp: `Optie verloopt: ${naam}, ${nl(b.aankomst)} – ${nl(b.vertrek)}`,
+        html: `<p>De optie van <b>${esc(naam)}</b> voor <b>${nlLang(b.aankomst)}</b> t/m <b>${nlLang(b.vertrek)}</b>
+          was geldig tot en met <b>${nlLang(b.optie_tot)}</b>.</p>
+          <p>De datums blijven bezet tot je de optie omzet naar een boeking of verwijdert.</p>
+          ${link ? knop(link, '📅 Optie openen in de beheerapp', true) : ''}`,
+        soort: 'optie-verlopen', boekingId: b.id, sleutel: b.optie_tot,
+      }, inst);
+      log.push(`optie verlopen: ${b.achternaam}`);
+    } catch (e) { log.push(`optiemelding MISLUKT ${b.achternaam}: ${e.message}`); }
+  }
+  return log;
+}
+
 async function dagelijks(inst) {
   const log = await aankomstMails(inst);
+  try { log.push(...await verlopenOpties(inst)); } catch (e) { log.push(`opties MISLUKT: ${e.message}`); }
   try { log.push(await sleutelbeheerderNieuweBoekingen(inst)); } catch (e) { log.push(`sleutelbeheerder MISLUKT: ${e.message}`); }
   if (dagVan(vandaag()) === 1) log.push(await betaalwaarschuwing(inst)); // maandag
   return { status: 'ok', log };
@@ -705,7 +828,7 @@ async function micazuImport(b, inst) {
     throw new Fout('Aankomst, vertrek en achternaam zijn verplicht');
   }
   const naam = String(b.achternaam).trim();
-  const bestaand = await db(`boekingen?verwijderd_op=is.null&aankomst=eq.${b.aankomst}&select=id,achternaam`);
+  const bestaand = await db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&soort=eq.boeking&aankomst=eq.${b.aankomst}&select=id,achternaam`);
   const dubbel = bestaand.find(x => x.achternaam.trim().toLowerCase() === naam.toLowerCase());
   if (dubbel) return { status: 'ok', resultaat: 'bestond al', id: dubbel.id };
   const prijzen = inst.prijzen || {};

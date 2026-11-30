@@ -45,9 +45,14 @@ const wisselTekst = (datum, wat) => {
 };
 
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-const kal = { bezet: [], geladen: false, offset: 0, aankomst: null, vertrek: null };
+const kal = { bezet: [], optie: [], geladen: false, offset: 0, aankomst: null, vertrek: null };
 
 const isBezet = d => kal.bezet.some(p => d >= p.van && d < p.tot);          // tot = vertrekdag, die is vrij
+const isOptie = d => kal.optie.some(p => d >= p.van && d < p.tot);
+// Na de laatste periode met datums zijn er nog geen prijzen bekend
+const laatstePrijsdag = P.periodes.map(p => p.tot).filter(Boolean).sort().pop() || null;
+// Dagen waarop bij aankomst de last-minute korting geldt
+const lastMinuteTot = P.lastminute && P.lastminute.procent ? plusDagen(vandaag, P.lastminute.weken * 7) : null;
 const overlapt = (van, tot) => kal.bezet.some(p => van < p.tot && tot > p.van);
 
 function melding(tekst, fout = false) {
@@ -81,19 +86,26 @@ function tekenKalender() {
       // Een bezette dag kan nog wel vertrekdag zijn als de periode ervoor vrij is
       const kanVertrek = kal.aankomst && !kal.vertrek && datum > kal.aankomst && !overlapt(kal.aankomst, datum);
       const wissel = isWisseldag(iso(j, m, d));
+      const geenPrijs = laatstePrijsdag && datum > laatstePrijsdag && !(kanVertrek && wissel);
+      const korting = lastMinuteTot && datum < lastMinuteTot;
       let el;
-      if (!voorbij && !(bezet && !kanVertrek) && !wissel) {
+      if (voorbij || (bezet && !kanVertrek)) {
         el = document.createElement('span');
-        el.className = 'dag geen';
-        el.title = 'Aankomst en vertrek alleen op vrijdag of maandag';
-      } else if (voorbij || (bezet && !kanVertrek)) {
+        const optie = !voorbij && isOptie(datum);
+        el.className = 'dag' + (voorbij ? ' voorbij' : optie ? ' optie' : ' bezet');
+        if (bezet && !voorbij) el.title = optie ? 'In optie' : 'Bezet';
+      } else if (geenPrijs) {
         el = document.createElement('span');
-        el.className = 'dag' + (voorbij ? ' voorbij' : ' bezet');
-        if (bezet && !voorbij) el.title = 'Bezet';
+        el.className = 'dag geenprijs';
+        el.title = 'Nog geen prijzen beschikbaar';
+      } else if (!wissel) {
+        el = document.createElement('span');
+        el.className = 'dag vrij' + (korting ? ' korting' : '');
+        el.title = 'Beschikbaar; aankomst en vertrek op de vetgedrukte dagen';
       } else {
         el = document.createElement('button');
         el.type = 'button';
-        el.className = 'dag';
+        el.className = 'dag wissel' + (korting ? ' korting' : '');
         el.dataset.datum = datum;
         el.setAttribute('aria-label', `${d} ${MAANDEN[m]} ${j}${bezet ? ', bezet, alleen als vertrekdag' : ''}`);
       }
@@ -160,6 +172,7 @@ async function laadBezetting() {
     const j = await r.json();
     if (j.status !== 'ok') throw new Error(j.message || 'onbekende fout');
     kal.bezet = j.bezet;
+    kal.optie = Array.isArray(j.optie) ? j.optie : [];
     kal.geladen = true;
   } catch (e) {
     melding('De bezetting kon niet worden geladen. Je kunt wel een aanvraag versturen; we laten je weten of het past.', true);
