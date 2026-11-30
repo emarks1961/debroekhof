@@ -1187,19 +1187,28 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 /* ── Kalender ──────────────────────────────────────────────── */
 .kal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px;box-sizing:border-box;width:100%}
 .kal-dag-naam{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:6px 0}
-.kal-cel{min-height:64px;padding:4px;border-radius:4px;background:var(--card);border:1px solid var(--border);position:relative;font-size:.8rem}
-.kal-cel.leeg{background:transparent;border-color:transparent}
-.kal-cel.vandaag{border-color:var(--gold);background:var(--gold-light,#fdf5e4)}
-.kal-cel.bezet{background:var(--gold);border-color:var(--gold)}
-.kal-cel.bezet.optie{background:#e67e22;border-color:#e67e22}
-.kal-cel.bezet.blokkering{background:#4a4a4a;border-color:#4a4a4a}
+.kal-cel{min-height:64px;padding:4px 5px;border-radius:6px;background:#E3F0E1;border:0;position:relative;font-size:.8rem;cursor:pointer;color:#1F3326;text-align:left}
+.kal-cel:hover{outline:2px solid #2C4A35}
+.kal-cel.leeg{background:transparent;cursor:default}
+.kal-cel.leeg:hover{outline:0}
+.kal-cel.wissel .kal-dag-nr{font-weight:800;color:#1F3326}
+.kal-cel.korting{background:#FBE98A}
+.kal-cel.geenprijs{background:#E6E6E3}
+.kal-cel.geenprijs .kal-dag-nr{color:#8E918A}
+.kal-cel.bezet{background:#C8463D;color:#fff}
+.kal-cel.optie{background:#EE9A3A;color:#fff}
+.kal-cel.blokkering{background:#4a4a4a;color:#fff}
+.kal-cel.voorbij{opacity:.45}
+.kal-cel.vandaag{box-shadow:inset 0 0 0 2px #2C4A35}
 .kal-legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:.78rem;color:var(--text-2)}
 .kal-legenda span{display:inline-flex;align-items:center;gap:5px}
 .kal-legenda i{display:inline-block;width:12px;height:12px;border-radius:3px}
-.kal-dag-nr{font-size:.75rem;color:var(--text-3);line-height:1;margin-bottom:2px}
-.kal-cel.bezet .kal-dag-nr{color:rgba(255,255,255,.7)}
-.kal-naam{font-size:.72rem;font-weight:700;color:#fff;line-height:1.2;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.kal-naam:hover{opacity:.85}
+.kal-dag-nr{font-size:.78rem;color:#1F3326;line-height:1;margin-bottom:3px}
+.kal-cel.bezet .kal-dag-nr,.kal-cel.optie .kal-dag-nr,.kal-cel.blokkering .kal-dag-nr{color:#fff}
+.kal-naam{font-size:.7rem;font-weight:600;color:inherit;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kal-pop-boeking{border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.kal-pop-boeking .rij{display:flex;gap:8px;font-size:.84rem;line-height:1.5}
+.kal-pop-boeking .rij b{min-width:110px;color:var(--text-3);font-weight:600}
 @media(max-width:500px){
   .kal-cel{min-height:44px;padding:3px}
   .kal-naam{font-size:.62rem}
@@ -1657,6 +1666,15 @@ select.nb-inp{appearance:auto}
   </div>
 </div>
 
+<!-- ─── Kalender: informatie bij een datum ─────────────────── -->
+<div id="kal-pop" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--card);border-radius:8px;width:100%;max-width:460px;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 8px 40px rgba(0,0,0,.3);color:var(--text-2)">
+    <h3 id="kal-pop-titel" style="margin:0 0 12px;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text)"></h3>
+    <div id="kal-pop-inhoud"></div>
+    <div style="text-align:right;margin-top:6px"><button onclick="document.getElementById('kal-pop').style.display='none'" style="background:transparent;border:1px solid var(--border);color:var(--text-3);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem">Sluiten</button></div>
+  </div>
+</div>
+
 <!-- ─── Annuleren ──────────────────────────────────────────── -->
 <div id="annuleer-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--card);border-radius:8px;width:100%;max-width:440px;padding:24px;box-shadow:0 8px 40px rgba(0,0,0,.3);font-size:.88rem;color:var(--text-2);line-height:1.5">
@@ -2073,6 +2091,7 @@ async function laadKalender() {
     const json = await resp.json();
     if (json.status !== 'ok') throw new Error(json.message);
     kalBoekingen = json.boekingen;
+    await laadKalTarieven();
     renderKalender();
   } catch(e) {
     document.getElementById('kal-inhoud').innerHTML =
@@ -2090,81 +2109,146 @@ function kalenderMaand(delta) {
 // Sla boeking-data op in een map voor veilige onclick-referentie
 const kalBoekingMap = {};
 
+// Tarieven van de website (periodes met wisseldag, last-minute) voor de kleuren
+let kalTarieven = null;
+async function laadKalTarieven() {
+  if (kalTarieven) return kalTarieven;
+  try {
+    const j = await window.beheerWebsite.laden();
+    kalTarieven = (j.inhoud && j.inhoud.tarieven) || (j.standaard && j.standaard.tarieven) || {};
+  } catch (e) { kalTarieven = {}; }
+  return kalTarieven;
+}
+
+const kalISO = (j, m, d) => `${j}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const kalNlNaarISO = s => { const p = String(s || '').split('-'); return p.length === 3 && p[2].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : ''; };
+const kalPlus = (iso, n) => { const x = new Date(iso + 'T12:00'); x.setDate(x.getDate() + n); return kalISO(x.getFullYear(), x.getMonth(), x.getDate()); };
+const KAL_WISSEL = { vrijdag: 5, maandag: 1 };
+
+// Zelfde regels als de website: vrijdag of maandag, binnen een periode met vaste wisseldag alleen die dag
+function kalIsWisseldag(datum) {
+  const wd = new Date(datum + 'T12:00').getDay();
+  if (wd !== 1 && wd !== 5) return false;
+  const p = ((kalTarieven && kalTarieven.periodes) || []).find(x => KAL_WISSEL[String(x.wissel || '').toLowerCase()] != null
+    && x.van && x.tot && datum > x.van && datum < x.tot);
+  return !p || wd === KAL_WISSEL[String(p.wissel).toLowerCase()];
+}
+
+// Boekingen (niet geannuleerd) die op een dag liggen: van aankomst tot de dag vóór vertrek
+function kalOpDag(datum) {
+  return kalBoekingen.filter(b => !b.geannuleerd)
+    .map(b => ({ b, van: kalNlNaarISO(b.aankomst), tot: kalNlNaarISO(b.vertrek) }))
+    .filter(x => x.van && x.tot && datum >= x.van && datum < x.tot);
+}
+
 function renderKalender() {
   document.getElementById('kal-label').textContent = MAANDEN_NL[kalMaand] + ' ' + kalJaar;
+  const t = kalTarieven || {};
+  const vandaagISO = (() => { const n = new Date(); return kalISO(n.getFullYear(), n.getMonth(), n.getDate()); })();
+  const laatstePrijs = (t.periodes || []).map(p => p.tot).filter(Boolean).sort().pop() || null;
+  const lmAan = t.lastminute_aan === true || t.lastminute_aan === 'ja';
+  const lmTot = lmAan && Number(t.lastminute_weken) > 0 && Number(t.lastminute_procent) > 0
+    ? kalPlus(vandaagISO, Number(t.lastminute_weken) * 7) : null;
 
-  function parseNL(s) {
-    if (!s) return null;
-    const p = s.split('-');
-    if (p.length === 3 && p[2].length === 4)
-      return new Date(parseInt(p[2]), parseInt(p[1])-1, parseInt(p[0]));
-    return null;
-  }
-
-  // Bouw dagMap voor huidige maand
-  const dagMap = {};
-  const maandStart = new Date(kalJaar, kalMaand, 1);
-  const maandEind  = new Date(kalJaar, kalMaand + 1, 0);
-
-  for (const b of kalBoekingen) {
-    if (b.geannuleerd) continue; // geannuleerd: datums zijn weer vrij
-    const start = parseNL(b.aankomst);
-    const eind  = parseNL(b.vertrek);
-    if (!start || !eind || eind < maandStart || start > maandEind) continue;
-
-    // Bewaar in map voor onclick
-    kalBoekingMap[b.rijnr] = b;
-
-    // Clip periode tot huidige maand
-    const vanDag  = Math.max(1, start <= maandStart ? 1 : start.getDate());
-    const totDag  = Math.min(maandEind.getDate(), eind >= maandEind ? maandEind.getDate() : eind.getDate());
-
-    for (let d = vanDag; d <= totDag; d++) {
-      if (!dagMap[d]) dagMap[d] = [];
-      if (!dagMap[d].find(x => x.rijnr === b.rijnr)) dagMap[d].push(b);
-    }
-  }
-
-  const aantalDagen = maandEind.getDate();
-  let startKolom = maandStart.getDay(); // 0=zo
+  const aantalDagen = new Date(kalJaar, kalMaand + 1, 0).getDate();
+  let startKolom = new Date(kalJaar, kalMaand, 1).getDay();
   if (startKolom === 0) startKolom = 7;
   startKolom--;
 
-  const vandaag = new Date();
-  const dagNamen = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let html = '<div class="kal-grid">';
-  dagNamen.forEach(d => { html += `<div class="kal-dag-naam">${d}</div>`; });
+  ['Ma','Di','Wo','Do','Vr','Za','Zo'].forEach(d => { html += `<div class="kal-dag-naam">${d}</div>`; });
   for (let i = 0; i < startKolom; i++) html += '<div class="kal-cel leeg"></div>';
 
   for (let dag = 1; dag <= aantalDagen; dag++) {
-    const boekingen = dagMap[dag] || [];
-    const isBezet   = boekingen.length > 0;
-    const isVandaag = dag === vandaag.getDate() &&
-                      kalMaand === vandaag.getMonth() &&
-                      kalJaar  === vandaag.getFullYear();
-
+    const datum = kalISO(kalJaar, kalMaand, dag);
+    const op = kalOpDag(datum);
+    op.forEach(x => { kalBoekingMap[x.b.rijnr] = x.b; });
+    const soorten = op.map(x => x.b.soort || 'boeking');
     let klasse = 'kal-cel';
-    if (isBezet)   klasse += ' bezet';
-    // Kleur: boeking gaat voor optie, optie gaat voor blokkering
-    if (isBezet && !boekingen.some(b => (b.soort || 'boeking') === 'boeking'))
-      klasse += boekingen.some(b => b.soort === 'optie') ? ' optie' : ' blokkering';
-    if (isVandaag && !isBezet) klasse += ' vandaag';
+    if (soorten.includes('boeking')) klasse += ' bezet';
+    else if (soorten.includes('optie')) klasse += ' optie';
+    else if (soorten.length) klasse += ' blokkering';
+    else if (laatstePrijs && datum > laatstePrijs) klasse += ' geenprijs';
+    else if (lmTot && datum >= vandaagISO && datum < lmTot) klasse += ' korting';
+    if (kalIsWisseldag(datum)) klasse += ' wissel';
+    if (datum < vandaagISO) klasse += ' voorbij';
+    if (datum === vandaagISO) klasse += ' vandaag';
 
     let inhoud = `<div class="kal-dag-nr">${dag}</div>`;
-    const uniek = [...new Map(boekingen.map(b => [b.rijnr, b])).values()];
-    uniek.forEach(b => {
-      // Gebruik rijnr als sleutel — geen inline JSON meer
-      const voor = b.soort === 'optie' ? 'Optie: ' : '';
-      inhoud += `<div class="kal-naam" onclick="kalKlikBoeking(${b.rijnr})">${voor}${String(b.achternaam || '').replace(/</g, '&lt;')}</div>`;
+    op.forEach(x => {
+      const voor = x.b.soort === 'optie' ? 'Optie: ' : '';
+      inhoud += `<div class="kal-naam">${voor}${esc(x.b.achternaam)}</div>`;
     });
-
-    html += `<div class="${klasse}">${inhoud}</div>`;
+    html += `<div class="${klasse}" onclick="kalKlikDatum('${datum}')">${inhoud}</div>`;
   }
 
   html += '</div>';
-  html += `<div class="kal-legenda"><span><i style="background:var(--gold)"></i>Boeking</span>
-    <span><i style="background:#e67e22"></i>Optie</span><span><i style="background:#4a4a4a"></i>Blokkering</span></div>`;
+  html += `<div class="kal-legenda">
+    <span><i style="background:#E3F0E1;border:1px solid #9FBF9A"></i>Beschikbaar</span>
+    <span><b>12</b>&nbsp;Aankomst/vertrek</span>
+    <span><i style="background:#FBE98A"></i>Last-minute korting</span>
+    <span><i style="background:#EE9A3A"></i>In optie</span>
+    <span><i style="background:#C8463D"></i>Bezet</span>
+    <span><i style="background:#4a4a4a"></i>Blokkering</span>
+    <span><i style="background:#E6E6E3;border:1px solid #CFCFCB"></i>Geen prijzen beschikbaar</span></div>`;
   document.getElementById('kal-inhoud').innerHTML = html;
+}
+
+// Klik op een datum: pop-up met de boeking(en) van die dag, of een nieuwe boeking beginnen
+function kalKlikDatum(datum) {
+  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const [j, m, d] = datum.split('-');
+  const dagNaam = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'][new Date(datum + 'T12:00').getDay()];
+  document.getElementById('kal-pop-titel').textContent = `${dagNaam} ${+d} ${MAANDEN_NL[+m - 1].toLowerCase()} ${j}`;
+  // Boekingen op deze dag, plus wie er die dag vertrekt
+  const lijst = kalBoekingen.filter(b => !b.geannuleerd).filter(b => {
+    const van = kalNlNaarISO(b.aankomst), tot = kalNlNaarISO(b.vertrek);
+    return van && tot && datum >= van && datum <= tot;
+  });
+  const rij = (k, v) => v ? `<div class="rij"><b>${k}</b><span>${v}</span></div>` : '';
+  const euro = v => parseFloat(v) ? '€ ' + parseFloat(v).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  let html = '';
+  lijst.forEach(b => {
+    kalBoekingMap[b.rijnr] = b;
+    const soort = b.soort || 'boeking';
+    const kleur = soort === 'optie' ? '#EE9A3A' : soort === 'blokkering' ? '#4a4a4a' : '#C8463D';
+    const label = soort === 'optie' ? `Optie t/m ${b.optieTot || '?'}` : soort === 'blokkering' ? 'Blokkering' : 'Boeking';
+    const vertrektHier = kalNlNaarISO(b.vertrek) === datum, komtHier = kalNlNaarISO(b.aankomst) === datum;
+    html += `<div class="kal-pop-boeking" style="border-left:4px solid ${kleur}">
+      <div style="font-weight:700;color:var(--text);margin-bottom:4px">${soort === 'blokkering' ? esc(b.achternaam) : esc([b.aanhef, b.voornaam, b.achternaam].filter(Boolean).join(' '))}
+        <span style="font-size:.72rem;font-weight:600;color:${kleur};margin-left:6px">${label}${vertrektHier ? ' · vertrekt vandaag' : komtHier ? ' · komt vandaag aan' : ''}</span></div>
+      ${rij('Periode', `${b.aankomst}${b.checkIn ? ' ' + b.checkIn : ''} t/m ${b.vertrek}${b.checkOut ? ' ' + b.checkOut : ''}`)}
+      ${soort !== 'blokkering' ? rij('Personen', esc(b.personen)) + rij('Huisdieren', b.huisdieren && b.huisdieren !== '0' ? esc(b.huisdieren) : '')
+        + rij('Telefoon', b.telefoon ? `<a href="tel:${esc(b.telefoon)}">${esc(b.telefoon)}</a>` : '')
+        + rij('E-mail', b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : '')
+        + rij('Totaal', euro(b.totaal)) + rij('Toegangscode', esc(b.code)) + rij('Bron', esc(b.bron))
+        + rij('Bericht', esc(b.vraag)) : ''}
+      <div style="text-align:right;margin-top:6px"><button onclick="document.getElementById('kal-pop').style.display='none';kalKlikBoeking(${b.rijnr})" style="background:var(--gold);color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Openen</button></div>
+    </div>`;
+  });
+  const vrij = !kalOpDag(datum).length;
+  if (vrij) {
+    html += `<p style="margin:0 0 10px">${lijst.length ? 'Na het vertrek is het huis vrij.' : 'Het huis is vrij.'}
+      ${kalIsWisseldag(datum) ? 'Op deze dag kan een gast aankomen.' : 'Aankomen kan alleen op vrijdag of maandag.'}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button onclick="kalNieuwVanaf('${datum}','boeking')" style="background:var(--gold);color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Nieuwe boeking</button>
+        <button onclick="kalNieuwVanaf('${datum}','optie')" style="background:#EE9A3A;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Optie</button>
+        <button onclick="kalNieuwVanaf('${datum}','blokkering')" style="background:#4a4a4a;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Blokkering</button>
+      </div>`;
+  }
+  document.getElementById('kal-pop-inhoud').innerHTML = html;
+  document.getElementById('kal-pop').style.display = 'flex';
+}
+
+// Nieuwe boeking, optie of blokkering met deze dag als aankomst
+function kalNieuwVanaf(datum, soort) {
+  document.getElementById('kal-pop').style.display = 'none';
+  openNieuweBoeking();
+  setNav(document.getElementById('nav-nb'));
+  document.getElementById('nb-aankomst').value = datum;
+  const r = document.querySelector(`input[name="nb-soort"][value="${soort}"]`);
+  if (r) { r.checked = true; nbSoortGewijzigd(); }
 }
 
 function kalKlikBoeking(rijnr) {
