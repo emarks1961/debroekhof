@@ -96,7 +96,7 @@ async function laadBoeking(id) {
 
 async function actieveBoekingen() {
   const grens = plusDagen(vandaag(), -7);
-  return db(`boekingen?verwijderd_op=is.null&vertrek=gte.${grens}&order=aankomst.asc&select=*`);
+  return db(`boekingen?verwijderd_op=is.null&soort=eq.boeking&vertrek=gte.${grens}&order=aankomst.asc&select=*`);
 }
 
 // ── Datums (altijd Nederlandse tijd) ─────────────────────────────────
@@ -577,7 +577,7 @@ const beheerActies = {
 async function aankomstMails(inst) {
   const dagen = Number(inst.aankomstmail_dagen_vooraf) || 4;
   const datum = plusDagen(vandaag(), dagen);
-  const lijst = await db(`boekingen?verwijderd_op=is.null&aankomst=eq.${datum}&select=*`);
+  const lijst = await db(`boekingen?verwijderd_op=is.null&soort=eq.boeking&aankomst=eq.${datum}&select=*`);
   const log = [];
   for (const b of lijst) {
     const al = await db(`mail_log?boeking_id=eq.${b.id}&soort=eq.aankomst&sleutel=eq.${b.aankomst}&status=eq.verzonden&select=id`);
@@ -613,8 +613,10 @@ async function sleutelbeheerderNieuweBoekingen(inst) {
     + '&order=verzonden_op.desc&limit=1&select=verzonden_op'))[0];
   const sinds = laatste?.verzonden_op || new Date(Date.now() - 864e5).toISOString();
   // Overgezette boekingen uit de oude Sheet tellen niet als nieuw
-  const nieuw = await db(`boekingen?verwijderd_op=is.null&legacy_rijnr=is.null&vertrek=gte.${vandaag()}`
-    + `&aangemaakt_op=gt.${encodeURIComponent(sinds)}&order=aankomst.asc&select=id,aankomst,vertrek,aanhef,voornaam,achternaam`);
+  // Een optie die een boeking is geworden telt vanaf het omzetten als nieuw
+  const nieuw = await db(`boekingen?verwijderd_op=is.null&soort=eq.boeking&legacy_rijnr=is.null&vertrek=gte.${vandaag()}`
+    + `&or=(aangemaakt_op.gt.${encodeURIComponent(sinds)},omgezet_op.gt.${encodeURIComponent(sinds)})`
+    + `&order=aankomst.asc&select=id,aankomst,vertrek,aanhef,voornaam,achternaam`);
   if (!nieuw.length) return 'sleutelbeheerder: geen nieuwe boekingen';
   const lijst = await actieveBoekingen();
   const een = nieuw.length === 1;
@@ -683,8 +685,35 @@ async function betaalwaarschuwing(inst) {
   return `betaalwaarschuwing verstuurd (${n})`;
 }
 
+// Opties waarvan de geldigheid vandaag (of eerder) afloopt: één melding aan info@ per optie.
+// De optie blijft staan; de beheerder zet hem om of verwijdert hem.
+async function verlopenOpties(inst) {
+  const lijst = await db(`boekingen?verwijderd_op=is.null&soort=eq.optie&optie_tot=lte.${vandaag()}&order=aankomst.asc&select=*`);
+  const log = [];
+  for (const b of lijst) {
+    const al = await db(`mail_log?boeking_id=eq.${b.id}&soort=eq.optie-verlopen&sleutel=eq.${b.optie_tot}&status=eq.verzonden&select=id`);
+    if (al.length) continue;
+    const naam = [b.voornaam, b.achternaam].filter(Boolean).join(' ');
+    const link = beheerLink(b.id);
+    try {
+      await mail({
+        naar: inst.email_info,
+        onderwerp: `Optie verloopt: ${naam}, ${nl(b.aankomst)} – ${nl(b.vertrek)}`,
+        html: `<p>De optie van <b>${esc(naam)}</b> voor <b>${nlLang(b.aankomst)}</b> t/m <b>${nlLang(b.vertrek)}</b>
+          was geldig tot en met <b>${nlLang(b.optie_tot)}</b>.</p>
+          <p>De datums blijven bezet tot je de optie omzet naar een boeking of verwijdert.</p>
+          ${link ? knop(link, '📅 Optie openen in de beheerapp', true) : ''}`,
+        soort: 'optie-verlopen', boekingId: b.id, sleutel: b.optie_tot,
+      }, inst);
+      log.push(`optie verlopen: ${b.achternaam}`);
+    } catch (e) { log.push(`optiemelding MISLUKT ${b.achternaam}: ${e.message}`); }
+  }
+  return log;
+}
+
 async function dagelijks(inst) {
   const log = await aankomstMails(inst);
+  try { log.push(...await verlopenOpties(inst)); } catch (e) { log.push(`opties MISLUKT: ${e.message}`); }
   try { log.push(await sleutelbeheerderNieuweBoekingen(inst)); } catch (e) { log.push(`sleutelbeheerder MISLUKT: ${e.message}`); }
   if (dagVan(vandaag()) === 1) log.push(await betaalwaarschuwing(inst)); // maandag
   return { status: 'ok', log };
@@ -705,7 +734,7 @@ async function micazuImport(b, inst) {
     throw new Fout('Aankomst, vertrek en achternaam zijn verplicht');
   }
   const naam = String(b.achternaam).trim();
-  const bestaand = await db(`boekingen?verwijderd_op=is.null&aankomst=eq.${b.aankomst}&select=id,achternaam`);
+  const bestaand = await db(`boekingen?verwijderd_op=is.null&soort=eq.boeking&aankomst=eq.${b.aankomst}&select=id,achternaam`);
   const dubbel = bestaand.find(x => x.achternaam.trim().toLowerCase() === naam.toLowerCase());
   if (dubbel) return { status: 'ok', resultaat: 'bestond al', id: dubbel.id };
   const prijzen = inst.prijzen || {};

@@ -20,6 +20,8 @@
   const idVanNr = new Map();  // volgnummer → uuid
   let volgnr = 0;
   const bronVanId = new Map();
+  const soortVanId = new Map();
+  const SOORTEN = ['boeking', 'optie', 'blokkering'];
 
   window.BROEKHOF = { instellingen: {} };
 
@@ -85,6 +87,7 @@
   // Database-record → boekingsobject zoals het scherm dat kent
   function naarScherm(r) {
     bronVanId.set(r.id, r.bron);
+    soortVanId.set(r.id, r.soort || 'boeking');
     return {
       rijnr:       nummer(r.id),
       id:          r.id,
@@ -122,6 +125,8 @@
       overig:      tekst(r.overige_extras),
       overigPrijs: bedragTekst(r.prijs_overige_extras ?? 0),
       notitie:     tekst(r.notitie),
+      soort:       r.soort || 'boeking',
+      optieTot:    isoNaarNL(r.optie_tot),
     };
   }
 
@@ -135,7 +140,12 @@
     const code = String(rij[25] || '').trim();
     if (code && !/^\d{6}$/.test(code)) throw new Error('Toegangscode moet uit 6 cijfers bestaan');
     const aanhef = String(rij[4] || '').trim();
+    const soort = SOORTEN.includes(rij[32]) ? rij[32] : 'boeking';
+    const optieTot = soort === 'optie' ? (nlNaarISO(rij[33]) || String(rij[33] || '').slice(0, 10) || null) : null;
+    if (soort === 'optie' && !/^\d{4}-\d{2}-\d{2}$/.test(optieTot || '')) throw new Error('Vul in tot wanneer de optie geldig is');
     return {
+      soort,
+      optie_tot:    optieTot,
       aankomst,
       vertrek,
       aanhef:       aanhef === 'heer' || aanhef === 'mevrouw' ? aanhef : null,
@@ -249,6 +259,9 @@
       const record = rijNaarRecord(d.rij);
       // Gecontroleerd via de beheerpagina → markering "aanvullen" vervalt
       if (bronVanId.get(id) === 'micazu-aanvullen') record.bron = 'micazu';
+      // Optie wordt boeking: telt vanaf nu als nieuwe boeking (o.a. voor de sleutelbeheerder)
+      if (soortVanId.get(id) === 'optie' && record.soort === 'boeking') record.omgezet_op = new Date().toISOString();
+      if (d.templateId && record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
       const { error } = await sb.from('boekingen').update(record).eq('id', id);
       dbFout(error);
       if (!d.templateId) return ok();
@@ -257,6 +270,7 @@
 
     async opslaanEnVersturen(d) {
       const record = rijNaarRecord(d.rij);
+      if (record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
       return verstuurBevestiging(data.id, Object.assign({}, d, { nuki: true }));
