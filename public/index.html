@@ -879,10 +879,7 @@ function openAnnuleerVenster() {
   document.getElementById('annuleer-wie').textContent =
     `${[b.voornaam, b.achternaam].filter(Boolean).join(' ')}, ${b.aankomst} t/m ${b.vertrek}`;
   document.getElementById('annuleer-datum').value = new Date().toISOString().slice(0, 10);
-  // Bij annuleren vervalt de aanbetaling (zonder borg): stel die voor als kosten
-  const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
-  const vervalt = Math.max(0, getalNb('nb-aanbetaling') - getalNb('nb-borg'));
-  document.getElementById('annuleer-kosten').value = String(Math.round(vervalt * 100) / 100);
+  stelAnnuleringskostenVoor();
   const email = document.getElementById('nb-email').value.trim();
   const vink = document.getElementById('annuleer-mail');
   vink.checked = false;
@@ -890,6 +887,29 @@ function openAnnuleerVenster() {
   document.getElementById('annuleer-mail-adres').textContent = email ? `(${email})` : '(geen e-mailadres bekend)';
   document.getElementById('annuleer-fout').style.display = 'none';
   document.getElementById('annuleer-modal').style.display = 'flex';
+}
+
+// Voorstel annuleringskosten volgens de huurovereenkomst:
+// altijd de aanbetaling zonder borg. Bij een boeking op korte termijn (aankomst
+// binnen 5 weken na boeken) en annuleren binnen 3/2/1 week voor aankomst:
+// 50%/75%/100% van de huursom, als dat meer is.
+function stelAnnuleringskostenVoor() {
+  const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
+  const dag = iso => iso ? new Date(iso + 'T12:00:00') : null;
+  const basis = Math.max(0, getalNb('nb-aanbetaling') - getalNb('nb-borg'));
+  const aankomst = dag(document.getElementById('nb-aankomst').value);
+  const [d, m, y] = String(nbBewerkt?.tijdstempel || '').split('-');
+  const geboekt = y ? dag(`${y}-${m}-${d}`) : null;
+  const annuleer = dag(document.getElementById('annuleer-datum').value);
+  let kosten = basis, uitleg = 'aanbetaling zonder borg';
+  if (aankomst && geboekt && annuleer && (aankomst - geboekt) / 86400000 < 35) {
+    const dagenVoor = Math.round((aankomst - annuleer) / 86400000);
+    const pct = dagenVoor <= 7 ? 100 : dagenVoor <= 14 ? 75 : dagenVoor <= 21 ? 50 : 0;
+    const staffel = getalNb('nb-totaal') * pct / 100;
+    if (pct && staffel > basis) { kosten = staffel; uitleg = `${pct}% van de huursom, geannuleerd ${dagenVoor} dagen voor aankomst`; }
+  }
+  document.getElementById('annuleer-kosten').value = String(Math.round(kosten * 100) / 100);
+  document.getElementById('annuleer-kosten-uitleg').textContent = `voorstel: ${uitleg}`;
 }
 
 function sluitAnnuleerVenster() {
@@ -1698,10 +1718,10 @@ select.nb-inp{appearance:auto}
     <p id="annuleer-wie" style="margin:0 0 14px"></p>
     <div style="margin-bottom:12px">
       <label class="nb-lbl">Datum annulering</label>
-      <input type="date" id="annuleer-datum" class="nb-inp">
+      <input type="date" id="annuleer-datum" class="nb-inp" onchange="stelAnnuleringskostenVoor()">
     </div>
     <div style="margin-bottom:12px">
-      <label class="nb-lbl">Annuleringskosten (€) <span class="nb-sub">voorstel: aanbetaling zonder borg</span></label>
+      <label class="nb-lbl">Annuleringskosten (€) <span class="nb-sub" id="annuleer-kosten-uitleg"></span></label>
       <input type="number" id="annuleer-kosten" class="nb-inp" min="0" step="0.01" value="0">
     </div>
     <label id="annuleer-mail-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;cursor:pointer">

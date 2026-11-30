@@ -267,8 +267,9 @@
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
       ['Het te betalen bedrag à ', [euro(getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')))], ' (aanbetaling en restant samen) ontvangen wij graag ',
         ['binnen één week'], ' na ontvangst van de huurovereenkomst en in elk geval ', ['vóór aankomst'], `${rekening ? `,${rekening}` : ''}.`,
-        ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst; bij annulering wordt het deel van ',
-        euro(Math.max(0, getal(v('Aanbetaling')) - borg)), ' dat als aanbetaling geldt niet terugbetaald.'],
+        ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst. Bij annulering wordt het deel van ',
+        euro(Math.max(0, getal(v('Aanbetaling')) - borg)), ' dat als aanbetaling geldt niet terugbetaald;',
+        ' bij annulering binnen drie weken voor aankomst bedragen de annuleringskosten 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs inclusief extra’s.'],
       schoonmaakZin,
     ] : [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
