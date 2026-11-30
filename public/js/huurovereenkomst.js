@@ -257,9 +257,12 @@
     }
     blok('Betaling', [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
-      ['Uw aanbetaling bedraagt ', [euro(v('Aanbetaling'))], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.'],
-      ['Het resterende deel à ', [euro(v('Restant betaling huursom'))], ' ontvangen wij graag ', ['vier weken voor het begin'],
-        ` van de huurperiode${iban ? ` op rekening ${iban}` : ''}${tnv ? ` t.n.v. ${tnv}` : ''}.`],
+      ['Uw aanbetaling bedraagt ', [euro(v('Aanbetaling'))], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.',
+        ' Met het voldoen van de aanbetaling gaat u akkoord met deze overeenkomst; bij annulering wordt de aanbetaling',
+        borg > 0 ? ', met uitzondering van de borg,' : '', ' niet terugbetaald.'],
+      ['Het resterende deel à ', [euro(v('Restant betaling huursom'))], ' ontvangen wij graag ', ['uiterlijk vier weken voor het begin'],
+        ` van de huurperiode${iban ? ` op rekening ${iban}` : ''}${tnv ? ` t.n.v. ${tnv}` : ''}.`,
+        ' Is het restant op dat moment niet ontvangen, dan behouden wij ons het recht voor de boeking als geannuleerd te beschouwen.'],
       ['De eindschoonmaak is verplicht. Gelieve de schoonmaakkosten à ', [`${euro(schoonmaak)} contant`], ` te betalen aan ${ontvangst} bij aankomst.`],
     ]);
     blok('Sleutels', [

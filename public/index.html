@@ -866,7 +866,10 @@ function openAnnuleerVenster() {
   document.getElementById('annuleer-wie').textContent =
     `${[b.voornaam, b.achternaam].filter(Boolean).join(' ')}, ${b.aankomst} t/m ${b.vertrek}`;
   document.getElementById('annuleer-datum').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('annuleer-kosten').value = '0';
+  // Bij annuleren vervalt de aanbetaling (zonder borg): stel die voor als kosten
+  const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
+  const vervalt = Math.max(0, getalNb('nb-aanbetaling') - getalNb('nb-borg'));
+  document.getElementById('annuleer-kosten').value = String(Math.round(vervalt * 100) / 100);
   const email = document.getElementById('nb-email').value.trim();
   const vink = document.getElementById('annuleer-mail');
   vink.checked = false;
@@ -1685,7 +1688,7 @@ select.nb-inp{appearance:auto}
       <input type="date" id="annuleer-datum" class="nb-inp">
     </div>
     <div style="margin-bottom:12px">
-      <label class="nb-lbl">Annuleringskosten (€)</label>
+      <label class="nb-lbl">Annuleringskosten (€) <span class="nb-sub">voorstel: aanbetaling zonder borg</span></label>
       <input type="number" id="annuleer-kosten" class="nb-inp" min="0" step="0.01" value="0">
     </div>
     <label id="annuleer-mail-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;cursor:pointer">
