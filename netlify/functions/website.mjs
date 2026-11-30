@@ -144,7 +144,7 @@ async function micazuPeriodes() {
 
 async function beheerBoekingen(vanaf) {
   // Geannuleerde boekingen houden geen datums meer bezet
-  return db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&vertrek=gt.${vanaf}&select=aankomst,vertrek,bron&order=aankomst.asc`);
+  return db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&vertrek=gt.${vanaf}&select=aankomst,vertrek,bron,soort&order=aankomst.asc`);
 }
 
 async function bezetting() {
@@ -163,6 +163,8 @@ async function bezetting() {
   ].filter(p => p.tot > vanaf);
   return {
     bezet: voegSamen(alle),
+    // Opties tonen op de website oranje; ze staan ook in 'bezet', want boeken kan er niet
+    optie: voegSamen(eigen.rijen.filter(b => b.soort === 'optie').map(b => ({ van: b.aankomst, tot: b.vertrek }))),
     bronnen: {
       beheer: { ok: eigen.ok },
       micazu: { ok: mic.ok, bijgewerkt: mic.bijgewerkt },

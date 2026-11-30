@@ -17,6 +17,10 @@
   --lijn: #E2DED3;
   --lijn-2: #C9C3B4;
   --vrij: #E3F0E1;
+  --korting: #FBE98A;
+  --bezet: #C8463D;
+  --optie: #EE9A3A;
+  --geenprijs: #E6E6E3;
   --fout: #A12A1E;
   --r: 14px;
   --max: 1200px;
@@ -147,9 +151,15 @@ td.leeg { color: #6B7066; }
 .dagen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 13px; text-align: center; }
 .dagen .wd { color: #6B7066; font-weight: 600; padding-bottom: 2px; }
 .dag { height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 0; font: inherit; padding: 0; }
-button.dag { background: var(--vrij); color: var(--groen); cursor: pointer; }
+/* Kleuren zoals bij Micazu: beschikbaar lichtgroen, aankomst/vertrek vetgedrukt,
+   geen prijzen lichtgrijs, bezet rood, in optie oranje, last-minute korting geel */
+.dag.vrij, button.dag { background: var(--vrij); color: var(--groen); }
+button.dag { cursor: pointer; font-weight: 700; }
 button.dag:hover { outline: 2px solid var(--groen-2); }
-.dag.bezet { background: var(--oker); color: #fff; font-weight: 600; }
+.dag.korting { background: var(--korting); }
+.dag.bezet { background: var(--bezet); color: #fff; }
+.dag.optie { background: var(--optie); color: #fff; }
+.dag.geenprijs { background: var(--geenprijs); color: #8E918A; }
 .dag.voorbij { color: #B5B8B0; }
 .dag.gekozen { background: var(--groen-2); color: #fff; font-weight: 600; }
 .dag.tussen { background: #B9D3B4; }
@@ -207,7 +217,6 @@ button.dag:hover { outline: 2px solid var(--groen-2); }
 .popup h3 { margin-bottom: 12px; }
 .popup p { margin-bottom: 10px; color: var(--tekst-2); }
 .popup form[method="dialog"] { margin-top: 16px; text-align: right; }
-.dag.geen { background: transparent; color: #8FA38A; }
 
 /* Je verblijf (prijs) en de pop-up met gegevens */
 .verblijf { color: var(--tekst); }
