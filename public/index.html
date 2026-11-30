@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/api.js"></script>
+<script src="js/qrcode.js"></script>
 <script src="js/huurovereenkomst.js"></script>
 <script src="js/micazu-pdf.js"></script>
 <script src="js/website-beheer.js"></script>
@@ -104,6 +105,45 @@ function nbBerekenTotaal() {
   const aanbetaling = Math.round(tot - restant + b);
   document.getElementById('nb-aanbetaling').value = tot > 0 ? aanbetaling : '';
 }
+// ── Snel betalen ─────────────────────────────────────────────────────
+// Welk bedrag de gast nu betaalt: de aanbetaling, of bij een boeking op korte
+// termijn alles in één keer.
+function nbBetaalBedrag() {
+  const g = id => parseFloat(document.getElementById(id).value) || 0;
+  return isKorteTermijn(document.getElementById('nb-aankomst').value)
+    ? g('nb-aanbetaling') + g('nb-restant') : g('nb-aanbetaling');
+}
+function nbBetaalOmschrijving() {
+  const aankomst = document.getElementById('nb-aankomst').value;
+  const datum = aankomst ? aankomst.split('-').reverse().join('-') : '';
+  const wat = isKorteTermijn(aankomst) ? 'Huur' : 'Aanbetaling';
+  return `${wat} de Broekhof ${document.getElementById('nb-achternaam').value.trim()} ${datum}`.replace(/\s+/g, ' ').trim();
+}
+function nbBetaalHint() {
+  const aan = document.getElementById('nb-betaal-link-aan').checked;
+  document.getElementById('nb-betaal-link-rij').style.display = aan ? '' : 'none';
+  if (!aan) return;
+  const bedrag = nbBetaalBedrag();
+  document.getElementById('nb-betaal-hint').innerHTML = bedrag > 0
+    ? `Maak in de Rabo-app (of met Tikkie) een betaalverzoek van <b>€ ${bedrag.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>`
+      + ` met omschrijving <b>${nbBetaalOmschrijving().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</b>, kopieer de link en plak die hieronder.`
+    : 'Vul eerst de prijzen in; daarna zie je hier welk bedrag je in het betaalverzoek zet.';
+}
+// Velden voor de huurovereenkomst; geeft een foutmelding als de betaallink niet klopt
+function nbBetaalPlaceholders() {
+  const linkAan = document.getElementById('nb-betaal-link-aan').checked;
+  const link = document.getElementById('nb-betaal-link').value.trim();
+  if (linkAan && !/^https:\/\/\S+$/.test(link)) {
+    throw new Error('Plak bij Snel betalen een betaallink die begint met https://, of zet het vinkje bij Betaallink uit.');
+  }
+  return {
+    'Betaal QR':          document.getElementById('nb-betaal-qr').checked ? 'ja' : '',
+    'Betaallink':         linkAan ? link : '',
+    'Betaalomschrijving': nbBetaalOmschrijving(),
+  };
+}
+document.addEventListener('input', e => { if (e.target && e.target.closest && e.target.closest('#nb-form')) nbBetaalHint(); });
+
 function nbGenereerCode() {
   // 6 cijfers: geen 0, niet beginnen met 1, geen oplopende reeks
   const cijfers = '23456789';
@@ -508,6 +548,17 @@ async function voerActieUit(actieType) {
   }
   if (soort !== 'boeking') actieType = 'opslaan';
 
+  // Snel betalen: betaal-QR-code en/of betaallink (alleen bij PDF of versturen)
+  let betaal = {};
+  if (actieType !== 'opslaan') {
+    try { betaal = nbBetaalPlaceholders(); } catch (e) {
+      errEl.textContent = '⚠ ' + e.message;
+      errEl.style.display = 'block';
+      errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+  }
+
   // Datumhulpfuncties
   const maanden   = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
   const dagenLower = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
@@ -591,10 +642,18 @@ async function voerActieUit(actieType) {
     'Restant betaling huursom': g('nb-restant'),
     'Aantal bedlinnen':         g('nb-bedlinnen'),
     'Aantal keukenlinnen':      g('nb-keuken'),
+    ...betaal,
   };
 
   const bestandsnaam = `${aankomst} Huurovereenkomst ${achternaam}`;
   const inst = window.BROEKHOF.instellingen;
+  const metQr = betaal['Betaal QR'] === 'ja' && !!window.betaalQrTekst({
+    iban: inst.iban, naam: inst.iban_tnv || inst.bedrijfsnaam, bedrag: nbBetaalBedrag(), omschrijving: betaal['Betaalomschrijving'],
+  });
+  const betaalZinnen = [
+    betaal['Betaallink'] ? `U kunt ook eenvoudig betalen via deze betaallink:\n${betaal['Betaallink']}` : '',
+    metQr ? 'In de huurovereenkomst staat ook een betaalcode die u met uw bank-app kunt scannen.' : '',
+  ].filter(Boolean).join('\n\n');
 
   const emailTekst = `Geachte ${aanhefBrief} ${achternaam}, beste ${voornaam},
 
@@ -608,7 +667,7 @@ rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`
   : `Graag ontvangen wij uw aanbetaling binnen één week na ontvangst van de huurovereenkomst. 
 Het resterende deel ontvangen wij graag vier weken voor het begin van de huurperiode op
 rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`}
-
+${betaalZinnen ? `\n${betaalZinnen}\n` : ''}
 Bijgaand ontvangt u de reserveringsbevestiging met de huurovereenkomst met verdere details en instructies voor de betaling, check-in en check-out.
 
 Hieronder staan enkele huishoudelijke mededelingen:
@@ -983,6 +1042,7 @@ function resetFormulier() {
   nbSoortGewijzigd();
   document.getElementById('nb-pdf-hint').style.display = 'none';
   document.getElementById('nb-aanvraag-hint').style.display = 'none';
+  nbBetaalHint();
   // Verwijder rode randen
   ['nb-aanhef', 'nb-bedlinnen', 'nb-keuken'].forEach(id => {
     const el = document.getElementById(id);
@@ -1566,6 +1626,23 @@ select.nb-inp{appearance:auto}
       <div class="nb-veld"><label class="nb-lbl">Aanbetaling (€) <span class="nb-sub">25% + borg</span></label><input class="nb-inp" type="number" id="nb-aanbetaling" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Restant (€) <span class="nb-sub">75%</span></label><input class="nb-inp" type="number" id="nb-restant" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Prijs schoonmaak (€) <span class="nb-sub">€90 + €10/huisdier</span></label><input class="nb-inp" type="number" id="nb-schoonmaak" min="0" step="0.01" value="90" oninput="nbBerekenTotaal()"></div>
+    </div>
+  </div>
+
+  <!-- Snel betalen: betaal-QR-code en/of betaallink in huurovereenkomst en mail -->
+  <div class="nb-sectie" id="nb-betalen-sectie">
+    <div class="nb-sectie-titel">Snel betalen</div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin-bottom:10px;cursor:pointer">
+      <input type="checkbox" id="nb-betaal-qr" checked onchange="nbBetaalHint()" style="margin-top:3px;accent-color:var(--gold)">
+      <span><b>Betaal-QR-code</b> in de huurovereenkomst<br><span class="nb-sub" style="font-size:.75rem">De gast scant de code met de bank-app; rekening, bedrag en omschrijving staan er dan al in.</span></span>
+    </label>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin-bottom:8px;cursor:pointer">
+      <input type="checkbox" id="nb-betaal-link-aan" onchange="nbBetaalHint()" style="margin-top:3px;accent-color:var(--gold)">
+      <span><b>Betaallink</b> in de mail en de huurovereenkomst<br><span class="nb-sub" style="font-size:.75rem">Een betaalverzoek uit de Rabo-app of een Tikkie dat je zelf maakt.</span></span>
+    </label>
+    <div id="nb-betaal-link-rij" style="display:none;margin-left:24px">
+      <div id="nb-betaal-hint" style="font-size:.8rem;background:var(--gold-light);border-radius:4px;padding:8px 10px;margin-bottom:8px"></div>
+      <input class="nb-inp" type="url" id="nb-betaal-link" placeholder="Plak hier de link uit het betaalverzoek" style="width:100%;box-sizing:border-box">
     </div>
   </div>
 
@@ -2651,6 +2728,13 @@ async function genereerHuurovereenkomst() {
     'Aantal bedlinnen':         g('nb-bedlinnen'),
     'Aantal keukenlinnen':      g('nb-keuken'),
   };
+  try { Object.assign(placeholders, nbBetaalPlaceholders()); } catch (e) {
+    errEl.textContent = '⚠ ' + e.message;
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = '📄 Huurovereenkomst genereren (PDF)';
+    return;
+  }
 
   // Bestandsnaam: YYYY-MM-DD Huurovereenkomst Achternaam
   const bestandsnaam = `${aankomst} Huurovereenkomst ${achternaam}`;
@@ -2707,6 +2791,11 @@ function bewerkBoekingViaMap(rijnr) {
 function bewerkBoeking(rijnr, bDataStr) {
   const b = JSON.parse(decodeURIComponent(bDataStr));
   bewerkRijnr = rijnr;
+  // Snel betalen opnieuw kiezen; de betaallink hoort bij één verzending
+  document.getElementById('nb-betaal-qr').checked = true;
+  document.getElementById('nb-betaal-link-aan').checked = false;
+  document.getElementById('nb-betaal-link').value = '';
+  nbBetaalHint();
 
   // Formulier vullen met bestaande gegevens
   function s(id, val) {
