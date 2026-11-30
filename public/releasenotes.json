@@ -8,7 +8,10 @@
         "Je kunt nu een periode in optie geven of blokkeren: kies bij Nieuwe boeking bovenaan Optie of Blokkering.",
         "In de kalender zijn opties oranje en blokkeringen donkergrijs; ze houden de datums ook op de website en in Micazu bezet.",
         "Bij een optie gaat er niets naar de gast; met de knop Omzetten naar boeking wordt het een gewone boeking.",
-        "Verloopt een optie, dan krijgt info@ een mail en blijft de optie staan tot je hem omzet of verwijdert."
+        "Verloopt een optie, dan krijgt info@ een mail en blijft de optie staan tot je hem omzet of verwijdert.",
+        "Je kunt een boeking nu annuleren met de knop Boeking annuleren onderaan de boeking; vul de annuleringskosten in en kies of de gast een bevestiging krijgt.",
+        "Na annuleren komen de datums vrij, vervallen openstaande betalingen en staat bij Betalingen wat je moet terugbetalen of nog ontvangt; de deurcode wordt uit het slot gehaald.",
+        "Geannuleerde boekingen vind je bij Boekingen onder Geannuleerd, en de sleutelbeheerder ziet de annulering in het volgende overzicht."
       ]
     },
     {

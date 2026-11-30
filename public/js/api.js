@@ -126,6 +126,10 @@
       overigPrijs: bedragTekst(r.prijs_overige_extras ?? 0),
       notitie:     tekst(r.notitie),
       soort:       r.soort || 'boeking',
+      geannuleerd: !!r.geannuleerd_op,
+      annuleringsdatum:  isoNaarNL(r.annuleringsdatum),
+      annuleringskosten: bedragTekst(r.annuleringskosten ?? 0),
+      verrekening:       bedragTekst(r.annulering_verrekening ?? 0),
       optieTot:    isoNaarNL(r.optie_tot),
     };
   }
@@ -178,11 +182,11 @@
     };
   }
 
-  const SOORT_NAAR_DB = { aanbetaling: 'aanbetaling', restant: 'restant', borg: 'borg_terug' };
-  const SOORT_NAAR_SCHERM = { aanbetaling: 'aanbetaling', restant: 'restant', borg_terug: 'borg' };
+  const SOORT_NAAR_DB = { aanbetaling: 'aanbetaling', restant: 'restant', borg: 'borg_terug', annulering: 'annulering' };
+  const SOORT_NAAR_SCHERM = { aanbetaling: 'aanbetaling', restant: 'restant', borg_terug: 'borg', annulering: 'annulering' };
 
   function splitsBetaalId(id) {
-    const m = String(id || '').match(/^(\d+)-(aanbetaling|restant|borg)$/);
+    const m = String(id || '').match(/^(\d+)-(aanbetaling|restant|borg|annulering)$/);
     if (!m) throw new Error('Onbekende betaalregel');
     return { boekingId: uuidVan(m[1]), soort: SOORT_NAAR_DB[m[2]] };
   }
@@ -342,6 +346,9 @@
       return ok({ pdfUrl: URL.createObjectURL(blob), naam: d.bestandsnaam + '.pdf' });
     },
     legVastNuki: d => roepFunctie('nuki', d),
+    annuleerBoeking: d => roepFunctie('annuleer', {
+      boekingId: uuidVan(d.rijnr), datum: d.datum, kosten: d.kosten, mailGast: !!d.mailGast,
+    }),
     onedriveKoppelen: () => roepFunctie('onedrive-koppelen', {}),
     // Overzicht naar info, de sleutelbeheerder of beiden (sleutelbeheerder met info in cc)
     stuurOverzicht: ({ naar } = {}) => naar === 'sleutelbeheerder' || naar === 'beide'

@@ -803,6 +803,7 @@ async function vulAanUitMicazuPdf(input) {
 
 // ── Soort: boeking, optie of blokkering ──────────────────────────────
 let nbOrigineleSoort = null; // soort van de geopende boeking (null = nieuw)
+let nbBewerkt = null;        // de geopende boeking zelf
 
 function nbSoort() {
   const r = document.querySelector('input[name="nb-soort"]:checked');
@@ -833,6 +834,19 @@ function nbSoortGewijzigd() {
     : '';
   uitleg.style.display = anders ? '' : 'none';
   toon('nb-omzetten', bewerkRijnr && nbOrigineleSoort === 'optie' && soort === 'optie');
+  // Annuleren kan bij een opgeslagen boeking; een geannuleerde boeking kan niet meer worden verstuurd
+  const geannuleerd = !!(nbBewerkt && bewerkRijnr && nbBewerkt.geannuleerd);
+  toon('nb-annuleer-wrapper', bewerkRijnr && nbOrigineleSoort === 'boeking' && soort === 'boeking' && !geannuleerd);
+  toon('nb-soort-sectie', !geannuleerd);
+  const melding = document.getElementById('nb-geannuleerd-melding');
+  if (melding) {
+    melding.style.display = geannuleerd ? 'block' : 'none';
+    if (geannuleerd) melding.innerHTML = `<b>Deze boeking is geannuleerd</b> op ${nbBewerkt.annuleringsdatum || '?'}`
+      + ` (annuleringskosten € ${(parseFloat(nbBewerkt.annuleringskosten) || 0).toLocaleString('nl-NL')}).`
+      + ' Je kunt de gegevens nog bekijken; versturen kan niet meer.';
+  }
+  if (geannuleerd) ['nb-verwerk-wrapper', 'nb-herinnering-wrapper'].forEach(id => toon(id, false));
+  else toon('nb-verwerk-wrapper', true);
   if (anders) {
     huidigVerwerking = 'opslaan';
     document.querySelectorAll('.nb-menu-opt').forEach(b => b.classList.remove('geselecteerd'));
@@ -842,6 +856,66 @@ function nbSoortGewijzigd() {
   if (icon && label && (anders || huidigVerwerking === 'opslaan')) {
     icon.textContent = '💾';
     label.textContent = soort === 'optie' ? 'Optie opslaan' : soort === 'blokkering' ? 'Blokkering opslaan' : 'Alleen gegevens opslaan';
+  }
+}
+
+// ── Annuleren ──────────────────────────────────────────────────────────
+function openAnnuleerVenster() {
+  const b = nbBewerkt;
+  if (!b || !bewerkRijnr) return;
+  document.getElementById('annuleer-wie').textContent =
+    `${[b.voornaam, b.achternaam].filter(Boolean).join(' ')}, ${b.aankomst} t/m ${b.vertrek}`;
+  document.getElementById('annuleer-datum').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('annuleer-kosten').value = '0';
+  const email = document.getElementById('nb-email').value.trim();
+  const vink = document.getElementById('annuleer-mail');
+  vink.checked = false;
+  vink.disabled = !email;
+  document.getElementById('annuleer-mail-adres').textContent = email ? `(${email})` : '(geen e-mailadres bekend)';
+  document.getElementById('annuleer-fout').style.display = 'none';
+  document.getElementById('annuleer-modal').style.display = 'flex';
+}
+
+function sluitAnnuleerVenster() {
+  document.getElementById('annuleer-modal').style.display = 'none';
+}
+
+async function bevestigAnnulering() {
+  const knop = document.getElementById('annuleer-knop');
+  const fout = document.getElementById('annuleer-fout');
+  fout.style.display = 'none';
+  knop.disabled = true; knop.textContent = '⏳ Bezig…';
+  try {
+    const resp = await beheerApi('proxy.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        actie: 'annuleerBoeking', rijnr: bewerkRijnr,
+        datum: document.getElementById('annuleer-datum').value,
+        kosten: document.getElementById('annuleer-kosten').value,
+        mailGast: document.getElementById('annuleer-mail').checked,
+      }),
+    });
+    const json = await resp.json();
+    if (json.status !== 'ok') throw new Error(json.message);
+    sluitAnnuleerVenster();
+    const v = Number(json.verrekening) || 0;
+    const euro = n => '€ ' + Math.abs(n).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let tekst = '✓ Boeking geannuleerd. De datums zijn weer vrij.';
+    if (v < 0) tekst += ` Terug te betalen aan de gast: ${euro(v)} (staat bij Betalingen).`;
+    if (v > 0) tekst += ` Nog te ontvangen van de gast: ${euro(v)} (staat bij Betalingen).`;
+    if (json.nuki) tekst += json.nuki.status === 'ok' ? ` ${json.nuki.message}.` : ` ⚠ Deurcode: ${json.nuki.message}.`;
+    if (json.mail) tekst += json.mail.status === 'ok' ? ` Annuleringsbevestiging verstuurd naar ${json.mail.naar}.` : ` ⚠ Mail aan de gast: ${json.mail.message}.`;
+    kalBoekingen = [];
+    resetFormulier();
+    const succ = document.getElementById('nb-success');
+    succ.textContent = tekst;
+    succ.style.display = 'block';
+    succ.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    fout.textContent = '⚠ ' + e.message;
+    fout.style.display = 'block';
+  } finally {
+    knop.disabled = false; knop.textContent = 'Annuleren bevestigen';
   }
 }
 
@@ -869,6 +943,7 @@ function resetFormulier() {
   document.getElementById('nb-schoonmaak').value = '90';
   bewerkRijnr = null;
   nbOrigineleSoort = null;
+  nbBewerkt = null;
   nbSoortGewijzigd();
   document.getElementById('nb-pdf-hint').style.display = 'none';
   document.getElementById('nb-aanvraag-hint').style.display = 'none';
@@ -1325,6 +1400,7 @@ select.nb-inp{appearance:auto}
         Open de boeking in Micazu en download het bestand <i>Boeking details</i> (PDF). Kies dat bestand hieronder; adres, telefoon, e-mail en aanhef worden dan ingevuld.
         <div style="margin-top:10px"><label style="display:inline-block;background:var(--nav);color:#fff;padding:8px 14px;border-radius:4px;cursor:pointer;font-weight:600">📄 Kies PDF uit Micazu<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="vulAanUitMicazuPdf(this)"></label></div>
       </div>
+      <div id="nb-geannuleerd-melding" style="display:none;background:#eeeeee;border:1px solid #bdbdbd;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5"></div>
       <div id="nb-error" style="display:none;background:#fdecea;border:1px solid #ef9a9a;border-radius:6px;padding:16px 20px;margin-bottom:20px;color:#c62828;font-size:.88rem"></div>
       <div id="nb-success" style="display:none;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;padding:16px 20px;margin-bottom:20px;color:#2e7d32;font-size:.9rem;font-weight:600"></div>
       <form id="nb-form" onsubmit="return false;">
@@ -1490,6 +1566,11 @@ select.nb-inp{appearance:auto}
       </div>
     </div>
 
+    <!-- Annuleren (alleen bij een bestaande boeking) -->
+    <div id="nb-annuleer-wrapper" style="display:none;margin:-16px 0 24px">
+      <button type="button" onclick="openAnnuleerVenster()" style="width:100%;background:transparent;color:#c62828;border:1px solid #c62828;border-radius:6px;padding:12px 18px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">✖ Boeking annuleren</button>
+    </div>
+
     <!-- Tweede dropdown: Herinneringsmail -->
     <div style="margin-bottom:32px;position:relative" id="nb-herinnering-wrapper">
       <div style="display:flex;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)">
@@ -1572,6 +1653,32 @@ select.nb-inp{appearance:auto}
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button onclick="sluitFinModal()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem">Annuleren</button>
       <button onclick="slaFinModalOp()" style="background:var(--gold);color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem;font-weight:600">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Annuleren ──────────────────────────────────────────── -->
+<div id="annuleer-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--card);border-radius:8px;width:100%;max-width:440px;padding:24px;box-shadow:0 8px 40px rgba(0,0,0,.3);font-size:.88rem;color:var(--text-2);line-height:1.5">
+    <h3 style="margin:0 0 6px;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text)">Boeking annuleren</h3>
+    <p id="annuleer-wie" style="margin:0 0 14px"></p>
+    <div style="margin-bottom:12px">
+      <label class="nb-lbl">Datum annulering</label>
+      <input type="date" id="annuleer-datum" class="nb-inp">
+    </div>
+    <div style="margin-bottom:12px">
+      <label class="nb-lbl">Annuleringskosten (€)</label>
+      <input type="number" id="annuleer-kosten" class="nb-inp" min="0" step="0.01" value="0">
+    </div>
+    <label id="annuleer-mail-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;cursor:pointer">
+      <input type="checkbox" id="annuleer-mail" style="margin-top:3px;accent-color:var(--gold)">
+      <span>Stuur de gast een annuleringsbevestiging <span id="annuleer-mail-adres" style="color:var(--text-3)"></span></span>
+    </label>
+    <p style="margin:0 0 16px;font-size:.8rem;color:var(--text-3)">De datums komen vrij. Openstaande betalingen vervallen. Wat de gast al betaalde, wordt verrekend met de annuleringskosten; het verschil komt bij Betalingen. De deurcode wordt uit het slot gehaald.</p>
+    <div id="annuleer-fout" style="display:none;color:#c62828;margin-bottom:12px"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="sluitAnnuleerVenster()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem">Terug</button>
+      <button id="annuleer-knop" onclick="bevestigAnnulering()" style="background:#c62828;color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85rem;font-weight:600">Annuleren bevestigen</button>
     </div>
   </div>
 </div>
@@ -1729,6 +1836,30 @@ async function laadFinancieel() {
     let items = [];
     for (const b of json.boekingen) {
       if ((b.soort || 'boeking') !== 'boeking') continue; // opties en blokkeringen hebben geen betalingen
+      if (b.geannuleerd) {
+        // Na annuleren: alleen wat al betaald is, plus de verrekening (terugbetalen of nog ontvangen)
+        const reeds = berekenBetalingen(b).filter(i => (i.type === 'aanbetaling' || i.type === 'restant') && (statusMap[i.id] || {}).betaald);
+        const v = parseFloat(b.verrekening) || 0;
+        if (v !== 0) {
+          const [dd, mm, jj] = (b.annuleringsdatum || '').split('-');
+          const dag = new Date(jj, mm - 1, Number(dd) + 14);
+          reeds.push({
+            id: `${b.rijnr}-annulering`, rijnr: b.rijnr, type: 'annulering', naam: b.achternaam,
+            aankomst: b.aankomst + ' (geannuleerd)',
+            datum: `${dag.getFullYear()}-${String(dag.getMonth() + 1).padStart(2, '0')}-${String(dag.getDate()).padStart(2, '0')}`,
+            bedrag: v, label: v < 0 ? 'Terugbetalen' : 'Annuleringskosten', kleur: v < 0 ? '#c62828' : '#6a1b9a',
+          });
+        }
+        for (const item of reeds) {
+          const st = statusMap[item.id] || {};
+          if (st.verwijderd) continue;
+          item.betaald = st.betaald || false;
+          item.notitie = st.notitie || '';
+          if (st.datum) item.datum = st.datum;
+          items.push(item);
+        }
+        continue;
+      }
       // DEBUG: log elk boeking-object voor Verleg
       if ((b.achternaam || '').toLowerCase().includes('verleg')) {
         console.log('[DEBUG Verleg] rijnr:', b.rijnr,
@@ -1976,6 +2107,7 @@ function renderKalender() {
   const maandEind  = new Date(kalJaar, kalMaand + 1, 0);
 
   for (const b of kalBoekingen) {
+    if (b.geannuleerd) continue; // geannuleerd: datums zijn weer vrij
     const start = parseNL(b.aankomst);
     const eind  = parseNL(b.vertrek);
     if (!start || !eind || eind < maandStart || start > maandEind) continue;
@@ -2200,6 +2332,8 @@ function renderBoekingen(boekingen) {
 
   // Filter
   const gefilterd = boekingen.filter(b => {
+    if (boekFilter === 'geannuleerd') return !!b.geannuleerd;
+    if (b.geannuleerd) return false;
     const st = boekingenStatus(b.aankomst, b.vertrek);
     if (boekFilter === 'alles') return true;
     return st === boekFilter || (boekFilter === 'komend' && st === 'huidig');
@@ -2217,6 +2351,7 @@ function renderBoekingen(boekingen) {
     <button class="${boekFilter==='huidig'?'sel':''}" onclick="setBoekFilter('huidig')">Huidig</button>
     <button class="${boekFilter==='verleden'?'sel':''}" onclick="setBoekFilter('verleden')">Verleden</button>
     <button class="${boekFilter==='alles'?'sel':''}" onclick="setBoekFilter('alles')">Alle</button>
+    <button class="${boekFilter==='geannuleerd'?'sel':''}" onclick="setBoekFilter('geannuleerd')">Geannuleerd</button>
   </div>`;
 
   if (!gefilterd.length) {
@@ -2253,6 +2388,26 @@ function renderBoekingen(boekingen) {
     const rijnr = b.rijnr || 0;
     const bData = encodeURIComponent(JSON.stringify(b));
     const soort = b.soort || 'boeking';
+    if (b.geannuleerd) {
+      const kostenTxt = parseFloat(b.annuleringskosten) ? '€ ' + parseFloat(b.annuleringskosten).toLocaleString('nl-NL') : 'geen';
+      const v = parseFloat(b.verrekening) || 0;
+      html += `<div class="boek-kaart" style="opacity:.85">
+      <div class="boek-kaart-head" style="background:#9e9e9e">
+        <div class="periode" style="text-decoration:line-through">${aankomst}<br><small style="font-weight:400;opacity:.85">t/m ${vertrek}</small></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <span class="badge">Geannuleerd</span>
+          <button onclick="bewerkBoekingViaMap(${rijnr})" title="Bekijken" style="background:rgba(255,255,255,.2);border:none;border-radius:4px;color:#fff;cursor:pointer;padding:3px 6px;font-size:.85rem;line-height:1">✏️</button>
+        </div>
+      </div>
+      <div class="boek-kaart-body">
+        <div class="boek-row"><span class="ico">👤</span><span class="lbl">Huurder</span><span class="val">${String(huurder || '—').replace(/</g, '&lt;')}</span></div>
+        <div class="boek-row"><span class="ico">✖</span><span class="lbl">Geannuleerd op</span><span class="val">${b.annuleringsdatum || '—'}</span></div>
+        <div class="boek-row"><span class="ico">💶</span><span class="lbl">Annuleringskosten</span><span class="val">${kostenTxt}</span></div>
+        ${v ? `<div class="boek-row"><span class="ico">↩</span><span class="lbl">${v < 0 ? 'Terug te betalen' : 'Nog te ontvangen'}</span><span class="val">€ ${Math.abs(v).toLocaleString('nl-NL')}</span></div>` : ''}
+      </div>
+    </div>`;
+      return;
+    }
     const kopKleur = soort === 'optie' ? ' style="background:#e67e22"' : soort === 'blokkering' ? ' style="background:#4a4a4a"' : '';
     const soortBadge = soort === 'optie' ? `<span class="badge">Optie t/m ${b.optieTot || '?'}</span>`
       : soort === 'blokkering' ? '<span class="badge">Blokkering</span>' : '';
@@ -2483,6 +2638,7 @@ function bewerkBoeking(rijnr, bDataStr) {
 
   // Soort: boeking, optie of blokkering
   nbOrigineleSoort = b.soort || 'boeking';
+  nbBewerkt = b;
   const radio = document.querySelector(`input[name="nb-soort"][value="${nbOrigineleSoort}"]`);
   if (radio) radio.checked = true;
   s('nb-optie-tot', nlNaarISO(b.optieTot));

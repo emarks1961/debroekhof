@@ -143,7 +143,8 @@ async function micazuPeriodes() {
 }
 
 async function beheerBoekingen(vanaf) {
-  return db(`boekingen?verwijderd_op=is.null&vertrek=gt.${vanaf}&select=aankomst,vertrek,bron&order=aankomst.asc`);
+  // Geannuleerde boekingen houden geen datums meer bezet
+  return db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&vertrek=gt.${vanaf}&select=aankomst,vertrek,bron&order=aankomst.asc`);
 }
 
 async function bezetting() {
