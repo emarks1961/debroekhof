@@ -53,6 +53,8 @@
   window.maakHuurovereenkomstPdf = async function (p, inst, documentnaam) {
     inst = inst || {};
     const v = k => String(p[k] ?? '').trim();
+    // Korte termijn: aanbetaling en restant in één keer (zie isKorteTermijn in index.html)
+    const kort = v('Korte termijn') === 'ja';
     const ontvangstNaam = inst.ontvangst_naam || 'de sleutelbeheerder';
     // Midden in een zin "mevrouw Steenvoort", aan het begin "Mevrouw Steenvoort"
     const ontvangst = ontvangstNaam.replace(/^(Mevrouw|Meneer|De heer|De)\b/, m => m.toLowerCase());
@@ -178,7 +180,9 @@
     alinea(`Check-in: ${Ontvangst} zal u ontvangen en nader wegwijs maken in de woning. Het afgesproken tijdstip voor de check-in is ${v('Tijdstip check in')} uur. Indien u op een afwijkende tijd arriveert laat dit dan s.v.p. aan haar weten.${ontvangstTel ? ` U kunt haar telefonisch bereiken op ${ontvangstTel}.` : ''}`, { uitvullen: true });
     alinea('Gedurende uw verblijf heeft u de beschikking over de sleutels van beide zijdeuren. Tevens krijgt u toegang tot de voordeur middels een persoonlijke code. Deze code wordt u voorafgaand aan het verblijf toegezonden. Verdere informatie over het huis en de omgeving treft u aan in de informatiemap.', { uitvullen: true });
     alinea(`Check-out: Op de dag van vertrek uiterlijk om ${v('Tijdstip check out')} uur met inachtneming van de instructies. Sleutels dient u achter te laten op het sleutelrekje bij de zijdeur. U kunt het pand verlaten door de voordeur achter u dicht te trekken.`, { uitvullen: true });
-    alinea('Het is gebruikelijk dat direct na de reservering een aanbetaling van 25% van de huursom wordt gedaan en de rest 4 weken voor het begin van de huurperiode. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.', { uitvullen: true });
+    alinea(kort
+      ? 'Omdat de huurperiode binnen vier weken begint, vragen wij u de volledige huursom in één keer te voldoen. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.'
+      : 'Het is gebruikelijk dat direct na de reservering een aanbetaling van 25% van de huursom wordt gedaan en de rest 4 weken voor het begin van de huurperiode. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.', { uitvullen: true });
     alinea('Ik denk dat alles zo goed geregeld is en ik hoop dat u een hele prettige tijd in de Broekhof zal doorbrengen.', { na: REGEL * 3 });
     alinea('Met vriendelijke groeten,');
     if (bedrijf) alinea(`Namens ${bedrijf},`, { na: 0 });
@@ -229,10 +233,11 @@
     rij('Gebruik', [`${v('Aantal personen')} personen`, `${v('Aantal huisdieren') || '0'} huisdier(en)`]);
 
     const huur = v("Huurprijs excl. schoonmaak en extra's");
+    const vooruit = kort ? 'Volledige betaling vooraf (zie Betaling)' : 'Vooruitbetaling 25% (zie Betaling)';
     const korting = getal(v('Last-minute korting'));
     rij('Huurprijs', korting > 0
-      ? [`Bruto huurprijs ${euro(v('Bruto huurprijs'))}`, `Last-minute korting: - ${euro(korting)}`, `Huurprijs ${euro(huur)}`, 'Vooruitbetaling 25% (zie Betaling)']
-      : [euro(huur), 'Vooruitbetaling 25% (zie Betaling)']);
+      ? [`Bruto huurprijs ${euro(v('Bruto huurprijs'))}`, `Last-minute korting: - ${euro(korting)}`, `Huurprijs ${euro(huur)}`, vooruit]
+      : [euro(huur), vooruit]);
 
     const bed = getal(v('Aantal bedlinnen')), keuken = getal(v('Aantal keukenlinnen'));
     const overig = v("Overige extra's"), overigPrijs = getal(v("Prijs overige extra's"));
@@ -255,15 +260,24 @@
       for (const a of alineas) rijkeTekst(a, 29.5, R - 29.5);
       y += REGEL * 0.9;
     }
-    blok('Betaling', [
+    const rekening = `${iban ? ` op rekening ${iban}` : ''}${tnv ? ` t.n.v. ${tnv}` : ''}`;
+    const schoonmaakZin = ['De eindschoonmaak is verplicht. Gelieve de schoonmaakkosten à ', [`${euro(schoonmaak)} contant`], ` te betalen aan ${ontvangst} bij aankomst.`];
+    const metBorg = borg > 0 ? ', met uitzondering van de borg,' : '';
+    blok('Betaling', kort ? [
+      [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
+      ['Het te betalen bedrag à ', [euro(getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')))], ' (aanbetaling en restant samen) ontvangen wij graag ',
+        ['binnen één week'], ' na ontvangst van de huurovereenkomst en in elk geval ', ['vóór aankomst'], `${rekening ? `,${rekening}` : ''}.`,
+        ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst; bij annulering wordt het deel van ',
+        euro(Math.max(0, getal(v('Aanbetaling')) - borg)), ' dat als aanbetaling geldt niet terugbetaald.'],
+      schoonmaakZin,
+    ] : [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
       ['Uw aanbetaling bedraagt ', [euro(v('Aanbetaling'))], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.',
-        ' Met het voldoen van de aanbetaling gaat u akkoord met deze overeenkomst; bij annulering wordt de aanbetaling',
-        borg > 0 ? ', met uitzondering van de borg,' : '', ' niet terugbetaald.'],
+        ` Met het voldoen van de aanbetaling gaat u akkoord met deze overeenkomst; bij annulering wordt de aanbetaling${metBorg} niet terugbetaald.`],
       ['Het resterende deel à ', [euro(v('Restant betaling huursom'))], ' ontvangen wij graag ', ['uiterlijk vier weken voor het begin'],
-        ` van de huurperiode${iban ? ` op rekening ${iban}` : ''}${tnv ? ` t.n.v. ${tnv}` : ''}.`,
+        ` van de huurperiode${rekening}.`,
         ' Is het restant op dat moment niet ontvangen, dan behouden wij ons het recht voor de boeking als geannuleerd te beschouwen.'],
-      ['De eindschoonmaak is verplicht. Gelieve de schoonmaakkosten à ', [`${euro(schoonmaak)} contant`], ` te betalen aan ${ontvangst} bij aankomst.`],
+      schoonmaakZin,
     ]);
     blok('Sleutels', [
       ['De check-in en sleuteloverdracht zal op ', [`${v('Datum start')} om ${v('Tijdstip check in')} uur`],

@@ -572,6 +572,7 @@ async function voerActieUit(actieType) {
     'Telefoonnummer':           g('nb-telefoon'),
     'E-mail':                   g('nb-email'),
     'Datum start':              aankomstMetDag,
+    'Korte termijn':            isKorteTermijn(aankomst) ? 'ja' : '',
     'Datum eind':               vertrekMetDag,
     'Tijdstip check in':        checkin,
     'Tijdstip check out':       checkout,
@@ -601,9 +602,12 @@ Hartelijk dank voor uw boeking!
 
 U heeft vakantiewoning de Broekhof gereserveerd van ${aankomstMetDag} tot en met ${vertrekMetDag} voor ${personenTxt}.
 
-Graag ontvangen wij uw aanbetaling binnen één week na ontvangst van de huurovereenkomst. 
+${isKorteTermijn(aankomst)
+  ? `Omdat de huurperiode binnen vier weken begint, ontvangen wij het volledige bedrag graag binnen één week na ontvangst van de huurovereenkomst en in elk geval vóór aankomst, op
+rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`
+  : `Graag ontvangen wij uw aanbetaling binnen één week na ontvangst van de huurovereenkomst. 
 Het resterende deel ontvangen wij graag vier weken voor het begin van de huurperiode op
-rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.
+rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`}
 
 Bijgaand ontvangt u de reserveringsbevestiging met de huurovereenkomst met verdere details en instructies voor de betaling, check-in en check-out.
 
@@ -860,6 +864,15 @@ function nbSoortGewijzigd() {
 }
 
 // ── Annuleren ──────────────────────────────────────────────────────────
+// Boeking op korte termijn: aankomst binnen 5 weken, dan vallen aanbetaling
+// (binnen een week) en restant (vier weken voor aankomst) samen.
+function isKorteTermijn(aankomstIso) {
+  if (!aankomstIso) return false;
+  const vandaag = new Date(); vandaag.setHours(12, 0, 0, 0);
+  const dagen = (new Date(aankomstIso + 'T12:00:00') - vandaag) / 86400000;
+  return dagen < 35;
+}
+
 function openAnnuleerVenster() {
   const b = nbBewerkt;
   if (!b || !bewerkRijnr) return;
@@ -2603,6 +2616,7 @@ async function genereerHuurovereenkomst() {
     'Telefoonnummer':           g('nb-telefoon'),
     'E-mail':                   g('nb-email'),
     'Datum start':              fmtLangMetDag(aankomst),
+    'Korte termijn':            isKorteTermijn(aankomst) ? 'ja' : '',
     'Datum eind':               fmtLangMetDag(g('nb-vertrek')),
     'Tijdstip check in':        g('nb-checkin'),
     'Tijdstip check out':       g('nb-checkout'),
