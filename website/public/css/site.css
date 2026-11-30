@@ -18,7 +18,7 @@
   --lijn-2: #C9C3B4;
   --vrij: #E3F0E1;
   --korting: #FBE98A;
-  --bezet: #C8463D;
+  --bezet: var(--oker);
   --optie: #EE9A3A;
   --geenprijs: #E6E6E3;
   --fout: #A12A1E;

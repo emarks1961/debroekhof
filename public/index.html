@@ -1187,7 +1187,7 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 /* ── Kalender ──────────────────────────────────────────────── */
 .kal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px;box-sizing:border-box;width:100%}
 .kal-dag-naam{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:6px 0}
-.kal-cel{min-height:64px;padding:4px 5px;border-radius:6px;background:#E3F0E1;border:0;position:relative;font-size:.8rem;cursor:pointer;color:#1F3326;text-align:left}
+.kal-cel{min-height:48px;padding:4px 5px;border-radius:6px;background:#E3F0E1;border:0;position:relative;font-size:.8rem;cursor:pointer;color:#1F3326;text-align:left}
 .kal-cel:hover{outline:2px solid #2C4A35}
 .kal-cel.leeg{background:transparent;cursor:default}
 .kal-cel.leeg:hover{outline:0}
@@ -1195,9 +1195,9 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 .kal-cel.korting{background:#FBE98A}
 .kal-cel.geenprijs{background:#E6E6E3}
 .kal-cel.geenprijs .kal-dag-nr{color:#8E918A}
-.kal-cel.bezet{background:#C8463D;color:#fff}
+.kal-cel.bezet{background:var(--gold);color:#fff}
 .kal-cel.optie{background:#EE9A3A;color:#fff}
-.kal-cel.blokkering{background:#4a4a4a;color:#fff}
+.kal-cel.blokkering{background:#7d7d7d;color:#fff}
 .kal-cel.voorbij{opacity:.45}
 .kal-cel.vandaag{box-shadow:inset 0 0 0 2px #2C4A35}
 .kal-legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:.78rem;color:var(--text-2)}
@@ -1243,7 +1243,7 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 .nb-soort-keuze label:has(input:checked){color:#fff;border-color:transparent}
 .nb-soort-boeking:has(input:checked){background:var(--gold)}
 .nb-soort-optie:has(input:checked){background:#e67e22}
-.nb-soort-blokkering:has(input:checked){background:#4a4a4a}
+.nb-soort-blokkering:has(input:checked){background:#7d7d7d}
 .nb-soort-keuze input{accent-color:#fff;margin:0}
 .nb-soort-uitleg{margin-top:10px;font-size:.82rem;color:var(--text-2);line-height:1.5}
 .nb-sectie-titel{font-family:"Cormorant Garamond",serif;font-size:1rem;font-weight:700;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:14px}
@@ -2176,10 +2176,6 @@ function renderKalender() {
     if (datum === vandaagISO) klasse += ' vandaag';
 
     let inhoud = `<div class="kal-dag-nr">${dag}</div>`;
-    op.forEach(x => {
-      const voor = x.b.soort === 'optie' ? 'Optie: ' : '';
-      inhoud += `<div class="kal-naam">${voor}${esc(x.b.achternaam)}</div>`;
-    });
     html += `<div class="${klasse}" onclick="kalKlikDatum('${datum}')">${inhoud}</div>`;
   }
 
@@ -2189,8 +2185,8 @@ function renderKalender() {
     <span><b>12</b>&nbsp;Aankomst/vertrek</span>
     <span><i style="background:#FBE98A"></i>Last-minute korting</span>
     <span><i style="background:#EE9A3A"></i>In optie</span>
-    <span><i style="background:#C8463D"></i>Bezet</span>
-    <span><i style="background:#4a4a4a"></i>Blokkering</span>
+    <span><i style="background:var(--gold)"></i>Bezet</span>
+    <span><i style="background:#7d7d7d"></i>Blokkering</span>
     <span><i style="background:#E6E6E3;border:1px solid #CFCFCB"></i>Geen prijzen beschikbaar</span></div>`;
   document.getElementById('kal-inhoud').innerHTML = html;
 }
@@ -2212,7 +2208,7 @@ function kalKlikDatum(datum) {
   lijst.forEach(b => {
     kalBoekingMap[b.rijnr] = b;
     const soort = b.soort || 'boeking';
-    const kleur = soort === 'optie' ? '#EE9A3A' : soort === 'blokkering' ? '#4a4a4a' : '#C8463D';
+    const kleur = soort === 'optie' ? '#EE9A3A' : soort === 'blokkering' ? '#7d7d7d' : 'var(--gold)';
     const label = soort === 'optie' ? `Optie t/m ${b.optieTot || '?'}` : soort === 'blokkering' ? 'Blokkering' : 'Boeking';
     const vertrektHier = kalNlNaarISO(b.vertrek) === datum, komtHier = kalNlNaarISO(b.aankomst) === datum;
     html += `<div class="kal-pop-boeking" style="border-left:4px solid ${kleur}">
@@ -2234,7 +2230,7 @@ function kalKlikDatum(datum) {
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button onclick="kalNieuwVanaf('${datum}','boeking')" style="background:var(--gold);color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Nieuwe boeking</button>
         <button onclick="kalNieuwVanaf('${datum}','optie')" style="background:#EE9A3A;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Optie</button>
-        <button onclick="kalNieuwVanaf('${datum}','blokkering')" style="background:#4a4a4a;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Blokkering</button>
+        <button onclick="kalNieuwVanaf('${datum}','blokkering')" style="background:#7d7d7d;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Blokkering</button>
       </div>`;
   }
   document.getElementById('kal-pop-inhoud').innerHTML = html;
@@ -2492,7 +2488,7 @@ function renderBoekingen(boekingen) {
     </div>`;
       return;
     }
-    const kopKleur = soort === 'optie' ? ' style="background:#e67e22"' : soort === 'blokkering' ? ' style="background:#4a4a4a"' : '';
+    const kopKleur = soort === 'optie' ? ' style="background:#e67e22"' : soort === 'blokkering' ? ' style="background:#7d7d7d"' : '';
     const soortBadge = soort === 'optie' ? `<span class="badge">Optie t/m ${b.optieTot || '?'}</span>`
       : soort === 'blokkering' ? '<span class="badge">Blokkering</span>' : '';
     const escH = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
