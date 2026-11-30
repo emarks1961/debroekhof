@@ -1,9 +1,19 @@
 {
   "versies": [
     {
-      "versie": "2.0.17.0",
+      "versie": "2.0.18.0",
       "datum": "2026-11-30",
       "commit": "",
+      "wijzigingen": [
+        "Bij Nieuwe boeking staat onder Financieel het onderdeel Snel betalen, waar je per boeking kiest of er een betaal-QR-code en/of een betaallink meegaat.",
+        "Met de betaal-QR-code kan de gast de aanbetaling (of bij een boeking op korte termijn het hele bedrag) betalen door de code in de huurovereenkomst met de bank-app te scannen.",
+        "Kies je Betaallink, dan zie je welk bedrag en welke omschrijving je in het betaalverzoek van de Rabo-app of Tikkie zet; de link die je plakt komt in de mail en in de huurovereenkomst."
+      ]
+    },
+    {
+      "versie": "2.0.17.0",
+      "datum": "2026-11-30",
+      "commit": "17ee3b0d14206113df9ffb4a1c8712504882c0a7",
       "wijzigingen": [
         "Je kunt nu een periode in optie geven of blokkeren: kies bij Nieuwe boeking bovenaan Optie of Blokkering.",
         "In de kalender zijn opties oranje en blokkeringen grijs; ze houden de datums ook op de website en in Micazu bezet.",
