@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.21.2",
+      "versie": "2.0.21.3",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "Bij een last-minute boeking staat in de huurovereenkomst de nieuwe annuleringstekst: binnen drie weken 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs zonder extra's, schoonmaak en borg.",
+        "Annuleer je een last-minute boeking, dan stelt de app de kosten volgens die percentages voor; daarvoor zijn er geen kosten."
+      ]
+    },
+    {
+      "versie": "2.0.21.2",
+      "datum": "2026-12-08",
+      "commit": "34efd72ee901057c3f015dfe4f89c1a1be3c4b79",
       "wijzigingen": [
         "In het blok Annuleren van de huurovereenkomst staat bij een gewone boeking alleen de standaardtekst en bij een last-minute boeking alleen de voorwaarden voor last-minute."
       ]
