@@ -728,7 +728,7 @@ ${inst.telefoon || ''}`;
       const resp = await beheerApi('proxy.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ actie: scriptActie, rijnr: bewerkRijnr || null, rij })
+        body: JSON.stringify({ actie: scriptActie, rijnr: bewerkRijnr || null, rij, bron: nbBron })
       });
       const json = await resp.json();
       if (json.status !== 'ok') throw new Error(json.message);
@@ -750,6 +750,7 @@ ${inst.telefoon || ''}`;
           actie: scriptActie,
           rijnr: bewerkRijnr || null,
           rij, templateId: 'app', bestandsnaam, placeholders,
+          bron: nbBron,
           emailAan,
           emailTekst,
         })
@@ -811,7 +812,9 @@ function toonResultaatMelding(succEl, errEl, btn, txt) {
   }
 }
 
-// ── Huurdergegevens aanvullen uit het Micazu-bestand "Boeking details" ──
+// ── Huurdergegevens aanvullen uit een PDF van Micazu ("Boeking details")
+//    of Natuurhuisje ("boekingsoverzicht") ──
+let nbBron = null;   // 'natuurhuisje' als een nieuwe boeking uit een Natuurhuisje-PDF komt
 async function vulAanUitMicazuPdf(input) {
   const bestand = input.files[0];
   input.value = '';
@@ -819,7 +822,8 @@ async function vulAanUitMicazuPdf(input) {
   const errEl = document.getElementById('nb-error'), succEl = document.getElementById('nb-success');
   errEl.style.display = 'none'; succEl.style.display = 'none';
   try {
-    const g = await leesMicazuPdf(bestand);
+    const g = await leesBoekingPdf(bestand);
+    const site = g.bron === 'natuurhuisje' ? 'Natuurhuisje' : 'Micazu';
     const el = id => document.getElementById(id);
     const huidigeAankomst = el('nb-aankomst').value;
     if (huidigeAankomst && g.aankomst && huidigeAankomst !== g.aankomst
@@ -845,6 +849,19 @@ async function vulAanUitMicazuPdf(input) {
     vul('nb-telefoon', g.telefoon, 'telefoon');
     vul('nb-email', g.email, 'e-mail');
     vul('nb-aanhef', raadAanhef(el('nb-voornaam').value), 'aanhef');
+    if (g.bron === 'natuurhuisje') {
+      vul('nb-personen', g.personen, 'personen');
+      if (g.huisdieren && (el('nb-huisdieren').value || '0') === '0') {
+        el('nb-huisdieren').value = g.huisdieren; gevuld.push('huisdieren');
+      }
+      vul('nb-bruto', g.huursom, 'huurprijs');
+      if (g.huursom) nbBerekenHuur();
+      // Schoonmaak en borg staan standaard op 90 en 0; die neemt Natuurhuisje over
+      if (g.schoonmaak && el('nb-schoonmaak').value !== g.schoonmaak) { el('nb-schoonmaak').value = g.schoonmaak; gevuld.push('schoonmaak'); }
+      if (g.borg && (!el('nb-borg').value || el('nb-borg').value === '0')) { el('nb-borg').value = g.borg; gevuld.push('borg'); }
+      nbBerekenTotaal();
+      if (!bewerkRijnr) nbBron = 'natuurhuisje';
+    }
     // Opmaak gelijktrekken: 06-12345678, 1234 AB, Plaatsnaam, e-mail in kleine letters
     if (el('nb-telefoon').value) valideerTelefoon(el('nb-telefoon'));
     if (el('nb-postcode').value) valideerPostcode(el('nb-postcode'));
@@ -852,8 +869,14 @@ async function vulAanUitMicazuPdf(input) {
     const emailOk = !el('nb-email').value || valideerEmail(el('nb-email'));
     el('nb-pdf-hint').style.display = 'none';
     succEl.innerHTML = gevuld.length
-      ? `✓ Aangevuld uit Micazu: ${gevuld.join(', ')}.<br><span style="font-weight:400">Controleer de gegevens (vooral de aanhef) en klik daarna op opslaan.</span>`
+      ? `✓ Aangevuld uit ${site}: ${gevuld.join(', ')}.<br><span style="font-weight:400">Controleer de gegevens (vooral de aanhef) en klik daarna op opslaan.</span>`
       : '✓ Alle gegevens uit de PDF stonden al in de boeking.';
+    if (g.bron === 'natuurhuisje') {
+      const extra = [g.boekingsnummer && `boekingscode ${g.boekingsnummer}`, g.gezelschap,
+        g.toeristenbelasting && `toeristenbelasting € ${g.toeristenbelasting}`,
+        g.servicekosten && `servicekosten € ${g.servicekosten}`].filter(Boolean);
+      if (extra.length) succEl.innerHTML += `<br><span style="font-weight:400">Ook in de PDF: ${extra.join(', ')}.</span>`;
+    }
     if (!emailOk) succEl.innerHTML += '<br><span style="color:#c62828">⚠ Het e-mailadres lijkt niet te kloppen, controleer het.</span>';
     succEl.style.display = 'block';
     succEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1026,6 +1049,7 @@ function nbZetOm() {
 
 function resetFormulier() {
   document.getElementById('nb-form').reset();
+  nbBron = null;
   document.getElementById('nb-land').value       = 'Nederland';
   document.getElementById('nb-checkin').value    = '16:00';
   document.getElementById('nb-checkout').value   = '10:00';
@@ -1485,8 +1509,8 @@ select.nb-inp{appearance:auto}
             📥 Importeer boeking
             <input type="file" id="importeer-input" accept=".xlsx" style="display:none" onchange="importeerBoeking(this)">
           </label>
-      <label title="Vul huurdergegevens aan uit het Micazu-bestand 'Boeking details' (PDF)" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:5px 10px;border-radius:4px;white-space:nowrap">
-            📄 Micazu-PDF
+      <label title="Vul de boeking in uit het Micazu-bestand 'Boeking details' of het boekingsoverzicht van Natuurhuisje (PDF)" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:5px 10px;border-radius:4px;white-space:nowrap">
+            📄 PDF Micazu / Natuurhuisje
             <input type="file" accept=".pdf,application/pdf" style="display:none" onchange="vulAanUitMicazuPdf(this)">
           </label>
     </div>

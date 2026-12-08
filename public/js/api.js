@@ -251,8 +251,9 @@
       return ok({ boekingen: data.map(naarScherm) });
     },
 
-    async alleenOpslaan({ rij }) {
+    async alleenOpslaan({ rij, bron }) {
       const record = rijNaarRecord(rij);
+      if (bron === 'natuurhuisje') record.bron = bron;
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
       return ok({ id: data.id });
@@ -274,6 +275,7 @@
 
     async opslaanEnVersturen(d) {
       const record = rijNaarRecord(d.rij);
+      if (d.bron === 'natuurhuisje') record.bron = d.bron;
       if (record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
