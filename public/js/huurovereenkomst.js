@@ -403,14 +403,14 @@
     }
 
     // Annuleren: eigen tekstblok (tekst van Eric, 8-12-2026)
-    blok('Annuleren', [
+    // Gewone boeking: alleen de standaardtekst; last-minute: alleen de bijzondere voorwaarden
+    blok('Annuleren', kort ? [
+      ['Bij annulering wordt het deel van ', euro(aanbetalingZonder), ' dat als aanbetaling geldt niet terugbetaald;',
+        ' bij annulering binnen drie weken voor aankomst bedragen de annuleringskosten 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs inclusief extra’s.'],
+    ] : [
       ['Indien u voor 4 weken voorafgaand aan uw verblijf annuleert vervalt alleen de aanbetaling, ook als de restbetaling al is voldaan.',
         ' Bij annulering binnen 4 weken voorafgaand aan het verblijf is de totale huursom verschuldigd.',
         ' We raden u aan een annuleringsverzekering af te sluiten.'],
-      [['Last-minute:'], ' Bij last-minute reserveringen gelden de bijzondere voorwaarden in de huurovereenkomst.'],
-      ...(kort ? [[['Bijzondere voorwaarden voor deze last-minute reservering:'], ' bij annulering wordt het deel van ',
-        euro(aanbetalingZonder), ' dat als aanbetaling geldt niet terugbetaald;',
-        ' bij annulering binnen drie weken voor aankomst bedragen de annuleringskosten 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs inclusief extra’s.']] : []),
     ]);
 
     blok('Sleutels', [

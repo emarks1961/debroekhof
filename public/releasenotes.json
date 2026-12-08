@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.21.1",
+      "versie": "2.0.21.2",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "In het blok Annuleren van de huurovereenkomst staat bij een gewone boeking alleen de standaardtekst en bij een last-minute boeking alleen de voorwaarden voor last-minute."
+      ]
+    },
+    {
+      "versie": "2.0.21.1",
+      "datum": "2026-12-08",
+      "commit": "d5a82fc2be04222363b608008c04d4f485147fff",
       "wijzigingen": [
         "In de huurovereenkomst staan de afspraken over annuleren nu in een eigen blok Annuleren, met de nieuwe tekst: tot vier weken voor aankomst vervalt alleen de aanbetaling, daarna is de hele huursom verschuldigd.",
         "Annuleer je een gewone boeking binnen vier weken voor aankomst, dan stelt de app als annuleringskosten de totale huursom voor."
