@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.20.0",
+      "versie": "2.0.20.1",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "Het inlezen van een PDF van Micazu of Natuurhuisje werkt weer; de melding PDF-lezer kon niet worden geladen komt niet meer."
+      ]
+    },
+    {
+      "versie": "2.0.20.0",
+      "datum": "2026-12-08",
+      "commit": "bd2d35d513ba83ddb54e839638355c32cfbbac86",
       "wijzigingen": [
         "Een boeking van Natuurhuisje zet je snel in de app: download het boekingsoverzicht (PDF) in Natuurhuisje en kies het bij Nieuwe boeking met de knop PDF Micazu / Natuurhuisje.",
         "De app vult dan naam, adres, telefoon, e-mail, aankomst, vertrek, personen, huurprijs, schoonmaak en borg in; boekingscode, toeristenbelasting en servicekosten zie je in de melding.",
