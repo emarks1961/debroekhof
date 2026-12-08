@@ -1028,7 +1028,8 @@ function aanbetalingZonderBorg(aanbetaling, borg, huurprijs) {
 window.aanbetalingZonderBorg = aanbetalingZonderBorg;
 
 // Voorstel annuleringskosten volgens de huurovereenkomst:
-// altijd de aanbetaling zonder borg. Bij een boeking op korte termijn (aankomst
+// altijd de aanbetaling zonder borg. Gewone boeking en annuleren binnen 4 weken
+// voor aankomst: de totale huursom. Bij een boeking op korte termijn (aankomst
 // binnen 5 weken na boeken) en annuleren binnen 3/2/1 week voor aankomst:
 // 50%/75%/100% van de huursom, als dat meer is.
 function stelAnnuleringskostenVoor() {
@@ -1040,7 +1041,13 @@ function stelAnnuleringskostenVoor() {
   const geboekt = y ? dag(`${y}-${m}-${d}`) : null;
   const annuleer = dag(document.getElementById('annuleer-datum').value);
   let kosten = basis, uitleg = 'aanbetaling zonder borg';
-  if (aankomst && geboekt && annuleer && (aankomst - geboekt) / 86400000 < 35) {
+  const korteTermijn = aankomst && geboekt && (aankomst - geboekt) / 86400000 < 35;
+  if (aankomst && annuleer && !korteTermijn) {
+    const dagenVoor = Math.round((aankomst - annuleer) / 86400000);
+    const totaal = getalNb('nb-totaal');
+    if (dagenVoor < 28 && totaal > basis) { kosten = totaal; uitleg = `de totale huursom, geannuleerd ${dagenVoor} dagen voor aankomst`; }
+  }
+  if (korteTermijn && annuleer) {
     const dagenVoor = Math.round((aankomst - annuleer) / 86400000);
     const pct = dagenVoor <= 7 ? 100 : dagenVoor <= 14 ? 75 : dagenVoor <= 21 ? 50 : 0;
     const staffel = getalNb('nb-totaal') * pct / 100;
