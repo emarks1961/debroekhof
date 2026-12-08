@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.20.1",
+      "versie": "2.0.20.2",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "De knop Importeer boeking bij Nieuwe boeking heet nu XLS Micazu.",
+        "Na het inlezen van een PDF van Natuurhuisje maakt de app meteen een toegangscode aan als die nog leeg is."
+      ]
+    },
+    {
+      "versie": "2.0.20.1",
+      "datum": "2026-12-08",
+      "commit": "b97434fb13c123024a71d9c310b17f08c117c2ed",
       "wijzigingen": [
         "Het inlezen van een PDF van Micazu of Natuurhuisje werkt weer; de melding PDF-lezer kon niet worden geladen komt niet meer."
       ]

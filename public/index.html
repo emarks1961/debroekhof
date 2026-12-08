@@ -893,6 +893,8 @@ async function vulAanUitMicazuPdf(input) {
       if (g.schoonmaak && el('nb-schoonmaak').value !== g.schoonmaak) { el('nb-schoonmaak').value = g.schoonmaak; gevuld.push('schoonmaak'); }
       if (g.borg && (!el('nb-borg').value || el('nb-borg').value === '0')) { el('nb-borg').value = g.borg; gevuld.push('borg'); }
       nbBerekenTotaal();
+      // Toegangscode staat niet in de PDF — automatisch genereren, zoals bij Micazu
+      if (!el('nb-code').value && typeof nbGenereerCode === 'function') { nbGenereerCode(); gevuld.push('toegangscode (nieuw)'); }
       if (!bewerkRijnr || !nbBron) nbBron = 'natuurhuisje';
       if (g.boekingsnummer) nbNhCode = g.boekingsnummer;
       nbBronToepassen();
@@ -1542,8 +1544,8 @@ select.nb-inp{appearance:auto}
   <div style="max-width:680px;margin:0 auto">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--nav);position:sticky;top:0;z-index:100;gap:8px;flex-wrap:wrap">
       <span style="font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:700;color:#fff">Nieuwe boeking</span>
-      <label id="importeer-btn" title="Importeer meest recente boeking uit Excel-bestand" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:5px 10px;border-radius:4px;white-space:nowrap">
-            📥 Importeer boeking
+      <label id="importeer-btn" title="Importeer de meest recente boeking uit het Excel-bestand (XLS) van Micazu" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:5px 10px;border-radius:4px;white-space:nowrap">
+            📥 XLS Micazu
             <input type="file" id="importeer-input" accept=".xlsx" style="display:none" onchange="importeerBoeking(this)">
           </label>
       <label title="Vul de boeking in uit het Micazu-bestand 'Boeking details' of het boekingsoverzicht van Natuurhuisje (PDF)" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:5px 10px;border-radius:4px;white-space:nowrap">
