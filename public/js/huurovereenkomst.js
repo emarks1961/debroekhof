@@ -349,19 +349,16 @@
     }
     const rekening = `${iban ? ` op rekening ${iban}` : ''}${tnv ? ` t.n.v. ${tnv}` : ''}`;
     const schoonmaakZin = ['De eindschoonmaak is verplicht. Gelieve de schoonmaakkosten à ', [`${euro(schoonmaak)} contant`], ` te betalen aan ${ontvangst} bij aankomst.`];
-    const metBorg = borgInAanbetaling ? ', met uitzondering van de borg,' : '';
     blok('Betaling', kort ? [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
       ['Het te betalen bedrag à ', [euro(getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')))], ' (aanbetaling en restant samen) ontvangen wij graag ',
         ['binnen één week'], ' na ontvangst van de huurovereenkomst en in elk geval ', ['vóór aankomst'], `${rekening ? `,${rekening}` : ''}.`,
-        ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst. Bij annulering wordt het deel van ',
-        euro(aanbetalingZonder), ' dat als aanbetaling geldt niet terugbetaald;',
-        ' bij annulering binnen drie weken voor aankomst bedragen de annuleringskosten 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs inclusief extra’s.'],
+        ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst.'],
       schoonmaakZin,
     ] : [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
       ['Uw aanbetaling bedraagt ', [euro(v('Aanbetaling'))], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.',
-        ` Met het voldoen van de aanbetaling gaat u akkoord met deze overeenkomst; bij annulering wordt de aanbetaling${metBorg} niet terugbetaald.`],
+        ' Met het voldoen van de aanbetaling gaat u akkoord met deze overeenkomst.'],
       ['Het resterende deel à ', [euro(v('Restant betaling huursom'))], borg > 0 && !borgInAanbetaling ? ' (inclusief borg)' : '', ' ontvangen wij graag ', ['uiterlijk vier weken voor het begin'],
         ` van de huurperiode${rekening}.`,
         ' Is het restant op dat moment niet ontvangen, dan behouden wij ons het recht voor de boeking als geannuleerd te beschouwen.'],
@@ -404,6 +401,17 @@
       }
       y = Math.max(y, qr ? boven + QR + REGEL * 0.6 : y) + REGEL * 1.2;
     }
+
+    // Annuleren: eigen tekstblok (tekst van Eric, 8-12-2026)
+    blok('Annuleren', [
+      ['Indien u voor 4 weken voorafgaand aan uw verblijf annuleert vervalt alleen de aanbetaling, ook als de restbetaling al is voldaan.',
+        ' Bij annulering binnen 4 weken voorafgaand aan het verblijf is de totale huursom verschuldigd.',
+        ' We raden u aan een annuleringsverzekering af te sluiten.'],
+      [['Last-minute:'], ' Bij last-minute reserveringen gelden de bijzondere voorwaarden in de huurovereenkomst.'],
+      ...(kort ? [[['Bijzondere voorwaarden voor deze last-minute reservering:'], ' bij annulering wordt het deel van ',
+        euro(aanbetalingZonder), ' dat als aanbetaling geldt niet terugbetaald;',
+        ' bij annulering binnen drie weken voor aankomst bedragen de annuleringskosten 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs inclusief extra’s.']] : []),
+    ]);
 
     blok('Sleutels', [
       ['De check-in en sleuteloverdracht zal op ', [`${v('Datum start')} om ${v('Tijdstip check in')} uur`],
