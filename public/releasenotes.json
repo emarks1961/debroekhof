@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.20.3",
+      "versie": "2.0.21.0",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "Bij een nieuwe boeking is de aanbetaling nu 25% van de huurprijs (zonder schoonmaak, extra's en borg), afgerond op een hele euro, plus de borg; het restant is de rest van de huurprijs plus de extra's."
+      ]
+    },
+    {
+      "versie": "2.0.20.3",
+      "datum": "2026-12-08",
+      "commit": "4828e20b1973c0dca7098396de65c93edaafb887",
       "wijzigingen": [
         "Een boeking die je net hebt opgeslagen of gewijzigd staat nu meteen in de Kalender, zonder de app opnieuw te openen."
       ]

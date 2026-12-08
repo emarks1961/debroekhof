@@ -266,7 +266,7 @@
     alinea(`Check-out: Op de dag van vertrek uiterlijk om ${v('Tijdstip check out')} uur met inachtneming van de instructies. Sleutels dient u achter te laten op het sleutelrekje bij de zijdeur. U kunt het pand verlaten door de voordeur achter u dicht te trekken.`, { uitvullen: true });
     alinea(kort
       ? 'Omdat de huurperiode binnen vier weken begint, vragen wij u de volledige huursom in één keer te voldoen. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.'
-      : 'Het is gebruikelijk dat direct na de reservering een aanbetaling van 25% van de huursom wordt gedaan en de rest 4 weken voor het begin van de huurperiode. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.', { uitvullen: true });
+      : 'Het is gebruikelijk dat direct na de reservering een aanbetaling van 25% van de huurprijs wordt gedaan en de rest 4 weken voor het begin van de huurperiode. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.', { uitvullen: true });
     alinea('Ik denk dat alles zo goed geregeld is en ik hoop dat u een hele prettige tijd in de Broekhof zal doorbrengen.', { na: REGEL * 3 });
     alinea('Met vriendelijke groeten,');
     if (bedrijf) alinea(`Namens ${bedrijf},`, { na: 0 });

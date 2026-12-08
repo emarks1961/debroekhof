@@ -97,12 +97,13 @@ function nbBerekenTotaal() {
   // Totale huursom excl. schoonmaak
   const tot = h + x;
   document.getElementById('nb-totaal').value = tot > 0 ? tot.toFixed(2) : '';
-  // Restant = 75%, naar beneden afgerond op 5 euro
-  const restantRaw = tot * 0.75;
-  const restant = Math.floor(restantRaw / 5) * 5;
+  // Aanbetaling = 25% van de huurprijs (excl. schoonmaak, extra's en borg),
+  // afgerond op een hele euro, plus de borg
+  const deel25 = Math.round(h * 0.25);
+  // Restant = de rest van de totale huursom (huurprijs + extra's)
+  const restant = Math.round((tot - deel25) * 100) / 100;
   document.getElementById('nb-restant').value = tot > 0 ? restant : '';
-  // Aanbetaling = totaal - restant + borg (zodat restant + aanbetaling altijd klopt)
-  const aanbetaling = Math.round(tot - restant + b);
+  const aanbetaling = Math.round((deel25 + b) * 100) / 100;
   document.getElementById('nb-aanbetaling').value = tot > 0 ? aanbetaling : '';
 }
 // ── Snel betalen ─────────────────────────────────────────────────────
@@ -1702,8 +1703,8 @@ select.nb-inp{appearance:auto}
       <div class="nb-veld"><label class="nb-lbl">Borg (€)</label><input class="nb-inp" type="number" id="nb-borg" min="0" step="0.01" oninput="nbBerekenTotaal()"></div>
       <div class="nb-veld"><label class="nb-lbl">Prijs extra's (€)</label><input class="nb-inp" type="number" id="nb-extras" min="0" step="0.01" value="0" oninput="nbBerekenTotaal()"></div>
       <div class="nb-veld"><label class="nb-lbl">Totale huursom (€) <span class="nb-sub">excl. schoonmaak</span></label><input class="nb-inp" type="number" id="nb-totaal" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
-      <div class="nb-veld"><label class="nb-lbl">Aanbetaling (€) <span class="nb-sub">25% + borg</span></label><input class="nb-inp" type="number" id="nb-aanbetaling" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
-      <div class="nb-veld"><label class="nb-lbl">Restant (€) <span class="nb-sub">75%</span></label><input class="nb-inp" type="number" id="nb-restant" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
+      <div class="nb-veld"><label class="nb-lbl">Aanbetaling (€) <span class="nb-sub">25% huurprijs + borg</span></label><input class="nb-inp" type="number" id="nb-aanbetaling" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
+      <div class="nb-veld"><label class="nb-lbl">Restant (€) <span class="nb-sub">rest van huursom</span></label><input class="nb-inp" type="number" id="nb-restant" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Prijs schoonmaak (€) <span class="nb-sub">€90 + €10/huisdier</span></label><input class="nb-inp" type="number" id="nb-schoonmaak" min="0" step="0.01" value="90" oninput="nbBerekenTotaal()"></div>
     </div>
   </div>
