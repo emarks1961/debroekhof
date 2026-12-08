@@ -251,9 +251,9 @@
       return ok({ boekingen: data.map(naarScherm) });
     },
 
-    async alleenOpslaan({ rij, bron }) {
+    async alleenOpslaan({ rij, bron, nhCode }) {
       const record = rijNaarRecord(rij);
-      if (bron === 'natuurhuisje') record.bron = bron;
+      if (bron === 'natuurhuisje') { record.bron = bron; if (nhCode) record.notitie = `Natuurhuisje boekingscode ${nhCode}`; }
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
       return ok({ id: data.id });
@@ -264,6 +264,7 @@
       const record = rijNaarRecord(d.rij);
       // Gecontroleerd via de beheerpagina → markering "aanvullen" vervalt
       if (bronVanId.get(id) === 'micazu-aanvullen') record.bron = 'micazu';
+      if (d.bron === 'natuurhuisje') { record.bron = d.bron; if (d.nhCode) record.notitie = `Natuurhuisje boekingscode ${d.nhCode}`; }
       // Optie wordt boeking: telt vanaf nu als nieuwe boeking (o.a. voor de sleutelbeheerder)
       if (soortVanId.get(id) === 'optie' && record.soort === 'boeking') record.omgezet_op = new Date().toISOString();
       if (d.templateId && record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
@@ -275,7 +276,7 @@
 
     async opslaanEnVersturen(d) {
       const record = rijNaarRecord(d.rij);
-      if (d.bron === 'natuurhuisje') record.bron = d.bron;
+      if (d.bron === 'natuurhuisje') { record.bron = d.bron; if (d.nhCode) record.notitie = `Natuurhuisje boekingscode ${d.nhCode}`; }
       if (record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
