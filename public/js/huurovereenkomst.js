@@ -195,6 +195,61 @@
       }
     }
 
+    // ── Boeking via Natuurhuisje: alleen een overzicht voor de eigen administratie ──
+    // Natuurhuisje verstuurt zelf de reserveringsbevestiging en huurovereenkomst en int
+    // de betaling, behalve de schoonmaakkosten.
+    if (v('Bron') === 'natuurhuisje') {
+      nieuwePagina();
+      y = 65.7;
+      titel('BOEKING VIA NATUURHUISJE');
+      y = 76;
+      lettertype(false, 8.5);
+      doc.text('Overzicht voor de eigen administratie, niet voor de huurder', 105, y, { align: 'center' });
+      y = 84;
+      lettertype(false);
+      doc.text(`Klarenbeek, ${v('Today')}`, KOP_R, y, { align: 'right' });
+      y = 94;
+      alinea('Deze boeking is gedaan via Natuurhuisje. Natuurhuisje heeft de reserveringsbevestiging en de huurovereenkomst naar de huurder gestuurd en int de huursom, de borg en hun kosten. Alleen de schoonmaakkosten betaalt de huurder aan de Broekhof.', { uitvullen: true, na: REGEL * 1.5 });
+
+      const KOL = 72;
+      const rij = (kop, waarde) => {
+        if (!String(waarde || '').trim()) return;
+        lettertype(true);
+        const regels = doc.splitTextToSize(String(waarde), R - KOL);
+        ruimte(regels.length * REGEL + 1.5);
+        doc.text(kop, L, y);
+        lettertype(false);
+        regels.forEach((r, i) => doc.text(r, KOL, y + i * REGEL));
+        y += regels.length * REGEL + 1.5;
+      };
+      const kopje = t => { y += REGEL * 0.6; ruimte(REGEL * 3); lettertype(true, 10.5); doc.text(t, L, y); y += REGEL * 1.4; };
+      const naam = [v('Aanhef'), v('Voornaam'), v('Achternaam')].filter(Boolean).join(' ');
+      const nietNul = x => getal(x) ? euro(x) : '';
+
+      kopje('Boeking');
+      rij('Boekingscode', v('Boekingscode'));
+      rij('Aankomst', `${v('Datum start')}${v('Tijdstip check in') ? ', vanaf ' + v('Tijdstip check in') + ' uur' : ''}`);
+      rij('Vertrek', `${v('Datum eind')}${v('Tijdstip check out') ? ', uiterlijk ' + v('Tijdstip check out') + ' uur' : ''}`);
+      rij('Personen', v('Aantal personen'));
+      rij('Huisdieren', getal(v('Aantal huisdieren')) ? v('Aantal huisdieren') : '');
+      rij('Toegangscode', v('Toegangscode'));
+
+      kopje('Huurder');
+      rij('Naam', naam);
+      rij('Adres', [v('Adres'), [v('Postcode'), v('Plaats')].filter(Boolean).join(' '), v('Land')].filter(Boolean).join(', '));
+      rij('Telefoon', v('Telefoonnummer'));
+      rij('E-mail', v('E-mail'));
+
+      kopje('Bedragen');
+      rij('Huursom', nietNul(v('Bruto huurprijs')) ? `${nietNul(v('Bruto huurprijs'))} (via Natuurhuisje)` : '');
+      rij('Borg', nietNul(v('Borg')) ? `${nietNul(v('Borg'))} (via Natuurhuisje)` : '');
+      rij('Schoonmaak', schoonmaak && getal(schoonmaak) ? `${euro(schoonmaak)} (te betalen aan de Broekhof)` : '');
+
+      const n = doc.getNumberOfPages();
+      for (let i = 1; i <= n; i++) { doc.setPage(i); voettekst(i); }
+      return doc.output('blob');
+    }
+
     // ── Pagina 1: reserveringsbevestiging ────────────────────────────
     nieuwePagina();
     y = 65.7;

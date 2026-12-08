@@ -1,11 +1,13 @@
 // ═══════════════════════════════════════════════════════════════════════
 // micazu-pdf.js — huurdergegevens uit het Micazu-bestand "Boeking details"
+//                 of het Natuurhuisje-"boekingsoverzicht"
 //
 // In Micazu kun je per boeking een PDF downloaden met adres, telefoon en
 // e-mail van de huurder. Die staan niet in de acceptatiemail. Dit script
 // leest de PDF in de browser (pdf.js, pas geladen als het nodig is).
 //
 //   const g = await leesMicazuPdf(bestand);   // { voornaam, adres, ... }
+//   const g = await leesBoekingPdf(bestand);   // herkent Micazu of Natuurhuisje (g.bron)
 //   raadAanhef('Henricus')                     // 'heer'
 // ═══════════════════════════════════════════════════════════════════════
 
@@ -32,8 +34,9 @@
     return pdfjsBelofte;
   }
 
-  // Tekst per regel: stukjes met (bijna) dezelfde hoogte op de pagina horen bij elkaar
-  async function pdfRegels(bestand) {
+  // Tekst per regel: stukjes met (bijna) dezelfde hoogte op de pagina horen bij elkaar.
+  // metPositie: elk stukje als { x, t } in plaats van alleen de tekst.
+  async function pdfRegels(bestand, metPositie) {
     const pdfjs = await laadPdfJs();
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(await bestand.arrayBuffer()) }).promise;
     const regels = [];
@@ -47,7 +50,10 @@
         g.delen.push({ x, t: it.str.trim() });
       }
       groepen.sort((a, b) => b.y - a.y);
-      for (const g of groepen) regels.push(g.delen.sort((a, b) => a.x - b.x).map(d => d.t));
+      for (const g of groepen) {
+        const delen = g.delen.sort((a, b) => a.x - b.x);
+        regels.push(metPositie ? delen : delen.map(d => d.t));
+      }
     }
     return regels; // [['Adres', 'Daalseweg 1-01'], ...]
   }
@@ -97,6 +103,121 @@
     return g;
   }
 
+  // ── Natuurhuisje: "boekingsoverzicht" ──────────────────────────────
+  // Huurder (blok onder "De ondergetekende"), boekingscode, aankomst en vertrek
+  // ("zondag 17 november 2024", het jaar soms op de regel eronder), reisgezelschap
+  // en de bedragen (huursom, eindschoonmaak, borgsom).
+  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus',
+                   'september', 'oktober', 'november', 'december'];
+
+  function nlDatumIso(t) {
+    const m = String(t || '').toLowerCase().match(/(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})/);
+    if (!m) return datumIso(t);
+    const mi = MAANDEN.findIndex(n => n.startsWith(m[2].slice(0, 3)));
+    return mi < 0 ? '' : `${m[3]}-${String(mi + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  }
+
+  function euroGetal(t) {
+    const m = String(t || '').match(/(-?[\d.]+(?:,\d{1,2})?)\s*$/);
+    if (!m) return '';
+    const n = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? '' : String(Math.round(n * 100) / 100);
+  }
+
+  async function leesNatuurhuisjePdf(bestand) {
+    const regels = await pdfRegels(bestand, true);
+    const tekst = r => r.map(d => d.t).join(' ');
+    const vlak = regels.map(tekst);
+    if (!vlak.some(r => /boekingsoverzicht/i.test(r)) || !vlak.some(r => /natuurhuisje|boekingscode/i.test(r))) {
+      throw new Error('Dit lijkt geen boekingsoverzicht van Natuurhuisje te zijn');
+    }
+    const g = { bron: 'natuurhuisje' };
+    // "Label: waarde" of "Label" | "waarde" op één regel
+    const veld = label => {
+      const re = new RegExp('^' + label + '\\s*:?\\s*', 'i');
+      const r = vlak.find(r => re.test(r));
+      return r ? r.replace(re, '').trim() : '';
+    };
+    g.boekingsnummer = (veld('Boekingscode').match(/[\w-]+/) || [''])[0];
+
+    // Huurder: linkerkolom tussen "De ondergetekende" en "hierna te noemen"
+    const a = vlak.findIndex(r => /de ondergetekende/i.test(r));
+    const b = vlak.findIndex((r, i) => i > a && /hierna te noemen/i.test(r));
+    if (a >= 0) {
+      const linkerX = regels[a][0].x + 40;
+      const blok = regels.slice(a + 1, b > a ? b : a + 8)
+        .map(r => r.filter(d => d.x < linkerX + 150).map(d => d.t).join(' ').trim()).filter(Boolean);
+      const email = blok.find(r => /@/.test(r)) || '';
+      const tel = blok.find(r => /^[+\d][\d\s()-]{7,}$/.test(r)) || '';
+      const pcI = blok.findIndex(r => /^\d{4}\s*[A-Za-z]{2}\b/.test(r) || /^[A-Z]?\d{4,5}\b/.test(r));
+      const naam = blok[0] || '';
+      const delen = naam.split(/\s+/).filter(Boolean);
+      g.voornaam = delen.slice(0, 1).join(' ');
+      g.achternaam = delen.slice(1).join(' ');
+      if (pcI > 0) {
+        g.adres = blok.slice(1, pcI).join(' ');
+        const pm = blok[pcI].match(/^(\d{4})\s*([A-Za-z]{2})\b[\s,;]*(.*)$/);
+        if (pm) { g.postcode = `${pm[1]} ${pm[2].toUpperCase()}`; g.plaats = pm[3].trim(); }
+        else { const m = blok[pcI].match(/^(\S+)[\s,;]+(.*)$/) || []; g.postcode = m[1] || ''; g.plaats = (m[2] || '').trim(); }
+        const land = blok[pcI + 1];
+        if (land && land !== tel && land !== email) g.land = land;
+      }
+      g.telefoon = tel;
+      g.email = email;
+    }
+
+    // Tabel Aankomst | Vertrek | Reisgezelschap | Huursom. De PDF-lezer plakt stukjes op één
+    // regel soms aan elkaar, dus zoeken we op patroon: twee datums ("zondag 17 november",
+    // het jaar soms op de regel eronder) en aantallen personen.
+    const k = vlak.findIndex(r => /\baankomst\b/i.test(r) && /\bvertrek\b/i.test(r));
+    if (k >= 0) {
+      const onder = vlak.slice(k + 1, k + 4);
+      const maandRe = new RegExp('(\\d{1,2})\\s+(' + MAANDEN.join('|') + ')\\.?(?:\\s+(\\d{4}))?', 'gi');
+      const datums = [];
+      const losseJaren = [];
+      for (const r of onder) {
+        const gevonden = [...r.matchAll(maandRe)];
+        gevonden.forEach(m => datums.push({ d: m[1], m: m[2], j: m[3] || '' }));
+        if (!gevonden.length) losseJaren.push(...[...r.matchAll(/\b(20\d{2})\b/g)].map(m => m[1]));
+      }
+      datums.filter(x => !x.j).forEach(x => { x.j = losseJaren.shift() || ''; });
+      const [aank, vertr] = datums.map(x => x.j ? nlDatumIso(`${x.d} ${x.m} ${x.j}`) : '');
+      g.aankomst = aank || '';
+      g.vertrek = vertr || '';
+      let personen = 0, dieren = 0;
+      const stukken = [];
+      for (const [, n, wat] of onder.join(' ').matchAll(/(\d+)\s*(volwassen\w*|kind\w*|baby\w*|tiener\w*|huisdier\w*|hond\w*)/gi)) {
+        if (/huisdier|hond/i.test(wat)) dieren += +n; else personen += +n;
+        stukken.push(`${n} ${wat.toLowerCase()}`);
+      }
+      if (personen) g.personen = String(personen);
+      if (dieren) g.huisdieren = String(dieren);
+      g.gezelschap = stukken.join(', ');
+    }
+
+    // Bedragen: regel die met het label begint en op een bedrag eindigt
+    const bedrag = label => {
+      const r = vlak.find(r => new RegExp('^' + label + '\\b', 'i').test(r) && /\d,\d{2}\s*$/.test(r));
+      return r ? euroGetal(r) : '';
+    };
+    g.huursom = bedrag('Huursom');
+    g.schoonmaak = bedrag('Eindschoonmaak');
+    g.toeristenbelasting = bedrag('Toeristenbelasting');
+    g.servicekosten = bedrag('Servicekosten');
+    g.borg = bedrag('Borgsom') || bedrag('Borg');
+    g.totaal = bedrag('Totaal');
+    return g;
+  }
+
+  // Leest een PDF van Micazu ("Boeking details") of Natuurhuisje ("boekingsoverzicht")
+  async function leesBoekingPdf(bestand) {
+    const vlak = (await pdfRegels(bestand)).map(r => r.join(' ')).join('\n');
+    if (/boekingsoverzicht/i.test(vlak) && /natuurhuisje|boekingscode/i.test(vlak)) return leesNatuurhuisjePdf(bestand);
+    const g = await leesMicazuPdf(bestand);
+    g.bron = 'micazu';
+    return g;
+  }
+
   // ── Aanhef raden uit de voornaam ────────────────────────────────────
   // Een gok: de beheerder ziet het resultaat in het formulier en kan het aanpassen.
   const VROUW = new Set(('anne anna annemarie annemieke astrid bianca brenda carla carolien chantal claudia corinne daphne '
@@ -122,5 +243,7 @@
   }
 
   window.leesMicazuPdf = leesMicazuPdf;
+  window.leesNatuurhuisjePdf = leesNatuurhuisjePdf;
+  window.leesBoekingPdf = leesBoekingPdf;
   window.raadAanhef = raadAanhef;
 })();

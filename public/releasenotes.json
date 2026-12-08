@@ -1,9 +1,20 @@
 {
   "versies": [
     {
-      "versie": "2.0.19.0",
+      "versie": "2.0.20.0",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "Een boeking van Natuurhuisje zet je snel in de app: download het boekingsoverzicht (PDF) in Natuurhuisje en kies het bij Nieuwe boeking met de knop PDF Micazu / Natuurhuisje.",
+        "De app vult dan naam, adres, telefoon, e-mail, aankomst, vertrek, personen, huurprijs, schoonmaak en borg in; boekingscode, toeristenbelasting en servicekosten zie je in de melding.",
+        "Bij een boeking via Natuurhuisje gaat er niets naar de huurder en komen er geen aanbetaling, restant of borg bij Betalingen, want Natuurhuisje stuurt de huurovereenkomst en int het geld; alleen de schoonmaak betaalt de gast aan jou.",
+        "De bevestiging (PDF) van zo'n boeking is een kort overzicht voor de eigen administratie met bovenaan Boeking via Natuurhuisje, de boekingscode, de datums, de huurder en de bedragen."
+      ]
+    },
+    {
+      "versie": "2.0.19.0",
+      "datum": "2026-12-08",
+      "commit": "129a4cd41d848b44bea8b7f7faf1968f519508cd",
       "wijzigingen": [
         "Natuurhuisje is nu gekoppeld zoals Micazu: boekingen van Natuurhuisje staan op de website als bezet, en wat in deze app of bij Micazu geboekt is, staat bij Natuurhuisje als bezet.",
         "Micazu krijgt nu ook de boekingen van Natuurhuisje door, zodat niemand dezelfde dagen via twee sites kan boeken.",
