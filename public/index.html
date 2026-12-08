@@ -2204,7 +2204,7 @@ async function laadKalender() {
     const json = await resp.json();
     if (json.status !== 'ok') throw new Error(json.message);
     kalBoekingen = json.boekingen;
-    await laadKalTarieven();
+    await Promise.all([laadKalTarieven(), laadKalExtern()]);
     renderKalender();
   } catch(e) {
     document.getElementById('kal-inhoud').innerHTML =
@@ -2232,6 +2232,20 @@ async function laadKalTarieven() {
   } catch (e) { kalTarieven = {}; }
   return kalTarieven;
 }
+
+// Bezette periodes uit de agenda's van Micazu en Natuurhuisje die nog niet als boeking
+// in de app staan (alleen datums). Die tonen we als bezet, met de naam van de site.
+let kalExtern = [];
+const KAL_SITE = { micazu: 'Micazu', natuurhuisje: 'Natuurhuisje' };
+async function laadKalExtern() {
+  try {
+    const res = await fetch('/api/beschikbaarheid', { cache: 'no-store' });
+    const j = await res.json();
+    kalExtern = Object.entries(j.niet_in_app || {})
+      .flatMap(([site, lijst]) => lijst.map(p => ({ site, van: p.van, tot: p.tot })));
+  } catch (e) { kalExtern = []; }
+}
+const kalExternOpDag = datum => kalExtern.filter(p => datum >= p.van && datum < p.tot);
 
 const kalISO = (j, m, d) => `${j}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 const kalNlNaarISO = s => { const p = String(s || '').split('-'); return p.length === 3 && p[2].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : ''; };
@@ -2279,7 +2293,8 @@ function renderKalender() {
     op.forEach(x => { kalBoekingMap[x.b.rijnr] = x.b; });
     const soorten = op.map(x => x.b.soort || 'boeking');
     let klasse = 'kal-cel';
-    if (soorten.includes('boeking')) klasse += ' bezet';
+    const extern = kalExternOpDag(datum);
+    if (soorten.includes('boeking') || extern.length) klasse += ' bezet';
     else if (soorten.includes('optie')) klasse += ' optie';
     else if (soorten.length) klasse += ' blokkering';
     else if (laatstePrijs && datum > laatstePrijs) klasse += ' geenprijs';
@@ -2289,6 +2304,7 @@ function renderKalender() {
     if (datum === vandaagISO) klasse += ' vandaag';
 
     let inhoud = `<div class="kal-dag-nr">${dag}</div>`;
+    if (extern.length && !soorten.length) inhoud += `<div class="kal-naam">${esc(KAL_SITE[extern[0].site] || extern[0].site)}</div>`;
     html += `<div class="${klasse}" onclick="kalKlikDatum('${datum}')">${inhoud}</div>`;
   }
 
@@ -2336,7 +2352,18 @@ function kalKlikDatum(datum) {
       <div style="text-align:right;margin-top:6px"><button onclick="document.getElementById('kal-pop').style.display='none';kalKlikBoeking(${b.rijnr})" style="background:var(--gold);color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Openen</button></div>
     </div>`;
   });
-  const vrij = !kalOpDag(datum).length;
+  kalExternOpDag(datum).forEach(p => {
+    const site = esc(KAL_SITE[p.site] || p.site);
+    const nl = iso => iso.split('-').reverse().join('-');
+    html += `<div class="kal-pop-boeking" style="border-left:4px solid var(--gold)">
+      <div style="font-weight:700;color:var(--text);margin-bottom:4px">Geboekt via ${site}
+        <span style="font-size:.72rem;font-weight:600;color:var(--gold);margin-left:6px">nog niet in deze app</span></div>
+      <div class="rij"><b>Periode</b><span>${nl(p.van)} t/m ${nl(p.tot)}</span></div>
+      <p style="font-size:.82rem;color:var(--text-2);margin:6px 0">Deze datums staan bezet in de agenda van ${site}. Zet de boeking hier in de app, met de gegevens uit ${site}.</p>
+      <div style="text-align:right"><button onclick="kalNieuwVanaf('${p.van}','boeking','${p.tot}')" style="background:var(--gold);color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Boeking invoeren</button></div>
+    </div>`;
+  });
+  const vrij = !kalOpDag(datum).length && !kalExternOpDag(datum).length;
   if (vrij) {
     html += `<p style="margin:0 0 10px">${lijst.length ? 'Na het vertrek is het huis vrij.' : 'Het huis is vrij.'}
       ${kalIsWisseldag(datum) ? 'Op deze dag kan een gast aankomen.' : 'Aankomen kan alleen op vrijdag of maandag.'}</p>
@@ -2351,11 +2378,12 @@ function kalKlikDatum(datum) {
 }
 
 // Nieuwe boeking, optie of blokkering met deze dag als aankomst
-function kalNieuwVanaf(datum, soort) {
+function kalNieuwVanaf(datum, soort, vertrek) {
   document.getElementById('kal-pop').style.display = 'none';
   openNieuweBoeking();
   setNav(document.getElementById('nav-nb'));
   document.getElementById('nb-aankomst').value = datum;
+  if (vertrek) document.getElementById('nb-vertrek').value = vertrek;
   const r = document.querySelector(`input[name="nb-soort"][value="${soort}"]`);
   if (r) { r.checked = true; nbSoortGewijzigd(); }
 }

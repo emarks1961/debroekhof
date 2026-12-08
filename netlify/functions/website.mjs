@@ -4,7 +4,8 @@
 //   GET  /api/beschikbaarheid      bezette periodes, alleen datums (geen namen)
 //        → { status:'ok', bezet:[{ van:'2026-12-11', tot:'2026-12-14' }], bronnen:{…} }
 //          "tot" is de vertrekdag: die dag is weer vrij als aankomstdag.
-//          Bron: boekingen in Supabase + de Micazu-agenda (MICAZU_ICAL_URL).
+//          Bron: boekingen in Supabase + de agenda's van Micazu (MICAZU_ICAL_URL)
+//          en Natuurhuisje (NATUURHUISJE_ICAL_URL).
 //   POST /api/aanvraag             beschikbaarheidsaanvraag vanaf de website, met dezelfde
 //        velden als "Nieuwe boeking" in de beheerapp:
 //        { aanhef, voornaam, achternaam, email, telefoon, adres, postcode, plaats, land,
@@ -12,8 +13,9 @@
 //          bericht, website }   ("website" is een onzichtbaar veld tegen bots)
 //          → tabel aanvragen + mail naar info@ (met link naar de beheerapp)
 //            + ontvangstbevestiging naar de aanvrager
-//   GET  /api/ical?token=…         agenda voor Micazu: eigen boekingen die niet
-//                                  al in de Micazu-agenda staan (ICAL_EXPORT_TOKEN)
+//   GET  /api/ical?token=…&voor=micazu|natuurhuisje
+//                                  agenda voor die site: alles wat bezet is en nog niet
+//                                  in de agenda van die site staat (ICAL_EXPORT_TOKEN)
 //
 // De website mag deze adressen vanuit de browser aanroepen (CORS) als haar
 // domein in WEBSITE_ORIGINS staat (komma-gescheiden).
@@ -25,7 +27,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 const TZ = 'Europe/Amsterdam';
 const env = k => process.env[k] || '';
 
-const MICAZU_CACHE_MS = 30 * 60 * 1000;   // Micazu-agenda: 30 minuten
+const ICAL_CACHE_MS = 15 * 60 * 1000;     // agenda's van Micazu/Natuurhuisje: 15 minuten
 const MAX_AANVRAGEN_PER_UUR = 5;           // per IP-adres
 
 class Fout extends Error {
@@ -103,12 +105,21 @@ function voegSamen(periodes) {
 }
 const overlapt = (van, tot, periodes) => periodes.some(p => van < p.tot && tot > p.van);
 
-// ── Micazu-agenda (iCal) ─────────────────────────────────────────────
-// De feed bevat gastnamen (SUMMARY); die worden bewust niet bewaard.
+// ── Agenda's van boekingssites (iCal) ────────────────────────────────
+// Micazu en Natuurhuisje geven elk een agenda-link (iCal) met hun boekingen.
+// De feeds bevatten gastnamen (SUMMARY); die worden bewust niet bewaard.
+const PLATFORMS = {
+  micazu:       { naam: 'Micazu',       env: 'MICAZU_ICAL_URL' },
+  natuurhuisje: { naam: 'Natuurhuisje', env: 'NATUURHUISJE_ICAL_URL' },
+};
+
 function parseIcal(ics) {
   const tekst = String(ics).replace(/\r?\n[ \t]/g, '');
   const periodes = [];
   for (const [, ev] of tekst.matchAll(/BEGIN:VEVENT([\s\S]*?)END:VEVENT/g)) {
+    // Eigen blokken die een site uit onze agenda heeft overgenomen niet terug inlezen
+    if (/^UID[^:\r\n]*:[^\r\n]*@debroekhof\.nl/m.test(ev)) continue;
+    if (/^STATUS[^:\r\n]*:\s*CANCELLED/mi.test(ev)) continue;
     const datum = veld => {
       const m = ev.match(new RegExp(`^${veld}[^:\\r\\n]*:(\\d{4})(\\d{2})(\\d{2})`, 'm'));
       return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
@@ -122,24 +133,44 @@ function parseIcal(ics) {
   return periodes;
 }
 
-let micazuCache = { tijd: 0, periodes: null };   // blijft bewaard zolang de function warm is
+const icalCache = {};   // per platform { tijd, periodes }; blijft bewaard zolang de function warm is
 
-async function micazuPeriodes() {
-  if (!env('MICAZU_ICAL_URL')) return { ok: false, periodes: [], bijgewerkt: null };
-  if (micazuCache.periodes && Date.now() - micazuCache.tijd < MICAZU_CACHE_MS) {
-    return { ok: true, periodes: micazuCache.periodes, bijgewerkt: new Date(micazuCache.tijd).toISOString() };
+async function platformPeriodes(platform, url) {
+  if (!url) return { ok: false, ingesteld: false, periodes: [], bijgewerkt: null };
+  const c = icalCache[platform] || { tijd: 0, periodes: null };
+  if (c.url !== url) { c.tijd = 0; c.periodes = null; }     // link gewijzigd: opnieuw ophalen
+  if (c.periodes && Date.now() - c.tijd < ICAL_CACHE_MS) {
+    return { ok: true, ingesteld: true, periodes: c.periodes, bijgewerkt: new Date(c.tijd).toISOString() };
   }
   try {
-    const res = await fetch(env('MICAZU_ICAL_URL'), { signal: AbortSignal.timeout(15000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const periodes = parseIcal(await res.text());
-    micazuCache = { tijd: Date.now(), periodes };
-    return { ok: true, periodes, bijgewerkt: new Date().toISOString() };
+    const tekst = await res.text();
+    if (!tekst.includes('BEGIN:VCALENDAR')) throw new Error('geen agenda (iCal) ontvangen');
+    const periodes = parseIcal(tekst);
+    icalCache[platform] = { tijd: Date.now(), periodes, url };
+    return { ok: true, ingesteld: true, periodes, bijgewerkt: new Date().toISOString() };
   } catch (e) {
-    console.error('[website] Micazu-agenda ophalen mislukt:', e.message);
-    return { ok: false, periodes: micazuCache.periodes || [],
-             bijgewerkt: micazuCache.tijd ? new Date(micazuCache.tijd).toISOString() : null };
+    console.error(`[website] ${PLATFORMS[platform].naam}-agenda ophalen mislukt:`, e.message);
+    return { ok: false, ingesteld: true, periodes: c.periodes || [],
+             bijgewerkt: c.tijd ? new Date(c.tijd).toISOString() : null };
   }
+}
+
+// De link staat in de instellingen (<site>_ical_url, in te vullen in de beheerapp onder
+// Website → Agenda-koppelingen); anders in de omgevingsvariabele.
+async function agendaLinks() {
+  let inst = {};
+  try { inst = await laadInstellingen(); } catch (e) { console.error('[website] instellingen:', e.message); }
+  return Object.fromEntries(Object.entries(PLATFORMS).map(([n, p]) =>
+    [n, String(inst[`${n}_ical_url`] || '').trim() || env(p.env)]));
+}
+
+async function allePlatformen() {
+  const links = await agendaLinks();
+  const namen = Object.keys(PLATFORMS);
+  const res = await Promise.all(namen.map(n => platformPeriodes(n, links[n])));
+  return Object.fromEntries(namen.map((n, i) => [n, res[i]]));
 }
 
 async function beheerBoekingen(vanaf) {
@@ -149,26 +180,36 @@ async function beheerBoekingen(vanaf) {
 
 async function bezetting() {
   const vanaf = vandaag();
-  const [mic, eigen] = await Promise.all([
-    micazuPeriodes(),
+  const [ext, eigen] = await Promise.all([
+    allePlatformen(),
     beheerBoekingen(vanaf).then(r => ({ ok: true, rijen: r })).catch(e => {
       console.error('[website] Boekingen laden mislukt:', e.message);
       return { ok: false, rijen: [] };
     }),
   ]);
-  if (!mic.ok && !eigen.ok) throw new Fout('Beschikbaarheid tijdelijk niet beschikbaar', 503);
+  const extOk = Object.values(ext).some(p => p.ok);
+  if (!extOk && !eigen.ok) throw new Fout('Beschikbaarheid tijdelijk niet beschikbaar', 503);
+  const eigenPeriodes = eigen.rijen.map(b => ({ van: b.aankomst, tot: b.vertrek }));
   const alle = [
-    ...eigen.rijen.map(b => ({ van: b.aankomst, tot: b.vertrek })),
-    ...mic.periodes,
+    ...eigenPeriodes,
+    ...Object.values(ext).flatMap(p => p.periodes),
   ].filter(p => p.tot > vanaf);
+  const bronnen = { beheer: { ok: eigen.ok } };
+  // Periodes per site die (nog) niet als boeking in de beheerapp staan: de beheerkalender
+  // toont die als "bezet via …", zodat je ziet dat er nog een boeking moet worden ingevoerd.
+  const nietInApp = {};
+  for (const [n, p] of Object.entries(ext)) {
+    bronnen[n] = { ok: p.ok, ingesteld: p.ingesteld, bijgewerkt: p.bijgewerkt };
+    nietInApp[n] = eigen.ok
+      ? voegSamen(p.periodes.filter(x => x.tot > vanaf && !overlapt(x.van, x.tot, eigenPeriodes)))
+      : [];
+  }
   return {
     bezet: voegSamen(alle),
     // Opties tonen op de website oranje; ze staan ook in 'bezet', want boeken kan er niet
     optie: voegSamen(eigen.rijen.filter(b => b.soort === 'optie').map(b => ({ van: b.aankomst, tot: b.vertrek }))),
-    bronnen: {
-      beheer: { ok: eigen.ok },
-      micazu: { ok: mic.ok, bijgewerkt: mic.bijgewerkt },
-    },
+    niet_in_app: nietInApp,
+    bronnen,
   };
 }
 
@@ -373,24 +414,36 @@ function gelijkGeheim(a, b) {
   return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
 }
 
+// Agenda voor één boekingssite (?voor=micazu of ?voor=natuurhuisje; zonder voor = micazu):
+// alle bezette periodes die die site zelf nog niet heeft, dus eigen boekingen en de boekingen
+// van de andere sites. Wat al in de agenda van die site staat, gaat er niet heen terug.
 async function icalExport(req) {
-  const token = new URL(req.url).searchParams.get('token') || '';
+  const params = new URL(req.url).searchParams;
+  const token = params.get('token') || '';
   if (!env('ICAL_EXPORT_TOKEN') || !gelijkGeheim(token, env('ICAL_EXPORT_TOKEN'))) {
     return new Response('Geen toegang', { status: 403 });
   }
+  const voor = (params.get('voor') || 'micazu').toLowerCase();
+  if (!PLATFORMS[voor]) return new Response('Onbekende site', { status: 404 });
+
   const vanaf = plusDagen(vandaag(), -30);
-  const [rijen, mic] = await Promise.all([beheerBoekingen(vanaf), micazuPeriodes()]);
-  // Alleen boekingen die niet uit Micazu komen én niet al in de Micazu-agenda staan,
-  // anders komen Micazu-boekingen dubbel terug in Micazu.
-  const eigen = voegSamen(rijen
-    .filter(b => !String(b.bron || '').startsWith('micazu'))
-    .map(b => ({ van: b.aankomst, tot: b.vertrek }))
-    .filter(p => !overlapt(p.van, p.tot, mic.periodes)));
+  const [rijen, ext] = await Promise.all([beheerBoekingen(vanaf), allePlatformen()]);
+  // Kon de agenda van die site niet gelezen worden, dan liever niets sturen dan
+  // haar eigen boekingen terug; de site houdt dan de vorige versie.
+  if (!ext[voor].ok && ext[voor].ingesteld && !ext[voor].bijgewerkt) {
+    return new Response('Agenda tijdelijk niet beschikbaar', { status: 503 });
+  }
+  const eigenAgenda = ext[voor].periodes;
+  const kandidaten = [
+    ...rijen.filter(b => !String(b.bron || '').startsWith(voor)).map(b => ({ van: b.aankomst, tot: b.vertrek })),
+    ...Object.entries(ext).filter(([n]) => n !== voor).flatMap(([, p]) => p.periodes),
+  ].filter(p => p.tot > vanaf);
+  const uit = voegSamen(kandidaten.filter(p => !overlapt(p.van, p.tot, eigenAgenda)));
 
   const stempel = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const r = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//De Broekhof//Beheer//NL',
-             'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:De Broekhof - eigen boekingen'];
-  for (const p of eigen) {
+             'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:De Broekhof - bezet (voor ${PLATFORMS[voor].naam})`];
+  for (const p of uit) {
     const van = p.van.replace(/-/g, ''), tot = p.tot.replace(/-/g, '');
     r.push('BEGIN:VEVENT', `UID:broekhof-${van}-${tot}@debroekhof.nl`, `DTSTAMP:${stempel}`,
            `DTSTART;VALUE=DATE:${van}`, `DTEND;VALUE=DATE:${tot}`, 'SUMMARY:Bezet', 'TRANSP:OPAQUE', 'END:VEVENT');

@@ -487,7 +487,51 @@ async function websitePubliceren() {
   return true;
 }
 
+// ── Agenda-koppelingen met boekingssites (iCal) ─────────────────────
+// Per site: de link waar de app hun agenda ophaalt (instelling <site>_ical_url, of de
+// oude omgevingsvariabele) en de link die je bij die site invult om onze agenda op te halen.
+const AGENDA_SITES = { micazu: 'MICAZU_ICAL_URL', natuurhuisje: 'NATUURHUISJE_ICAL_URL' };
+
+function agendaOverzicht(inst) {
+  const basis = (env('URL') || '').replace(/\/$/, '');
+  const token = env('ICAL_EXPORT_TOKEN');
+  return Object.fromEntries(Object.entries(AGENDA_SITES).map(([site, envNaam]) => {
+    const eigen = String(inst[`${site}_ical_url`] || '').trim();
+    return [site, {
+      importLink: eigen,                                   // alleen wat in de app is ingevuld
+      importIngesteld: Boolean(eigen || env(envNaam)),
+      importViaNetlify: !eigen && Boolean(env(envNaam)),
+      exportLink: token && basis ? `${basis}/api/ical?token=${encodeURIComponent(token)}&voor=${site}` : '',
+    }];
+  }));
+}
+
 const beheerActies = {
+  async 'agendas-laden'(_d, inst) {
+    return { status: 'ok', agendas: agendaOverzicht(inst) };
+  },
+
+  // Bewaart de agenda-link (iCal) van Micazu of Natuurhuisje; leeg = koppeling uit
+  async 'agenda-opslaan'({ site, link }, inst) {
+    if (!AGENDA_SITES[site]) throw new Fout('Onbekende site');
+    const waarde = String(link || '').trim().replace(/^webcal:\/\//i, 'https://');
+    if (waarde) {
+      if (!/^https:\/\/\S+$/i.test(waarde)) throw new Fout('Plak de volledige link; die begint met https://');
+      let res;
+      try { res = await fetch(waarde, { signal: AbortSignal.timeout(15000) }); }
+      catch (e) { throw new Fout('Deze link werkt niet: de agenda kon niet worden opgehaald.'); }
+      const tekst = res.ok ? await res.text() : '';
+      if (!tekst.includes('BEGIN:VCALENDAR')) throw new Fout('Deze link geeft geen agenda. Kopieer de link bij Export kalender (eindigt meestal op .ics).');
+    }
+    await db('instellingen?on_conflict=sleutel', {
+      method: 'POST', prefer: 'resolution=merge-duplicates',
+      body: [{ sleutel: `${site}_ical_url`, waarde, omschrijving: `Agenda-link (iCal) van ${site}; leeg = niet gekoppeld` }],
+    });
+    inst[`${site}_ical_url`] = waarde;
+    return { status: 'ok', agendas: agendaOverzicht(inst),
+             message: waarde ? 'Opgeslagen. Binnen een kwartier staan de boekingen van die site in de kalender en op de website.' : 'Koppeling verwijderd.' };
+  },
+
   async 'website-laden'() {
     return { status: 'ok', ...(await websiteInhoud()), standaard: websiteStandaard };
   },
