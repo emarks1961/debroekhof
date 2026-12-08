@@ -266,7 +266,7 @@
     alinea(`Check-out: Op de dag van vertrek uiterlijk om ${v('Tijdstip check out')} uur met inachtneming van de instructies. Sleutels dient u achter te laten op het sleutelrekje bij de zijdeur. U kunt het pand verlaten door de voordeur achter u dicht te trekken.`, { uitvullen: true });
     alinea(kort
       ? 'Omdat de huurperiode binnen vier weken begint, vragen wij u de volledige huursom in één keer te voldoen. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.'
-      : 'Het is gebruikelijk dat direct na de reservering een aanbetaling van 25% van de huursom wordt gedaan en de rest 4 weken voor het begin van de huurperiode. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.', { uitvullen: true });
+      : 'Het is gebruikelijk dat direct na de reservering een aanbetaling van 25% van de huurprijs wordt gedaan en de rest 4 weken voor het begin van de huurperiode. Betaling van schoonmaakkosten graag contant bij aankomst. Details hierover vindt u in de bijgevoegde huurovereenkomst.', { uitvullen: true });
     alinea('Ik denk dat alles zo goed geregeld is en ik hoop dat u een hele prettige tijd in de Broekhof zal doorbrengen.', { na: REGEL * 3 });
     alinea('Met vriendelijke groeten,');
     if (bedrijf) alinea(`Namens ${bedrijf},`, { na: 0 });
@@ -334,7 +334,10 @@
       rij("Extra's", [euro(v("Prijs extra's")), ...extraRegels, 'Vooruitbetaling samen met de huurprijs']);
     }
     const borg = getal(v('Borg'));
-    if (borg > 0) rij('Borg', [euro(borg), 'De borg wordt opgeteld bij de aanbetaling en zal direct na de huurperiode worden teruggestort.']);
+    // Oude boekingen: borg in de aanbetaling; nieuwe: borg in het restant
+    const aanbetalingZonder = window.aanbetalingZonderBorg(getal(v('Aanbetaling')), borg, getal(v("Huurprijs excl. schoonmaak en extra's")));
+    const borgInAanbetaling = borg > 0 && aanbetalingZonder < getal(v('Aanbetaling'));
+    if (borg > 0) rij('Borg', [euro(borg), `De borg wordt opgeteld bij ${borgInAanbetaling ? 'de aanbetaling' : (kort ? 'het te betalen bedrag' : 'het restant')} en zal direct na de huurperiode worden teruggestort.`]);
     rij('Schoonmaak', [euro(schoonmaak), 'Roken in het huis is niet toegestaan. Bij vertrek dient u de woning opgeruimd en bezemschoon achter te laten, zonder sporen van eventuele huisdieren.']);
 
     // Betaling en Sleutels: kop met doorlopende tekst eronder, belangrijke delen vet
@@ -346,20 +349,20 @@
     }
     const rekening = `${iban ? ` op rekening ${iban}` : ''}${tnv ? ` t.n.v. ${tnv}` : ''}`;
     const schoonmaakZin = ['De eindschoonmaak is verplicht. Gelieve de schoonmaakkosten à ', [`${euro(schoonmaak)} contant`], ` te betalen aan ${ontvangst} bij aankomst.`];
-    const metBorg = borg > 0 ? ', met uitzondering van de borg,' : '';
+    const metBorg = borgInAanbetaling ? ', met uitzondering van de borg,' : '';
     blok('Betaling', kort ? [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
       ['Het te betalen bedrag à ', [euro(getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')))], ' (aanbetaling en restant samen) ontvangen wij graag ',
         ['binnen één week'], ' na ontvangst van de huurovereenkomst en in elk geval ', ['vóór aankomst'], `${rekening ? `,${rekening}` : ''}.`,
         ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst. Bij annulering wordt het deel van ',
-        euro(Math.max(0, getal(v('Aanbetaling')) - borg)), ' dat als aanbetaling geldt niet terugbetaald;',
+        euro(aanbetalingZonder), ' dat als aanbetaling geldt niet terugbetaald;',
         ' bij annulering binnen drie weken voor aankomst bedragen de annuleringskosten 50%, binnen twee weken 75% en binnen één week 100% van de huurprijs inclusief extra’s.'],
       schoonmaakZin,
     ] : [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
       ['Uw aanbetaling bedraagt ', [euro(v('Aanbetaling'))], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.',
         ` Met het voldoen van de aanbetaling gaat u akkoord met deze overeenkomst; bij annulering wordt de aanbetaling${metBorg} niet terugbetaald.`],
-      ['Het resterende deel à ', [euro(v('Restant betaling huursom'))], ' ontvangen wij graag ', ['uiterlijk vier weken voor het begin'],
+      ['Het resterende deel à ', [euro(v('Restant betaling huursom'))], borg > 0 && !borgInAanbetaling ? ' (inclusief borg)' : '', ' ontvangen wij graag ', ['uiterlijk vier weken voor het begin'],
         ` van de huurperiode${rekening}.`,
         ' Is het restant op dat moment niet ontvangen, dan behouden wij ons het recht voor de boeking als geannuleerd te beschouwen.'],
       schoonmaakZin,
