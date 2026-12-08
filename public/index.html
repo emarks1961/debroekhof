@@ -644,6 +644,7 @@ async function voerActieUit(actieType) {
     'Aantal keukenlinnen':      g('nb-keuken'),
     'Bron':                     nbBron || '',
     'Boekingscode':             nbNhCode,
+    'Toelichting':              nbNhToelichting,
     'Toegangscode':             g('nb-code'),
     ...(nbBron === 'natuurhuisje' ? {} : betaal),
   };
@@ -737,7 +738,7 @@ ${inst.telefoon || ''}`;
       const resp = await beheerApi('proxy.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ actie: scriptActie, rijnr: bewerkRijnr || null, rij, bron: nbBron, nhCode: nbNhCode })
+        body: JSON.stringify({ actie: scriptActie, rijnr: bewerkRijnr || null, rij, bron: nbBron, nhCode: nbNhCode, nhToelichting: nbNhToelichting })
       });
       const json = await resp.json();
       if (json.status !== 'ok') throw new Error(json.message);
@@ -759,7 +760,7 @@ ${inst.telefoon || ''}`;
           actie: scriptActie,
           rijnr: bewerkRijnr || null,
           rij, templateId: 'app', bestandsnaam, placeholders,
-          bron: nbBron, nhCode: nbNhCode,
+          bron: nbBron, nhCode: nbNhCode, nhToelichting: nbNhToelichting,
           emailAan,
           emailTekst,
         })
@@ -825,6 +826,8 @@ function toonResultaatMelding(succEl, errEl, btn, txt) {
 //    of Natuurhuisje ("boekingsoverzicht") ──
 let nbBron = null;        // 'natuurhuisje' als de boeking via Natuurhuisje komt
 let nbNhCode = '';        // boekingscode van Natuurhuisje (wordt bewaard in de notitie)
+let nbNhToelichting = ''; // toelichting bij een Natuurhuisje-boeking (ook in de notitie)
+const NH_HUISDIER_TEKST = 'Let op: de schoonmaakkosten voor huisdieren s.v.p. apart verrekenen met de sleutelbeheerder.';
 
 // Boeking via Natuurhuisje: Natuurhuisje stuurt de huurovereenkomst en int de betaling
 // (behalve de schoonmaak). Dus niets naar de huurder, geen Snel betalen, geen herinneringen;
@@ -837,6 +840,9 @@ function nbBronToepassen() {
   if (hint) {
     hint.style.display = nh ? 'block' : 'none';
     document.getElementById('nb-nh-code').textContent = nbNhCode ? ` (boekingscode ${nbNhCode})` : '';
+    const tl = document.getElementById('nb-nh-toelichting');
+    tl.textContent = nbNhToelichting;
+    tl.style.display = nbNhToelichting ? 'block' : 'none';
   }
   if (nh && huidigVerwerking === 'verstuur-huurder') {
     huidigVerwerking = 'opslaan';
@@ -897,6 +903,7 @@ async function vulAanUitMicazuPdf(input) {
       if (!el('nb-code').value && typeof nbGenereerCode === 'function') { nbGenereerCode(); gevuld.push('toegangscode (nieuw)'); }
       if (!bewerkRijnr || !nbBron) nbBron = 'natuurhuisje';
       if (g.boekingsnummer) nbNhCode = g.boekingsnummer;
+      if (+g.huisdieren > 0) nbNhToelichting = NH_HUISDIER_TEKST;
       nbBronToepassen();
     }
     // Opmaak gelijktrekken: 06-12345678, 1234 AB, Plaatsnaam, e-mail in kleine letters
@@ -1089,6 +1096,7 @@ function resetFormulier() {
   document.getElementById('nb-form').reset();
   nbBron = null;
   nbNhCode = '';
+  nbNhToelichting = '';
   document.getElementById('nb-land').value       = 'Nederland';
   document.getElementById('nb-checkin').value    = '16:00';
   document.getElementById('nb-checkout').value   = '10:00';
@@ -1571,6 +1579,7 @@ select.nb-inp{appearance:auto}
       <div id="nb-natuurhuisje-hint" style="display:none;background:#f3eef7;border:1px solid #c7b3d6;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5">
         <b>Boeking via Natuurhuisje<span id="nb-nh-code"></span></b><br>
         Natuurhuisje verstuurt de reserveringsbevestiging en huurovereenkomst en int de betaling, behalve de schoonmaakkosten. Er gaat daarom niets naar de huurder en er komen geen aanbetaling, restant of borg bij Betalingen. De bevestiging (PDF) is een overzicht voor de eigen administratie.
+        <div id="nb-nh-toelichting" style="display:none;margin-top:8px;font-weight:700;color:#8a4b00"></div>
       </div>
       <div id="nb-geannuleerd-melding" style="display:none;background:#eeeeee;border:1px solid #bdbdbd;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5"></div>
       <div id="nb-error" style="display:none;background:#fdecea;border:1px solid #ef9a9a;border-radius:6px;padding:16px 20px;margin-bottom:20px;color:#c62828;font-size:.88rem"></div>
@@ -2415,7 +2424,7 @@ function kalKlikDatum(datum) {
         + rij('Telefoon', b.telefoon ? `<a href="tel:${esc(b.telefoon)}">${esc(b.telefoon)}</a>` : '')
         + rij('E-mail', b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : '')
         + rij('Totaal', euro(b.totaal)) + rij('Toegangscode', esc(b.code)) + rij('Bron', esc(b.bron))
-        + rij('Bericht', esc(b.vraag)) : ''}
+        + rij('Bericht', esc(b.vraag)) + rij('Notitie', esc(b.notitie).replace(/\n/g, '<br>')) : ''}
       <div style="text-align:right;margin-top:6px"><button onclick="document.getElementById('kal-pop').style.display='none';kalKlikBoeking(${b.rijnr})" style="background:var(--gold);color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font-size:.82rem;font-weight:600">Openen</button></div>
     </div>`;
   });
@@ -2743,6 +2752,7 @@ function renderBoekingen(boekingen) {
         ${schoonmaak ? `<div class="boek-row"><span class="ico">💶</span><span class="lbl">Schoonmaak</span><span class="val">${schoonmaak}</span></div>` : ''}
         <div class="boek-row"><span class="ico">🚪</span><span class="lbl">Toegangscode</span><span class="val" style="font-weight:700;letter-spacing:.05em">${code||'—'}</span></div>
         ${opmerking ? `<div class="boek-warn">⚠️ ${opmerking}</div>` : ''}
+        ${b.notitie ? `<div class="boek-row"><span class="ico">📝</span><span class="lbl">Notitie</span><span class="val" style="font-size:.8rem;white-space:pre-line">${String(b.notitie).replace(/</g,'&lt;')}</span></div>` : ''}
         ${b.vraag ? `<div class="boek-row"><span class="ico">💬</span><span class="lbl">Bericht huurder</span><span class="val" style="font-size:.8rem;white-space:pre-line">${String(b.vraag).replace(/</g,'&lt;')}</span></div>` : ''}
       </div>
     </div>`;
@@ -2824,6 +2834,7 @@ async function genereerHuurovereenkomst() {
     'Aantal keukenlinnen':      g('nb-keuken'),
     'Bron':                     nbBron || '',
     'Boekingscode':             nbNhCode,
+    'Toelichting':              nbNhToelichting,
     'Toegangscode':             g('nb-code'),
   };
   try { if (nbBron !== 'natuurhuisje') Object.assign(placeholders, nbBetaalPlaceholders()); } catch (e) {
@@ -2945,6 +2956,7 @@ function bewerkBoeking(rijnr, bDataStr) {
   nbBewerkt = b;
   nbBron = b.bron === 'natuurhuisje' ? 'natuurhuisje' : null;
   nbNhCode = ((b.notitie || '').match(/Natuurhuisje boekingscode (\S+)/) || [])[1] || '';
+  nbNhToelichting = nbBron ? (b.notitie || '').split('\n').filter(r => r && !/^Natuurhuisje boekingscode/.test(r)).join('\n') : '';
   const radio = document.querySelector(`input[name="nb-soort"][value="${nbOrigineleSoort}"]`);
   if (radio) radio.checked = true;
   s('nb-optie-tot', nlNaarISO(b.optieTot));

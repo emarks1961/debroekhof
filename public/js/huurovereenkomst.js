@@ -244,6 +244,7 @@
       rij('Huursom', nietNul(v('Bruto huurprijs')) ? `${nietNul(v('Bruto huurprijs'))} (via Natuurhuisje)` : '');
       rij('Borg', nietNul(v('Borg')) ? `${nietNul(v('Borg'))} (via Natuurhuisje)` : '');
       rij('Schoonmaak', schoonmaak && getal(schoonmaak) ? `${euro(schoonmaak)} (te betalen aan de Broekhof)` : '');
+      if (v('Toelichting')) { kopje('Toelichting'); alinea(v('Toelichting'), { vet: true }); }
 
       const n = doc.getNumberOfPages();
       for (let i = 1; i <= n; i++) { doc.setPage(i); voettekst(i); }

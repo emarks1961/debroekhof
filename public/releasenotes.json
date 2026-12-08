@@ -6,7 +6,9 @@
       "commit": "",
       "wijzigingen": [
         "De knop Importeer boeking bij Nieuwe boeking heet nu XLS Micazu.",
-        "Na het inlezen van een PDF van Natuurhuisje maakt de app meteen een toegangscode aan als die nog leeg is."
+        "Na het inlezen van een PDF van Natuurhuisje maakt de app meteen een toegangscode aan als die nog leeg is.",
+        "Staat er in de PDF van Natuurhuisje een huisdier als extra, dan vult de app het aantal huisdieren in en zet hij in de paarse balk, de notitie van de boeking en het overzicht (PDF): Let op: de schoonmaakkosten voor huisdieren s.v.p. apart verrekenen met de sleutelbeheerder.",
+        "Bij Boekingen en in de pop-up van de kalender zie je nu ook de notitie van een boeking, zoals de boekingscode van Natuurhuisje."
       ]
     },
     {

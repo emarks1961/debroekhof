@@ -206,6 +206,14 @@
     g.toeristenbelasting = bedrag('Toeristenbelasting');
     g.servicekosten = bedrag('Servicekosten');
     g.borg = bedrag('Borgsom') || bedrag('Borg');
+    // Huisdieren als extra (bijv. "Huisdier € 10,00" of "2x Huisdieren € 20,00"), € 10 per huisdier
+    const dierRegel = vlak.find(r => /huisdier|hond/i.test(r) && !/^inclusief|^zelf verzorgen|reisgezelschap/i.test(r) && /\d,\d{2}\s*$/.test(r));
+    if (dierRegel) {
+      g.huisdierBedrag = euroGetal(dierRegel);
+      const n = (dierRegel.match(/(\d+)\s*x?\s*(huisdier|hond)/i) || [])[1];
+      const aantal = n ? +n : Math.max(1, Math.round((parseFloat(g.huisdierBedrag) || 10) / 10));
+      if (!g.huisdieren || +g.huisdieren < aantal) g.huisdieren = String(aantal);
+    }
     g.totaal = bedrag('Totaal');
     return g;
   }
