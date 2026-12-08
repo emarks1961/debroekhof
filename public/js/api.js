@@ -402,6 +402,17 @@
       return roepFunctie('website-opslaan', { inhoud });
     },
 
+    // Agenda-koppelingen met Micazu en Natuurhuisje (iCal)
+    async agendas() {
+      await start();
+      return roepFunctie('agendas-laden', {});
+    },
+
+    async agendaOpslaan(site, link) {
+      await start();
+      return roepFunctie('agenda-opslaan', { site, link });
+    },
+
     // Verkleint de foto tot hooguit 1600 pixels breed en zet hem in Storage
     async fotoUploaden(bestand) {
       await start();

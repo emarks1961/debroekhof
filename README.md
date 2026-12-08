@@ -83,18 +83,20 @@ Gmail moet lezen. Vervang in het bestaande Apps Script-project `micazu.gs` door
 Zet daarna in Apps Script de triggers van `stuurAankomstMailDagelijks` en
 `stuurFinancieelOverzichtAlsNodig` uit: dat doet de nieuwe app nu (`planning.mjs`).
 
-### 5. Koppeling met de openbare website en Micazu-agenda (`website.mjs`)
+### 5. Koppeling met de openbare website en de agenda's van Micazu en Natuurhuisje (`website.mjs`)
 
 | Adres | Wat |
 | --- | --- |
-| `GET /api/beschikbaarheid` | bezette periodes als JSON (`{ bezet: [{ van, tot }] }`, `tot` = vertrekdag), uit de boekingen én de Micazu-agenda; geen namen |
+| `GET /api/beschikbaarheid` | bezette periodes als JSON (`{ bezet: [{ van, tot }] }`, `tot` = vertrekdag), uit de boekingen én de agenda's van Micazu en Natuurhuisje; geen namen. `niet_in_app` = periodes per site die nog niet als boeking in de app staan (beheerkalender) |
 | `POST /api/aanvraag` | aanvraag vanaf de website → tabel `aanvragen`, mail naar info@ met knop naar de beheerapp, ontvangstbevestiging naar de aanvrager |
-| `GET /api/ical?token=…` | agenda voor Micazu met eigen boekingen die nog niet in Micazu staan |
+| `GET /api/ical?token=…&voor=micazu\|natuurhuisje` | agenda voor die site: alles wat bezet is (eigen boekingen + de andere site) en nog niet in de agenda van die site staat; zonder `voor` = micazu |
 
 1. Voer `supabase/migrations/20261128000007_aanvragen.sql` en `…000008_aanvragen_velden.sql` uit in de SQL Editor.
 2. Zet in Netlify `MICAZU_ICAL_URL`, `ICAL_EXPORT_TOKEN` en `WEBSITE_ORIGINS` (zie `.env.example`) en publiceer opnieuw.
-3. Geef in Micazu bij het agendabeheer als te importeren agenda op:
-   `https://beheer.debroekhof.app/api/ical?token=<ICAL_EXPORT_TOKEN>`.
+3. De agenda-links van de sites vul je in de beheerapp in onder **Website → Agenda-koppelingen**
+   (instellingen `micazu_ical_url` en `natuurhuisje_ical_url`; leeg = omgevingsvariabele).
+   Daar staat ook per site de link die je bij die site als te importeren agenda opgeeft:
+   `https://<beheer>/api/ical?token=<ICAL_EXPORT_TOKEN>&voor=<site>`.
 4. Op de website:
 
    ```js

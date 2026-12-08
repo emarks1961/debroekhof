@@ -240,10 +240,71 @@
     return el('div', { class: 'cat-card', style: 'background:var(--card)' }, kop, body);
   }
 
+  // ── Agenda-koppelingen (Micazu, Natuurhuisje) ──────────────────────
+  // Per site twee links: die van de site (zodat hun boekingen hier bezet staan) en die van
+  // ons (die je bij de site invult, zodat onze boekingen daar bezet staan).
+  const SITES = [
+    { site: 'natuurhuisje', naam: 'Natuurhuisje', waar: 'In Natuurhuisje: Beschikbaarheid → Export kalender → de link bij Export.' },
+    { site: 'micazu', naam: 'Micazu', waar: 'In Micazu bij het agendabeheer van De Broekhof: de exportlink (iCal).' },
+  ];
+
+  function agendaKaart() {
+    const body = el('div', { class: 'cat-body' }, el('p', { style: 'color:var(--text-3)' }, 'Laden…'));
+    const pijl = el('span', { style: 'color:var(--text-3)' }, '▸');
+    const kop = el('div', { class: 'cat-header', onclick: () => { body.hidden = !body.hidden; pijl.textContent = body.hidden ? '▸' : '▾'; } },
+      el('span', { style: "font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;color:var(--text)" }, 'Agenda-koppelingen (Micazu, Natuurhuisje)'),
+      pijl);
+    body.hidden = true;
+
+    const veldStijl = 'width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r);font-size:.85rem;box-sizing:border-box';
+    const teken = (agendas, bericht) => {
+      body.textContent = '';
+      body.append(el('p', { style: 'font-size:.85rem;color:var(--text-2);margin:0 0 12px' },
+        'Zo blijven de agenda\'s van de boekingssites, deze app en de website gelijk. Een boeking op de ene site staat binnen een paar uur op de andere als bezet (hoe snel hangt af van de site).'));
+      if (bericht) body.append(el('div', { class: 'status ' + bericht.soort, style: 'margin:0 0 12px' }, bericht.tekst));
+      SITES.forEach(s => {
+        const a = agendas[s.site] || {};
+        const invoerVeld = el('input', { type: 'url', style: veldStijl, placeholder: 'https://…', value: a.importLink || '' });
+        const opslaan = el('button', { type: 'button', class: 'btn primary', style: 'margin-top:6px', onclick: async () => {
+          opslaan.disabled = true; opslaan.textContent = 'Controleren…';
+          const res = await window.beheerWebsite.agendaOpslaan(s.site, invoerVeld.value);
+          if (res && res.status === 'ok') teken(res.agendas, { soort: 'ok', tekst: `${s.naam}: ${res.message}` });
+          else { opslaan.disabled = false; opslaan.textContent = 'Opslaan'; teken(agendas, { soort: 'fail', tekst: `${s.naam}: ${(res && res.message) || 'Opslaan mislukt'}` }); }
+        } }, 'Opslaan');
+        const status = a.importIngesteld
+          ? (a.importViaNetlify ? '✓ Gekoppeld (link staat in Netlify).' : '✓ Gekoppeld.')
+          : 'Nog niet gekoppeld.';
+        const exportVeld = el('input', { type: 'text', readonly: true, style: veldStijl + ';background:#f6f4ef', value: a.exportLink || 'Nog niet beschikbaar (ICAL_EXPORT_TOKEN ontbreekt in Netlify)' });
+        const kopieer = el('button', { type: 'button', class: 'btn ghost', style: 'margin-top:6px', disabled: !a.exportLink, onclick: async () => {
+          try { await navigator.clipboard.writeText(a.exportLink); kopieer.textContent = '✓ Gekopieerd'; }
+          catch (e) { exportVeld.select(); kopieer.textContent = 'Kopieer met Ctrl/Cmd+C'; }
+          setTimeout(() => { kopieer.textContent = 'Kopieer link'; }, 2500);
+        } }, 'Kopieer link');
+        body.append(el('div', { style: 'border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin-bottom:12px' },
+          el('div', { style: 'font-weight:700;color:var(--text);margin-bottom:8px' }, s.naam),
+          el('div', { class: 'field' },
+            el('label', {}, `1. Agenda van ${s.naam} ophalen — ${status}`),
+            el('p', { style: 'font-size:.78rem;color:var(--text-3);margin:0 0 4px' }, s.waar + ' Plak die link hier en klik op Opslaan. Leeg maken en opslaan = koppeling uit.'),
+            invoerVeld, opslaan),
+          el('div', { class: 'field', style: 'margin-bottom:0' },
+            el('label', {}, `2. Onze agenda naar ${s.naam} sturen`),
+            el('p', { style: 'font-size:.78rem;color:var(--text-3);margin:0 0 4px' }, `Kopieer deze link en plak hem in ${s.naam} bij het importeren van een kalender. Deel hem verder met niemand.`),
+            exportVeld, kopieer)));
+      });
+    };
+
+    window.beheerWebsite.agendas().then(res => {
+      if (res && res.status === 'ok') teken(res.agendas);
+      else { body.textContent = ''; body.append(el('div', { class: 'status fail' }, (res && res.message) || 'Laden mislukt')); }
+    });
+    return el('div', { class: 'cat-card', style: 'background:var(--card)' }, kop, body);
+  }
+
   function tekenAlles(laatst) {
     const doel = $('wb-inhoud');
     doel.textContent = '';
     SCHEMA.forEach(def => doel.append(onderdeel(def)));
+    doel.append(agendaKaart());
     $('wb-laatst').textContent = laatst
       ? `Laatst opgeslagen ${new Date(laatst.op).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' })}${laatst.door ? ' door ' + laatst.door : ''}.`
       : 'Nog niets aangepast: je ziet de teksten die nu op de website staan.';
