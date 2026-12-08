@@ -2263,8 +2263,9 @@ const MAANDEN_NL = ['Januari','Februari','Maart','April','Mei','Juni',
 
 function toonKalender() {
   toonPagina('page-kalender');
-  if (!kalBoekingen.length) laadKalender();
-  else renderKalender();
+  // Altijd opnieuw laden: een net opgeslagen of gewijzigde boeking moet er meteen in staan
+  if (kalBoekingen.length) renderKalender();
+  laadKalender();
 }
 
 function toonBetalingen() {
@@ -2273,7 +2274,7 @@ function toonBetalingen() {
 }
 
 async function laadKalender() {
-  document.getElementById('kal-inhoud').textContent = 'Laden…';
+  if (!kalBoekingen.length) document.getElementById('kal-inhoud').textContent = 'Laden…';
   try {
     const resp = await beheerApi('proxy.php', {
       method: 'POST',
