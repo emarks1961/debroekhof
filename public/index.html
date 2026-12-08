@@ -527,6 +527,9 @@ async function voerActieUit(actieType) {
   errEl.style.display  = 'none';
   succEl.style.display = 'none';
 
+  // Boeking via Natuurhuisje zonder toegangscode: bij opslaan er automatisch een maken
+  if (nbBron === 'natuurhuisje' && nbSoort() === 'boeking' && !document.getElementById('nb-code').value.trim()) nbGenereerCode();
+
   const g = id => document.getElementById(id).value.trim();
 
   // Validatie
