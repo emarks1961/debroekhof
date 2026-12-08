@@ -14,7 +14,8 @@
 (function () {
   'use strict';
 
-  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  // pdf.js 3.11.174 staat in de app zelf (js/pdfjs), zodat het niet van een CDN afhangt
+  const PDFJS = new URL('pdfjs/', document.currentScript ? document.currentScript.src : location.href).href;
   let pdfjsBelofte = null;
 
   function laadPdfJs() {
