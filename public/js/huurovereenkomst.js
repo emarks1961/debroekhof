@@ -351,7 +351,7 @@
     const schoonmaakZin = ['De eindschoonmaak is verplicht. Gelieve de schoonmaakkosten à ', [`${euro(schoonmaak)} contant`], ` te betalen aan ${ontvangst} bij aankomst.`];
     blok('Betaling', kort ? [
       [`De huurprijs inclusief extra’s bedraagt ${euro(v('Totale huursom'))}. Dit bedrag is exclusief schoonmaak${borg > 0 ? ' en borg' : ''}.`],
-      ['Het te betalen bedrag à ', [euro(getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')))], ' (aanbetaling en restant samen) ontvangen wij graag ',
+      ['Het te betalen bedrag à ', [euro(getal(v('Aanbetaling')) + getal(v('Restant betaling huursom')))], ' ontvangen wij graag ',
         ['binnen één week'], ' na ontvangst van de huurovereenkomst en in elk geval ', ['vóór aankomst'], `${rekening ? `,${rekening}` : ''}.`,
         ' Met het voldoen van deze betaling gaat u akkoord met deze overeenkomst.'],
       schoonmaakZin,
@@ -406,7 +406,7 @@
     // Gewone boeking: alleen de standaardtekst; last-minute: alleen de bijzondere voorwaarden
     blok('Annuleren', kort ? [
       ['Bij annuleren bedragen de annuleringskosten een percentage van de totale huursom, exclusief extra\'s, schoonmaakkosten en borg.',
-        ' Bij annuleren binnen 3 weken is dit percentage 50%, binnen 2 weken 75% en binnen 1 week 100%.'],
+        ' Bij annuleren binnen 3 weken voor de geboekte aankomstdag is dit percentage 50%, binnen 2 weken 75% en binnen 1 week 100%.'],
     ] : [
       ['Indien u voor 4 weken voorafgaand aan uw verblijf annuleert vervalt alleen de aanbetaling, ook als de restbetaling al is voldaan.',
         ' Bij annulering binnen 4 weken voorafgaand aan het verblijf is de totale huursom verschuldigd.',
