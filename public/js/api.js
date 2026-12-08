@@ -240,6 +240,10 @@
     });
   }
 
+  // Notitie bij een boeking via Natuurhuisje: boekingscode en eventuele toelichting
+  const nhNotitie = (code, toelichting) =>
+    [code ? `Natuurhuisje boekingscode ${code}` : '', toelichting || ''].filter(Boolean).join('\n') || null;
+
   // ── Acties ───────────────────────────────────────────────────────────
   const acties = {
     async laadBoekingen() {
@@ -251,9 +255,9 @@
       return ok({ boekingen: data.map(naarScherm) });
     },
 
-    async alleenOpslaan({ rij, bron, nhCode }) {
+    async alleenOpslaan({ rij, bron, nhCode, nhToelichting }) {
       const record = rijNaarRecord(rij);
-      if (bron === 'natuurhuisje') { record.bron = bron; if (nhCode) record.notitie = `Natuurhuisje boekingscode ${nhCode}`; }
+      if (bron === 'natuurhuisje') { record.bron = bron; record.notitie = nhNotitie(nhCode, nhToelichting); }
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
       return ok({ id: data.id });
@@ -264,7 +268,7 @@
       const record = rijNaarRecord(d.rij);
       // Gecontroleerd via de beheerpagina → markering "aanvullen" vervalt
       if (bronVanId.get(id) === 'micazu-aanvullen') record.bron = 'micazu';
-      if (d.bron === 'natuurhuisje') { record.bron = d.bron; if (d.nhCode) record.notitie = `Natuurhuisje boekingscode ${d.nhCode}`; }
+      if (d.bron === 'natuurhuisje') { record.bron = d.bron; record.notitie = nhNotitie(d.nhCode, d.nhToelichting); }
       // Optie wordt boeking: telt vanaf nu als nieuwe boeking (o.a. voor de sleutelbeheerder)
       if (soortVanId.get(id) === 'optie' && record.soort === 'boeking') record.omgezet_op = new Date().toISOString();
       if (d.templateId && record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
@@ -276,7 +280,7 @@
 
     async opslaanEnVersturen(d) {
       const record = rijNaarRecord(d.rij);
-      if (d.bron === 'natuurhuisje') { record.bron = d.bron; if (d.nhCode) record.notitie = `Natuurhuisje boekingscode ${d.nhCode}`; }
+      if (d.bron === 'natuurhuisje') { record.bron = d.bron; record.notitie = nhNotitie(d.nhCode, d.nhToelichting); }
       if (record.soort !== 'boeking') throw new Error('Een optie of blokkering kan niet worden verstuurd');
       const { data, error } = await sb.from('boekingen').insert(record).select('id').single();
       dbFout(error);
