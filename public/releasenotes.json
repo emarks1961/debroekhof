@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.20.2",
+      "versie": "2.0.20.3",
       "datum": "2026-12-08",
       "commit": "",
+      "wijzigingen": [
+        "Een boeking die je net hebt opgeslagen of gewijzigd staat nu meteen in de Kalender, zonder de app opnieuw te openen."
+      ]
+    },
+    {
+      "versie": "2.0.20.2",
+      "datum": "2026-12-08",
+      "commit": "2675cce8a9a29a87dc128c38361a2b1a3d492f24",
       "wijzigingen": [
         "De knop Importeer boeking bij Nieuwe boeking heet nu XLS Micazu.",
         "Na het inlezen van een PDF van Natuurhuisje maakt de app meteen een toegangscode aan als die nog leeg is; is het veld bij het opslaan van een Natuurhuisje-boeking toch leeg, dan maakt de app er dan een.",
