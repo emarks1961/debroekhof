@@ -6,6 +6,7 @@
       "commit": "",
       "wijzigingen": [
         "De huurovereenkomst heeft nieuwe teksten bij Betaling en Annuleren, voor gewone en last-minute boekingen gelijk, met de bedragen van de boeking erin.",
+        "Heeft een boeking een borg, dan krijgt info@debroekhof.nl op de ochtend van de vertrekdag een herinnering om de borg te verrekenen, met een knop naar de boeking.",
         "Bij een last-minute boeking vragen de huurovereenkomst en de mail aan de huurder om het totale bedrag binnen 48 uur en vóór aanvang van de huurperiode.",
         "Bij annuleren stelt de app de kosten voor volgens die nieuwe regels: tot 28 dagen voor aankomst de aanbetaling, van 28 tot 14 dagen twee keer, van 14 tot 7 dagen drie keer en daarna vier keer de aanbetaling."
       ]

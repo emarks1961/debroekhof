@@ -12,7 +12,7 @@
 //     website-laden    teksten, tarieven en foto's van www.debroekhof.nl
 //     website-opslaan  opslaan en de website opnieuw laten bouwen (WEBSITE_BUILD_HOOK)
 //   Intern (header x-broekhof-geheim):
-//     dagelijks        aankomstmails + op maandag de betaalwaarschuwing (INTERN_GEHEIM)
+//     dagelijks        aankomstmails, borgherinneringen + op maandag de betaalwaarschuwing (INTERN_GEHEIM)
 //     micazu-import    nieuwe Micazu-boeking uit micazu.gs (MICAZU_GEHEIM)
 //
 //   POST /api/micazu-inbound  webhook "email.received" van Resend (RESEND_WEBHOOK_SECRET):
@@ -850,9 +850,39 @@ async function verlopenOpties(inst) {
   return log;
 }
 
+// Op de dag van vertrek: herinnering aan info@ dat de borg verrekend moet worden
+// (binnen 1 week na vertrek). Niet bij Natuurhuisje: die int en verrekent de borg zelf.
+async function borgHerinneringen(inst) {
+  const nu = vandaag();
+  const lijst = await db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&soort=eq.boeking&bron=neq.natuurhuisje`
+    + `&borg=gt.0&vertrek=eq.${nu}&select=*`);
+  const log = [];
+  for (const b of lijst) {
+    const al = await db(`mail_log?boeking_id=eq.${b.id}&soort=eq.borg-herinnering&sleutel=eq.${b.vertrek}&status=eq.verzonden&select=id`);
+    if (al.length) continue;
+    const naam = [b.voornaam, b.achternaam].filter(Boolean).join(' ');
+    const link = beheerLink(b.id);
+    try {
+      await mail({
+        naar: inst.email_info,
+        onderwerp: `Borg verrekenen: ${naam}, vertrek ${nl(b.vertrek)}`,
+        html: `<p><b>${esc(naam)}</b> is vandaag (<b>${nlLang(b.vertrek)}</b>) vertrokken.</p>
+          <p>Vergeet niet de borg van <b>${euro(b.borg)}</b> binnen een week na vertrek te verrekenen,
+          eventueel na aftrek van schade of extra schoonmaakkosten.
+          Vink het terugstorten daarna af bij Betalingen.</p>
+          ${link ? knop(link, '📅 Boeking openen in de beheerapp', true) : ''}`,
+        soort: 'borg-herinnering', boekingId: b.id, sleutel: b.vertrek,
+      }, inst);
+      log.push(`borgherinnering: ${b.achternaam}`);
+    } catch (e) { log.push(`borgherinnering MISLUKT ${b.achternaam}: ${e.message}`); }
+  }
+  return log;
+}
+
 async function dagelijks(inst) {
   const log = await aankomstMails(inst);
   try { log.push(...await verlopenOpties(inst)); } catch (e) { log.push(`opties MISLUKT: ${e.message}`); }
+  try { log.push(...await borgHerinneringen(inst)); } catch (e) { log.push(`borg MISLUKT: ${e.message}`); }
   try { log.push(await sleutelbeheerderNieuweBoekingen(inst)); } catch (e) { log.push(`sleutelbeheerder MISLUKT: ${e.message}`); }
   if (dagVan(vandaag()) === 1) log.push(await betaalwaarschuwing(inst)); // maandag
   return { status: 'ok', log };
