@@ -353,8 +353,14 @@
     const aanbetalingBedrag = getal(v('Aanbetaling')), restantBedrag = getal(v('Restant betaling huursom'));
     blok('Betaling', [
       [`De huurprijs inclusief extra’s bedraagt ${euro(aanbetalingBedrag + restantBedrag)}. Dit bedrag is exclusief schoonmaak en inclusief extra’s${borg > 0 ? ' en borg' : ''}.`],
-      ['Uw aanbetaling bedraagt ', [euro(aanbetalingBedrag)], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.'],
-      ['Het resterende deel à ', [euro(restantBedrag)], ' ontvangen wij graag ', ['vier weken voor het begin'], ` van de huurperiode${rekening}.`],
+      // Last-minute (aankomst binnen 5 weken): alles in één keer (tekst van Eric, 9-12-2026)
+      ...(kort ? [
+        ['Wij ontvangen het totale bedrag voor deze last-minute boeking graag ', ['voor aanvang van de huurperiode'], ' en ',
+          ['binnen 48 uur'], ` na ontvangst van de huurovereenkomst${rekening}.`],
+      ] : [
+        ['Uw aanbetaling bedraagt ', [euro(aanbetalingBedrag)], ', te betalen ', ['binnen één week'], ' na ontvangst van de huurovereenkomst.'],
+        ['Het resterende deel à ', [euro(restantBedrag)], ' ontvangen wij graag ', ['vier weken voor het begin'], ` van de huurperiode${rekening}.`],
+      ]),
       schoonmaakZin,
       ...(borg > 0 ? [['De borg zal binnen 1 week na de dag van vertrek met u worden verrekend, mogelijk na aftrek van ontoelaatbare schade of onvoorziene schoonmaakkosten.']] : []),
     ]);
