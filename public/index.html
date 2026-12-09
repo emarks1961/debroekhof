@@ -1028,8 +1028,8 @@ function aanbetalingZonderBorg(aanbetaling, borg, huurprijs) {
 window.aanbetalingZonderBorg = aanbetalingZonderBorg;
 
 // Voorstel annuleringskosten volgens de huurovereenkomst (gewoon en last-minute gelijk):
-// tot 28 dagen voor aankomst de aanbetaling (zonder borg); daarna tot 21 dagen 2×,
-// tot 14 dagen 3×, daarna 4× de aanbetaling; op of na de aankomstdag de huursom
+// tot 28 dagen voor aankomst de aanbetaling (zonder borg); van 28 tot 14 dagen 2×,
+// van 14 tot 7 dagen 3×, van 7 dagen tot aankomst 4× de aanbetaling; op of na de aankomstdag de huursom
 // inclusief extra's plus schoonmaak.
 function stelAnnuleringskostenVoor() {
   const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
@@ -1041,8 +1041,8 @@ function stelAnnuleringskostenVoor() {
   if (aankomst && annuleer) {
     const d = Math.round((aankomst - annuleer) / 86400000);
     if (d <= 0) { kosten = getalNb('nb-totaal') + getalNb('nb-schoonmaak'); uitleg = 'huursom met extra\'s en schoonmaak, geannuleerd op of na de aankomstdag'; }
-    else if (d < 14) { kosten = ab * 4; uitleg = `100% (4× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
-    else if (d < 21) { kosten = ab * 3; uitleg = `75% (3× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d < 7) { kosten = ab * 4; uitleg = `100% (4× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d < 14) { kosten = ab * 3; uitleg = `75% (3× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
     else if (d < 28) { kosten = ab * 2; uitleg = `50% (2× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
     else uitleg = `de aanbetaling, geannuleerd ${d} dagen voor aankomst`;
   }

@@ -403,12 +403,11 @@
       ['Na ontvangst van uw aanbetaling tot 28 dagen voor uw dag van aankomst geldt dat bij annuleren het bedrag van uw aanbetaling (',
         [euro(ab)], ') wordt aangemerkt als annuleringskosten.'],
       ['Hierna zijn de annuleringskosten als volgt:'],
-      ['–  tot 21 dagen voor dag van aankomst: 50% van de totale reissom (', [euro(ab * 2)], ')'],
-      ['–  tot 14 dagen voor dag van aankomst: 75% van de totale reissom (', [euro(ab * 3)], ')'],
-      ['–  tot 7 dagen voor de dag van aankomst: 100% van de totale reissom (', [euro(ab * 4)], ')'],
+      ['–  van 28 tot 14 dagen voor de dag van aankomst: 50% van de totale reissom (', [euro(ab * 2)], ')'],
+      ['–  van 14 tot 7 dagen voor de dag van aankomst: 75% van de totale reissom (', [euro(ab * 3)], ')'],
+      ['–  van 7 dagen tot de dag van aankomst: 100% van de totale reissom (', [euro(ab * 4)], ')'],
       ['–  annulering op of na de dag van aankomst: 100% van de totale reissom plus kosten voor schoonmaak en extra’s (',
         [euro(getal(v('Totale huursom')) + getal(v('Prijs schoonmaak')))], ')'],
-      [['Last-minute:'], ' Dezelfde percentages van de totale reissom (na eventuele korting) gelden als annuleringskosten bij een Last-minute boeking.'],
     ]);
 
     blok('Sleutels', [
