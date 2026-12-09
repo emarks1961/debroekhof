@@ -1,9 +1,18 @@
 {
   "versies": [
     {
+      "versie": "2.0.21.5",
+      "datum": "2026-12-09",
+      "commit": "",
+      "wijzigingen": [
+        "De huurovereenkomst heeft nieuwe teksten bij Betaling en Annuleren, voor gewone en last-minute boekingen gelijk, met de bedragen van de boeking erin.",
+        "Bij annuleren stelt de app de kosten voor volgens die nieuwe regels: tot 28 dagen voor aankomst de aanbetaling, daarna twee, drie of vier keer de aanbetaling."
+      ]
+    },
+    {
       "versie": "2.0.21.4",
       "datum": "2026-12-08",
-      "commit": "",
+      "commit": "19fcf2a4872f852e0fbbfd75fa431b3a492a16c6",
       "wijzigingen": [
         "Kleine tekstaanpassingen in de huurovereenkomst voor last-minute boekingen: bij Betaling staat niet meer (aanbetaling en restant samen), en bij Annuleren staat nu binnen 3 weken voor de geboekte aankomstdag."
       ]
