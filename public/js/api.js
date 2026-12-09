@@ -444,6 +444,59 @@
     },
   };
 
+  // ── Bezetting (boekingen uit de app + historie uit de Micazu-export) ──
+  // Haalt alleen datums, soort, status, aantallen en bedragen op: geen namen.
+  window.beheerBezetting = {
+    async laden() {
+      await start();
+      const [b, h] = await Promise.all([
+        sb.from('boekingen')
+          .select('aankomst, vertrek, boekingsdatum, soort, bron, huurprijs, personen, huisdieren, geannuleerd_op')
+          .is('verwijderd_op', null),
+        sb.from('historie')
+          .select('aankomst, vertrek, geboekt_op, status, huurprijs, volwassenen, kinderen, babys, huisdieren, ingelezen_op'),
+      ]);
+      dbFout(b.error);
+      // Ontbreekt de tabel historie nog, dan tonen we alleen de boekingen uit de app
+      return { boekingen: b.data || [], historie: h.error ? [] : (h.data || []), historieFout: h.error ? h.error.message : '' };
+    },
+
+    // Leest de export "Boekingen" uit Micazu (Excel) en vervangt de historie.
+    async historieInlezen(bestand) {
+      await start();
+      const wb = XLSX.read(await bestand.arrayBuffer(), { type: 'array', cellDates: true });
+      const rijen = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+      const datum = v => {
+        if (!v) return null;
+        if (v instanceof Date) {
+          // Excel-datums zonder tijd: corrigeer voor de tijdzone van de browser
+          const d = new Date(v.getTime() - v.getTimezoneOffset() * 60000 + 12 * 3600000);
+          return d.toISOString().slice(0, 10);
+        }
+        return nlNaarISO(v) || (String(v).match(/^\d{4}-\d{2}-\d{2}/) || [null])[0];
+      };
+      const veld = (r, ...namen) => { for (const n of namen) if (n in r) return r[n]; return null; };
+      const records = rijen.map(r => ({
+        aankomst:    datum(veld(r, 'Aankomst')),
+        vertrek:     datum(veld(r, 'Vertrek')),
+        geboekt_op:  datum(veld(r, 'Geboekt op')),
+        status:      String(veld(r, 'Status') || '').trim(),
+        huurprijs:   getal(veld(r, 'Prijs vakantiehuis')),
+        bijkomend:   getal(veld(r, 'Bijkomende kosten')),
+        volwassenen: parseInt(veld(r, 'Volwassennen', 'Volwassenen')) || 0,
+        kinderen:    parseInt(veld(r, 'Kinderen 3 t/m 17 jaar')) || 0,
+        babys:       parseInt(veld(r, "Baby's t/m 2 jaar")) || 0,
+        huisdieren:  parseInt(veld(r, 'Huisdieren')) || 0,
+      })).filter(r => r.aankomst && r.vertrek && r.status);
+      if (!records.length) throw new Error('Geen boekingen gevonden. Is dit de export "Boekingen" uit Micazu?');
+      const weg = await sb.from('historie').delete().gte('id', 0);
+      dbFout(weg.error);
+      const erin = await sb.from('historie').insert(records);
+      dbFout(erin.error);
+      return records.length;
+    },
+  };
+
   // ── Inloggen ─────────────────────────────────────────────────────────
   async function laadInstellingen() {
     const { data, error } = await sb.from('instellingen').select('sleutel, waarde');

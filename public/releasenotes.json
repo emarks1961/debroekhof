@@ -1,9 +1,20 @@
 {
   "versies": [
     {
-      "versie": "2.0.21.5",
+      "versie": "2.0.22.0",
       "datum": "2026-12-09",
       "commit": "",
+      "wijzigingen": [
+        "Nieuw onderdeel Bezetting in het menu: een grafiek met per jaar een lijn voor de bezettingsgraad, per maand of per week, met daaronder de belangrijkste cijfers per jaar.",
+        "De cijfers combineren de boekingen in de app met de oude boekingen uit Micazu; een periode die in allebei staat telt maar één keer.",
+        "Blokkeringen en boekingen zonder huurprijs (familie, onderhoud) tellen niet als verhuurd, maar staan apart als eigen gebruik; met een vinkje kun je ze in de grafiek wel meetellen.",
+        "Met de knop Micazu-export inlezen onderaan zet je later een nieuwere export uit Micazu erin."
+      ]
+    },
+    {
+      "versie": "2.0.21.5",
+      "datum": "2026-12-09",
+      "commit": "9a9560d0ccbcda2cf7a9c589a67efa7b48b8c571",
       "wijzigingen": [
         "De huurovereenkomst heeft nieuwe teksten bij Betaling en Annuleren, voor gewone en last-minute boekingen gelijk, met de bedragen van de boeking erin.",
         "Heeft een boeking een borg, dan krijgt info@debroekhof.nl op de ochtend van de vertrekdag een herinnering om de borg te verrekenen, met een knop naar de boeking.",
