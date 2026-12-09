@@ -15,6 +15,7 @@
 <script src="js/huurovereenkomst.js"></script>
 <script src="js/micazu-pdf.js"></script>
 <script src="js/website-beheer.js"></script>
+<script src="js/bezetting.js"></script>
 <script>
 // Inloggen en sessie: zie js/api.js (Supabase Auth).
 
@@ -41,7 +42,7 @@ function openNieuweBoeking() {
   toonPagina('page-nb');
 }
 function toonPagina(id) {
-  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-website'].forEach(p => {
+  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-bezetting','page-website'].forEach(p => {
     const el = document.getElementById(p);
     if (el) el.style.display = (p === id) ? '' : 'none';
   });
@@ -1362,6 +1363,43 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 }
 @media(max-width:600px){.nb-body{padding:16px!important}}
 
+/* ── Bezetting ─────────────────────────────────────────────── */
+.bz-tegels { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+.bz-tegel { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:12px 14px; }
+.bz-tegel-label { font-size:.68rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--text-3); }
+.bz-tegel-waarde { font-family:'Cormorant Garamond',serif; font-size:1.7rem; font-weight:700; color:var(--text); line-height:1.2; margin-top:4px; }
+.bz-tegel-sub { font-size:.72rem; color:var(--text-2); margin-top:2px; min-height:1em; }
+.bz-kaart { background:var(--card); padding:14px 14px 10px; }
+#bz-grafiek { margin-right:34px; }
+.bz-rij { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+.bz-schakel { display:inline-flex; border:1px solid var(--border); border-radius:4px; overflow:hidden; }
+.bz-schakel button { background:transparent; border:0; padding:6px 12px; font-size:.78rem; color:var(--text-2); cursor:pointer; font-family:inherit; }
+.bz-schakel button.aan { background:var(--gold); color:#fff; font-weight:600; }
+.bz-vink { font-size:.8rem; color:var(--text-2); display:flex; align-items:center; gap:6px; cursor:pointer; }
+.bz-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.bz-chip { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--border); border-radius:14px; padding:3px 10px; font-size:.75rem; color:var(--text-3); cursor:pointer; font-family:inherit; }
+.bz-chip.aan { color:var(--text); border-color:#cbbd9f; background:#fff; font-weight:600; }
+.bz-chip-lijn { display:inline-block; width:14px; height:0; vertical-align:middle; margin-right:2px; }
+.bz-tip { position:absolute; top:6px; background:#fff; border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow); padding:8px 10px; font-size:.75rem; pointer-events:none; white-space:nowrap; z-index:2; }
+.bz-tip.smal { position:static; box-shadow:none; margin-top:6px; }
+.bz-tip-kop { font-weight:600; color:var(--text-2); margin-bottom:4px; text-transform:capitalize; }
+.bz-tip-rij { display:flex; align-items:center; gap:8px; line-height:1.6; }
+.bz-tip-rij b { min-width:34px; text-align:right; color:var(--text); }
+.bz-tip-lijn { display:inline-block; width:12px; height:0; }
+.bz-uitleg { font-size:.75rem; color:var(--text-3); margin:8px 0; line-height:1.5; }
+.bz-details summary { font-size:.78rem; color:var(--gold); cursor:pointer; margin:4px 0; }
+.bz-kop { font-family:'Cormorant Garamond',serif; font-size:1.15rem; font-weight:700; color:var(--text); margin:20px 0 8px; }
+.bz-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.bz-tabel { border-collapse:collapse; width:100%; font-size:.78rem; background:var(--card); font-variant-numeric:tabular-nums; }
+.bz-tabel th, .bz-tabel td { padding:6px 7px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap; }
+.bz-tabel thead th { font-size:.66rem; text-transform:uppercase; letter-spacing:.04em; color:var(--text-3); font-weight:600; vertical-align:bottom; white-space:normal; }
+.bz-tabel tbody th { text-align:left; color:var(--text); }
+.bz-tabel tbody th small { color:var(--text-3); font-weight:400; margin-left:4px; }
+.bz-tabel thead th:first-child { text-align:left; }
+.bz-tabel.bz-klein { width:auto; }
+.bz-historie-rij { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+@media (max-width:700px) { .bz-tegels { grid-template-columns:repeat(2,1fr); } .bz-tegel-waarde { font-size:1.35rem; }  }
+
 /* ── Kalender ──────────────────────────────────────────────── */
 .kal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px;box-sizing:border-box;width:100%}
 .kal-dag-naam{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:6px 0}
@@ -1507,6 +1545,7 @@ select.nb-inp{appearance:auto}
   <a href="#" id="nav-boekingen"                  onclick="setNav(this);openBoekingen();sluitMenu();return false;">Boekingen</a>
   <a href="#" id="nav-nb"                         onclick="setNav(this);openNieuweBoeking();sluitMenu();return false;">Nieuwe boeking</a>
   <a href="#" id="nav-betalingen"                 onclick="setNav(this);toonBetalingen();sluitMenu();return false;">Betalingen</a>
+  <a href="#" id="nav-bezetting"                  onclick="setNav(this);toonBezetting();sluitMenu();return false;">Bezetting</a>
   <a href="#" id="nav-website"                    onclick="setNav(this);toonWebsite();sluitMenu();return false;">Website</a>
   <a href="#" id="nav-uitloggen"                  onclick="doLogout();return false;">Uitloggen</a>
 </nav>
@@ -1818,6 +1857,38 @@ select.nb-inp{appearance:auto}
 </div>
 
 <!-- ─── Betalingen ─────────────────────────────────────────── -->
+<!-- ─── Bezetting ──────────────────────────────────────────── -->
+<div id="page-bezetting" style="display:none">
+  <div style="max-width:1080px;margin:0 auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:var(--text);margin:0">Bezetting</h2>
+        <p style="color:var(--text-3);font-size:.8rem;margin:2px 0 0">Bezettingsgraad per jaar, uit de boekingen in de app en de historie van Micazu</p>
+      </div>
+      <button onclick="toonBezetting()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font-size:.7rem;font-weight:600;cursor:pointer;padding:6px 12px;border-radius:4px">↺ Verversen</button>
+    </div>
+    <div id="bz-melding" style="color:var(--text-3)"></div>
+    <div id="bz-inhoud" style="display:none">
+      <div id="bz-tegels" class="bz-tegels"></div>
+      <div class="cat-card bz-kaart">
+        <div id="bz-keuzes"></div>
+        <div id="bz-grafiek"></div>
+        <p class="bz-uitleg">Doorgetrokken lijn: wat al voorbij is. Stippellijn: wat nu al geboekt is voor de komende periode. Grijze streepjeslijn: gemiddelde van de voorgaande jaren. Ga met de muis over de grafiek (of tik erop) voor de cijfers.</p>
+        <details class="bz-details"><summary>Toon als tabel</summary><div id="bz-maandtabel" class="bz-scroll"></div></details>
+      </div>
+      <h3 class="bz-kop">Kerngetallen per jaar</h3>
+      <div id="bz-tabel" class="bz-scroll"></div>
+      <p id="bz-bron" class="bz-uitleg"></p>
+      <p class="bz-uitleg">Verhuurd telt alleen boekingen met een huurprijs. Blokkeringen en boekingen zonder huurprijs (familie, onderhoud) staan bij Eigen gebruik. Opties, afgewezen aanvragen en geannuleerde boekingen tellen niet mee. Een periode die zowel in de app als in de historie staat, telt één keer (de app gaat voor). Boekingen en omzet tellen in het jaar van aankomst.</p>
+      <div class="bz-historie-rij">
+        <span id="bz-historie" class="bz-uitleg" style="margin:0"></span>
+        <button onclick="bezettingHistorieKiezen()" style="background:transparent;border:1px solid var(--border);color:var(--text-2);font-size:.75rem;font-weight:600;cursor:pointer;padding:7px 12px;border-radius:4px">📥 Micazu-export inlezen</button>
+        <input type="file" id="bz-bestand" accept=".xlsx,.xls" style="display:none" onchange="bezettingHistorieInlezen(this)">
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ─── Website (www.debroekhof.nl) ──────────────────────────── -->
 <div id="page-website" style="display:none">
   <div style="max-width:900px;margin:0 auto;padding:16px">
