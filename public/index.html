@@ -675,7 +675,7 @@ Hartelijk dank voor uw boeking!
 U heeft vakantiewoning de Broekhof gereserveerd van ${aankomstMetDag} tot en met ${vertrekMetDag} voor ${personenTxt}.
 
 ${isKorteTermijn(aankomst)
-  ? `Omdat de huurperiode binnen vier weken begint, ontvangen wij het volledige bedrag graag binnen één week na ontvangst van de huurovereenkomst en in elk geval vóór aankomst, op
+  ? `Omdat de huurperiode binnen vier weken begint, ontvangen wij het totale bedrag graag voor aanvang van de huurperiode en binnen 48 uur na ontvangst van de huurovereenkomst, op
 rekening ${inst.iban || ''} t.n.v. ${inst.iban_tnv || ''}.`
   : `Graag ontvangen wij uw aanbetaling binnen één week na ontvangst van de huurovereenkomst. 
 Het resterende deel ontvangen wij graag vier weken voor het begin van de huurperiode op
@@ -1027,32 +1027,24 @@ function aanbetalingZonderBorg(aanbetaling, borg, huurprijs) {
 }
 window.aanbetalingZonderBorg = aanbetalingZonderBorg;
 
-// Voorstel annuleringskosten volgens de huurovereenkomst:
-// altijd de aanbetaling zonder borg. Gewone boeking en annuleren binnen 4 weken
-// voor aankomst: de totale huursom. Bij een boeking op korte termijn (aankomst
-// binnen 5 weken na boeken): alleen de staffel, binnen 3/2/1 week voor aankomst
-// 50%/75%/100% van de huurprijs (zonder extra's, schoonmaak en borg).
+// Voorstel annuleringskosten volgens de huurovereenkomst (gewoon en last-minute gelijk):
+// tot 28 dagen voor aankomst de aanbetaling (zonder borg); van 28 tot 14 dagen 2×,
+// van 14 tot 7 dagen 3×, van 7 dagen tot aankomst 4× de aanbetaling; op of na de aankomstdag de huursom
+// inclusief extra's plus schoonmaak.
 function stelAnnuleringskostenVoor() {
   const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
   const dag = iso => iso ? new Date(iso + 'T12:00:00') : null;
-  const basis = aanbetalingZonderBorg(getalNb('nb-aanbetaling'), getalNb('nb-borg'), getalNb('nb-huurprijs'));
+  const ab = aanbetalingZonderBorg(getalNb('nb-aanbetaling'), getalNb('nb-borg'), getalNb('nb-huurprijs'));
   const aankomst = dag(document.getElementById('nb-aankomst').value);
-  const [d, m, y] = String(nbBewerkt?.tijdstempel || '').split('-');
-  const geboekt = y ? dag(`${y}-${m}-${d}`) : null;
   const annuleer = dag(document.getElementById('annuleer-datum').value);
-  let kosten = basis, uitleg = 'aanbetaling zonder borg';
-  const korteTermijn = aankomst && geboekt && (aankomst - geboekt) / 86400000 < 35;
-  if (aankomst && annuleer && !korteTermijn) {
-    const dagenVoor = Math.round((aankomst - annuleer) / 86400000);
-    const totaal = getalNb('nb-totaal');
-    if (dagenVoor < 28 && totaal > basis) { kosten = totaal; uitleg = `de totale huursom, geannuleerd ${dagenVoor} dagen voor aankomst`; }
-  }
-  if (korteTermijn && annuleer) {
-    const dagenVoor = Math.round((aankomst - annuleer) / 86400000);
-    const pct = dagenVoor <= 7 ? 100 : dagenVoor <= 14 ? 75 : dagenVoor <= 21 ? 50 : 0;
-    kosten = Math.round(getalNb('nb-huurprijs') * pct) / 100;
-    uitleg = pct ? `${pct}% van de huurprijs, geannuleerd ${dagenVoor} dagen voor aankomst`
-                 : `geen kosten, geannuleerd ${dagenVoor} dagen voor aankomst`;
+  let kosten = ab, uitleg = 'de aanbetaling';
+  if (aankomst && annuleer) {
+    const d = Math.round((aankomst - annuleer) / 86400000);
+    if (d <= 0) { kosten = getalNb('nb-totaal') + getalNb('nb-schoonmaak'); uitleg = 'huursom met extra\'s en schoonmaak, geannuleerd op of na de aankomstdag'; }
+    else if (d < 7) { kosten = ab * 4; uitleg = `100% (4× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d < 14) { kosten = ab * 3; uitleg = `75% (3× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d < 28) { kosten = ab * 2; uitleg = `50% (2× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else uitleg = `de aanbetaling, geannuleerd ${d} dagen voor aankomst`;
   }
   document.getElementById('annuleer-kosten').value = String(Math.round(kosten * 100) / 100);
   document.getElementById('annuleer-kosten-uitleg').textContent = `voorstel: ${uitleg}`;
