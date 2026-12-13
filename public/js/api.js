@@ -444,6 +444,58 @@
     },
   };
 
+  // ── Huurovereenkomsten (tabel documenten + bucket huurovereenkomsten) ──
+  // Nieuwe overeenkomsten komen er vanzelf bij: verwerk-boeking schrijft bij
+  // elke verstuurde bevestiging een regel in documenten (en zet de PDF ook in
+  // OneDrive). Oude PDF's kunnen hier met de hand worden toegevoegd.
+  window.beheerHuurovereenkomsten = {
+    async laden() {
+      await start();
+      const [d, b] = await Promise.all([
+        sb.from('documenten')
+          .select('id, bestandsnaam, opslagpad, drive_file_id, aangemaakt_op, boeking_id, boekingen(aankomst, vertrek, voornaam, achternaam, soort, geannuleerd_op, verwijderd_op)')
+          .eq('soort', 'huurovereenkomst')
+          .order('aangemaakt_op', { ascending: false }),
+        sb.from('boekingen')
+          .select('id, aankomst, vertrek, voornaam, achternaam, soort')
+          .is('verwijderd_op', null),
+      ]);
+      dbFout(d.error);
+      dbFout(b.error);
+      return { documenten: d.data || [], boekingen: b.data || [] };
+    },
+
+    // Tijdelijke link om de PDF te openen (10 minuten geldig)
+    async link(doc) {
+      await start();
+      if (doc.opslagpad) {
+        const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(doc.opslagpad, 600);
+        if (error) throw new Error('PDF openen mislukt: ' + error.message);
+        return data.signedUrl;
+      }
+      if (doc.drive_file_id) return `https://drive.google.com/file/d/${encodeURIComponent(doc.drive_file_id)}/view`;
+      throw new Error('Van deze overeenkomst is geen PDF bewaard');
+    },
+
+    // Bestaande PDF (bv. uit OneDrive) bij een boeking zetten
+    async toevoegen(bestand, boeking) {
+      await start();
+      const veilig = String(bestand.name || 'Huurovereenkomst.pdf').replace(/\.pdf$/i, '')
+        .replace(/[^A-Za-z0-9._ -]/g, '_').trim();
+      const pad = `${String(boeking.aankomst).slice(0, 4)}/${veilig}.pdf`;
+      const { error } = await sb.storage.from(BUCKET).upload(pad, bestand, { contentType: 'application/pdf', upsert: true });
+      if (error) throw new Error('PDF opslaan mislukt: ' + error.message);
+      const { data: al, error: e1 } = await sb.from('documenten').select('id').eq('opslagpad', pad).limit(1);
+      dbFout(e1);
+      if (al && al.length) return 'bestond al';
+      const { error: e2 } = await sb.from('documenten').insert({
+        boeking_id: boeking.id, soort: 'huurovereenkomst', bestandsnaam: bestand.name, opslagpad: pad,
+      });
+      dbFout(e2);
+      return 'toegevoegd';
+    },
+  };
+
   // ── Bezetting (boekingen uit de app + historie uit de Micazu-export) ──
   // Haalt alleen datums, soort, status, aantallen en bedragen op: geen namen.
   window.beheerBezetting = {

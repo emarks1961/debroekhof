@@ -18,6 +18,7 @@
 <script src="js/micazu-pdf.js"></script>
 <script src="js/website-beheer.js"></script>
 <script src="js/bezetting.js"></script>
+<script src="js/huurovereenkomsten.js"></script>
 <script>
 // Inloggen en sessie: zie js/api.js (Supabase Auth).
 
@@ -44,7 +45,7 @@ function openNieuweBoeking() {
   toonPagina('page-nb');
 }
 function toonPagina(id) {
-  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-bezetting','page-website'].forEach(p => {
+  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-huurovereenkomsten','page-bezetting','page-website'].forEach(p => {
     const el = document.getElementById(p);
     if (el) el.style.display = (p === id) ? '' : 'none';
   });
@@ -1158,11 +1159,14 @@ function resetFormulier() {
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
 
-/* ── Navigatie (desktop: horizontaal, mobiel: hamburger) ────────────── */
+/* ── Navigatie (desktop: vast menu langs de rechterkant, mobiel: hamburger) ── */
+:root{--menu-breedte:200px}
 .site-mob-header{display:none}
 .hamburger{display:none}
-.site-nav{display:flex;flex-wrap:wrap;justify-content:center;background:var(--nav)}
-.site-nav a{display:block;padding:14px 20px;font-size:.68rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:#888;text-decoration:none;transition:background .2s,color .2s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.site-nav{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;width:var(--menu-breedte);padding:20px 0 12px;overflow-y:auto;background:var(--nav);z-index:400}
+.site-nav a{display:block;padding:13px 22px;font-size:.68rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:#888;text-decoration:none;transition:background .2s,color .2s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.site-nav #nav-uitloggen{margin-top:auto;border-top:1px solid rgba(255,255,255,.08)}
+#main-content{padding-right:var(--menu-breedte)}
 .site-nav a.active{background:var(--gold);color:#fff}
 .site-nav a:hover:not(.active){color:#fff}
 /* Desktop site-header */
@@ -1180,8 +1184,10 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
   .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
   .hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
   .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-  .site-nav{flex-direction:column;max-height:0;overflow:hidden;transition:max-height .3s ease;position:relative;z-index:499}
-  .site-nav.open{max-height:400px}
+  #main-content{padding-right:0}
+  .site-nav{position:relative;top:auto;right:auto;bottom:auto;width:auto;padding:0;max-height:0;overflow:hidden;transition:max-height .3s ease;z-index:499}
+  .site-nav.open{max-height:520px}
+  .site-nav #nav-uitloggen{margin-top:0;border-top:0}
   .site-nav a{padding:14px 20px;font-size:.82rem;letter-spacing:.08em;border-bottom:1px solid rgba(255,255,255,.08)}
   .site-nav a.active{background:var(--gold);color:#fff}
 }
@@ -1402,6 +1408,18 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 .bz-historie-rij { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
 @media (max-width:700px) { .bz-tegels { grid-template-columns:repeat(2,1fr); } .bz-tegel-waarde { font-size:1.35rem; }  }
 
+/* ── Huurovereenkomsten ───────────────────────────────────── */
+.ho-jaar { font-family:'Cormorant Garamond',serif; font-size:1.15rem; font-weight:700; color:var(--text); margin:18px 0 6px; }
+.ho-lijst { background:var(--card); border:1px solid var(--border); border-radius:var(--r); }
+.ho-rij { display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--border); }
+.ho-rij:last-child { border-bottom:0; }
+.ho-wie { flex:1; min-width:0; }
+.ho-naam { font-weight:600; color:var(--text); font-size:.9rem; }
+.ho-sub { font-size:.75rem; color:var(--text-3); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ho-label { display:inline-block; font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:1px 6px; border-radius:3px; margin-left:6px; vertical-align:middle; background:#eee; color:#777; }
+.ho-knop { background:transparent; border:1px solid var(--border); color:var(--gold); font-size:.75rem; font-weight:600; cursor:pointer; padding:6px 12px; border-radius:4px; white-space:nowrap; }
+.ho-knop:hover { border-color:var(--gold); }
+
 /* ── Kalender ──────────────────────────────────────────────── */
 .kal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px;box-sizing:border-box;width:100%}
 .kal-dag-naam{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:6px 0}
@@ -1547,6 +1565,7 @@ select.nb-inp{appearance:auto}
   <a href="#" id="nav-boekingen"                  onclick="setNav(this);openBoekingen();sluitMenu();return false;">Boekingen</a>
   <a href="#" id="nav-nb"                         onclick="setNav(this);openNieuweBoeking();sluitMenu();return false;">Nieuwe boeking</a>
   <a href="#" id="nav-betalingen"                 onclick="setNav(this);toonBetalingen();sluitMenu();return false;">Betalingen</a>
+  <a href="#" id="nav-huurovereenkomsten"         onclick="setNav(this);toonHuurovereenkomsten();sluitMenu();return false;">Huurovereenkomsten</a>
   <a href="#" id="nav-bezetting"                  onclick="setNav(this);toonBezetting();sluitMenu();return false;">Bezetting</a>
   <a href="#" id="nav-website"                    onclick="setNav(this);toonWebsite();sluitMenu();return false;">Website</a>
   <a href="#" id="nav-uitloggen"                  onclick="doLogout();return false;">Uitloggen</a>
@@ -1860,6 +1879,29 @@ select.nb-inp{appearance:auto}
 
 <!-- ─── Betalingen ─────────────────────────────────────────── -->
 <!-- ─── Bezetting ──────────────────────────────────────────── -->
+<!-- ─── Huurovereenkomsten ─────────────────────────────────── -->
+<div id="page-huurovereenkomsten" style="display:none">
+  <div style="max-width:900px;margin:0 auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:var(--text);margin:0">Huurovereenkomsten</h2>
+        <p style="color:var(--text-3);font-size:.8rem;margin:2px 0 0">Alle verstuurde huurovereenkomsten, per jaar van aankomst</p>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button onclick="huurovereenkomstenKiezen()" style="background:transparent;border:1px solid var(--border);color:var(--text-2);font-size:.75rem;font-weight:600;cursor:pointer;padding:7px 12px;border-radius:4px">📥 PDF's toevoegen</button>
+        <button onclick="toonHuurovereenkomsten()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font-size:.7rem;font-weight:600;cursor:pointer;padding:6px 12px;border-radius:4px">↺</button>
+        <input type="file" id="ho-bestand" accept="application/pdf,.pdf" multiple style="display:none" onchange="huurovereenkomstenToevoegen(this)">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input type="search" id="ho-zoek" placeholder="Zoek op naam…" oninput="huurovereenkomstenTekenen()" style="flex:1;min-width:180px;padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:inherit;font-size:.85rem;background:var(--card);color:var(--text)">
+      <select id="ho-jaar" onchange="huurovereenkomstenTekenen()" style="padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:inherit;font-size:.85rem;background:var(--card);color:var(--text)"></select>
+    </div>
+    <div id="ho-melding" style="display:none;margin:0 0 12px"></div>
+    <div id="ho-inhoud" style="color:var(--text-3)">Laden…</div>
+  </div>
+</div>
+
 <div id="page-bezetting" style="display:none">
   <div style="max-width:1080px;margin:0 auto;padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
