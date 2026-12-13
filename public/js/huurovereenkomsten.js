@@ -96,6 +96,7 @@
           <div class="ho-sub">${esc(datumKort(b.aankomst))} – ${esc(datumKort(b.vertrek))} · ${esc(d.bestandsnaam)} · bewaard ${esc(datumKort(d.aangemaakt_op))}</div>
         </div>
         <button class="ho-knop" onclick="huurovereenkomstOpenen('${d.id}')">📄 Openen</button>
+        <button class="ho-knop ho-weg" title="Verwijderen" aria-label="Verwijderen" onclick="huurovereenkomstVerwijderen('${d.id}')">🗑️</button>
       </div>`;
     }
     html += '</div>';
@@ -123,6 +124,22 @@
       if (venster) venster.location = url; else window.location.href = url;
     } catch (e) {
       if (venster) venster.close();
+      melding('⚠ ' + esc(e.message || e), 'fout');
+    }
+  };
+
+  window.huurovereenkomstVerwijderen = async function (id) {
+    const doc = data && data.documenten.find(d => d.id === id);
+    if (!doc) return;
+    const b = doc.boekingen || {};
+    const wie = [b.voornaam, b.achternaam].filter(Boolean).join(' ') || doc.bestandsnaam;
+    if (!confirm(`Huurovereenkomst van ${wie} (${datumKort(b.aankomst)}) verwijderen?\n\nDe PDF wordt uit de app gewist en kan niet worden teruggezet. Een kopie in OneDrive blijft staan.`)) return;
+    try {
+      await window.beheerHuurovereenkomsten.verwijderen(doc);
+      await window.toonHuurovereenkomsten();
+      melding(`✓ Huurovereenkomst van ${esc(wie)} verwijderd.`, 'goed');
+    } catch (e) {
+      await window.toonHuurovereenkomsten();
       melding('⚠ ' + esc(e.message || e), 'fout');
     }
   };

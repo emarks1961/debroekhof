@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.23.0",
+      "versie": "2.0.24.0",
       "datum": "2026-12-13",
       "commit": "",
+      "wijzigingen": [
+        "Naast elke huurovereenkomst staat nu een prullenbakje om hem uit de app te verwijderen (na bevestiging); de kopie in OneDrive blijft staan."
+      ]
+    },
+    {
+      "versie": "2.0.23.0",
+      "datum": "2026-12-13",
+      "commit": "1db7d63f603a3273bfceea298a488804146a994a",
       "wijzigingen": [
         "Nieuw onderdeel Huurovereenkomsten in het menu: alle verstuurde huurovereenkomsten per jaar, met zoeken op naam en een knop om de PDF te openen.",
         "Elke nieuwe huurovereenkomst komt daar vanzelf bij zodra je de bevestiging verstuurt; hij wordt daarnaast nog steeds in OneDrive bewaard.",
