@@ -477,6 +477,19 @@
       throw new Error('Van deze overeenkomst is geen PDF bewaard');
     },
 
+    // Huurovereenkomst uit de app verwijderen: alle regels met dezelfde PDF,
+    // en de PDF zelf uit de opslag. De kopie in OneDrive blijft staan.
+    async verwijderen(doc) {
+      await start();
+      const q = sb.from('documenten').delete();
+      const { error } = doc.opslagpad ? await q.eq('opslagpad', doc.opslagpad) : await q.eq('id', doc.id);
+      dbFout(error);
+      if (doc.opslagpad) {
+        const { error: e2 } = await sb.storage.from(BUCKET).remove([doc.opslagpad]);
+        if (e2) throw new Error('Uit de lijst gehaald, maar de PDF kon niet uit de opslag worden verwijderd: ' + e2.message);
+      }
+    },
+
     // Bestaande PDF (bv. uit OneDrive) bij een boeking zetten
     async toevoegen(bestand, boeking) {
       await start();
