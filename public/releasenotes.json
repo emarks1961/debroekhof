@@ -1,9 +1,17 @@
 {
   "versies": [
     {
+      "versie": "2.0.22.1",
+      "datum": "2026-12-13",
+      "commit": "",
+      "wijzigingen": [
+        "Zet je de app op het beginscherm van je iPhone, dan krijgt hij nu het icoon van de Broekhof met de naam Broekhof beheer."
+      ]
+    },
+    {
       "versie": "2.0.22.0",
       "datum": "2026-12-09",
-      "commit": "",
+      "commit": "39856e02ac91eb8cc0314635294ca578eab640ec",
       "wijzigingen": [
         "Nieuw onderdeel Bezetting in het menu: een grafiek met per jaar een lijn voor de bezettingsgraad, per maand of per week, met daaronder de belangrijkste cijfers per jaar.",
         "De cijfers combineren de boekingen in de app met de oude boekingen uit Micazu; een periode die in allebei staat telt maar één keer.",
