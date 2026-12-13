@@ -1,9 +1,20 @@
 {
   "versies": [
     {
-      "versie": "2.0.22.1",
+      "versie": "2.0.23.0",
       "datum": "2026-12-13",
       "commit": "",
+      "wijzigingen": [
+        "Nieuw onderdeel Huurovereenkomsten in het menu: alle verstuurde huurovereenkomsten per jaar, met zoeken op naam en een knop om de PDF te openen.",
+        "Elke nieuwe huurovereenkomst komt daar vanzelf bij zodra je de bevestiging verstuurt; hij wordt daarnaast nog steeds in OneDrive bewaard.",
+        "Met de knop PDF's toevoegen zet je oudere huurovereenkomsten, bijvoorbeeld uit OneDrive, erbij; de app zoekt de boeking erbij op de aankomstdatum in de bestandsnaam.",
+        "Op de computer staat het menu nu rechts langs de rand van het scherm; op de telefoon blijft het menu achter de drie streepjes."
+      ]
+    },
+    {
+      "versie": "2.0.22.1",
+      "datum": "2026-12-13",
+      "commit": "ae605630c54e9b81644e5c7325f22a9c72d6358d",
       "wijzigingen": [
         "Zet je de app op het beginscherm van je iPhone, dan krijgt hij nu het icoon van de Broekhof met de naam Broekhof beheer."
       ]
