@@ -409,6 +409,24 @@
       return roepFunctie('website-opslaan', { inhoud });
     },
 
+    // Instellingen van de tarieven-PDF (prijzen Natuurhuisje/Micazu en
+    // commentaar per tabel), bewaard in de tabel instellingen
+    async exportLaden() {
+      await start();
+      const { data, error } = await sb.from('instellingen').select('waarde').eq('sleutel', 'tarieven_export').maybeSingle();
+      dbFout(error);
+      return (data && data.waarde) || {};
+    },
+
+    async exportOpslaan(waarde) {
+      await start();
+      const { error } = await sb.from('instellingen').upsert({
+        sleutel: 'tarieven_export', waarde,
+        omschrijving: 'Tarieven-PDF: prijzen voor Natuurhuisje en Micazu en commentaar per tabel (beheerd via Website → Tarieven → Exporteren als PDF)',
+      });
+      dbFout(error);
+    },
+
     // Agenda-koppelingen met Micazu en Natuurhuisje (iCal)
     async agendas() {
       await start();

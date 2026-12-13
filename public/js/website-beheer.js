@@ -208,7 +208,121 @@
     return doos;
   }
 
+  // ── Tarieven: eigen, overzichtelijker opmaak ───────────────────────
+  // Periodes als tabel, bijkomende kosten in een raster, last-minute op één
+  // regel, en een knop om de tarieven als PDF te exporteren.
+  const CEL = 'width:100%;padding:7px 8px;border:1.5px solid var(--border);border-radius:var(--r);font-family:Raleway,sans-serif;font-size:.85rem;color:var(--text);background:#fff;box-sizing:border-box';
+
+  function celInvoer(obj, sleutel, soort, label, opties) {
+    const e = invoer(obj, sleutel, soort, label, opties);
+    e.style.cssText = CEL + (soort === 'getal' ? ';text-align:right' : '');
+    return e;
+  }
+
+  function blok(titel, uitleg, ...inhoudBlok) {
+    return el('div', { class: 'tf-blok' },
+      el('h4', { class: 'tf-kop' }, titel),
+      uitleg ? el('p', { class: 'tf-uitleg' }, uitleg) : null,
+      ...inhoudBlok);
+  }
+
+  // Elke periode als blok van twee regels: naam bovenaan, datums en prijzen eronder
+  function periodeTabel(obj, veld) {
+    const doos = el('div');
+    const kol = Object.fromEntries(veld.kol.map(k => [k[0], k]));
+    const cel = (rij, k, klasse, label) => {
+      const [, l, s, o] = kol[k];
+      return el('div', { class: 'tf-cel ' + klasse }, el('span', { class: 'tf-mini' }, label || l), celInvoer(rij, k, s, l, o));
+    };
+    const teken = () => {
+      const lijst = obj.periodes = obj.periodes || [];
+      doos.textContent = '';
+      lijst.forEach((rij, n) => {
+        doos.append(el('div', { class: 'tf-periode' },
+          cel(rij, 'naam', 'tf-p-naam', 'Periode in de tabel'),
+          cel(rij, 'kort', 'tf-p-kort', 'Korte naam'),
+          el('div', { class: 'tf-p-knop' }, knoppen(lijst, n, teken)),
+          cel(rij, 'van', 'tf-p-van', 'Aankomst vanaf'),
+          cel(rij, 'tot', 'tf-p-tot', 'Tot (dag erna)'),
+          cel(rij, 'wissel', 'tf-p-wissel', 'Wisseldag'),
+          cel(rij, 'weekend', 'tf-p-prijs', 'Weekend €'),
+          cel(rij, 'midweek', 'tf-p-prijs', 'Midweek €'),
+          cel(rij, 'week', 'tf-p-prijs', 'Week €')));
+      });
+      doos.append(el('button', { type: 'button', class: 'add-btn', onclick: () => {
+        lijst.push(Object.fromEntries(veld.kol.map(([k, , s]) => [k, s === 'getal' ? null : '']))); markeer(); teken();
+      } }, '+ Periode toevoegen'));
+    };
+    teken();
+    return doos;
+  }
+
+  function extrasTabel(obj) {
+    const doos = el('div');
+    const teken = () => {
+      const lijst = obj.extras = obj.extras || [];
+      doos.textContent = '';
+      if (lijst.length) {
+        doos.append(el('table', { class: 'tf-tabel tf-smal' },
+          el('thead', {}, el('tr', {}, el('th', {}, 'Omschrijving'), el('th', { class: 'r' }, 'Prijs €'), el('th', {}, ''))),
+          el('tbody', {}, lijst.map((rij, n) => el('tr', {},
+            el('td', { class: 'tf-naam' }, celInvoer(rij, 'naam', 't', 'Omschrijving')),
+            el('td', { class: 'tf-getal' }, celInvoer(rij, 'prijs', 'getal', 'Prijs')),
+            el('td', { class: 'tf-acties' }, knoppen(lijst, n, teken)))))));
+      }
+      doos.append(el('button', { type: 'button', class: 'add-btn', onclick: () => {
+        lijst.push({ naam: '', prijs: null }); markeer(); teken();
+      } }, "+ Extra toevoegen"));
+    };
+    teken();
+    return doos;
+  }
+
+  function tarievenKaart(def) {
+    const obj = inhoud.tarieven = inhoud.tarieven || {};
+    const veld = v => def.velden.find(x => x.v === v);
+    const getalVeld = (v, label) => el('div', { class: 'tf-getalveld' },
+      el('label', {}, label), el('div', { class: 'tf-euro' }, el('span', {}, '€'), celInvoer(obj, v, 'getal', label)));
+
+    const lm = el('input', { type: 'checkbox', checked: obj.lastminute_aan === true, 'aria-label': 'Last-minute korting geven',
+      style: 'width:18px;height:18px;accent-color:var(--gold);flex-shrink:0',
+      onchange: e => { obj.lastminute_aan = e.target.checked; markeer(); } });
+    const klein = (v, label) => { const i = celInvoer(obj, v, 'getal', label); i.style.width = '64px'; return i; };
+
+    const body = el('div', { class: 'cat-body' },
+      el('div', { class: 'tf-exportbalk' },
+        el('span', {}, 'Tarieven als PDF, met aparte tabellen voor Natuurhuisje en Micazu.'),
+        el('button', { type: 'button', class: 'btn ghost', onclick: () => window.tarievenPreview(obj) }, '📄 Exporteren als PDF')),
+      blok('Kop en toelichting', null,
+        el('div', { class: 'field' }, el('label', {}, veld('titel').l), invoer(obj, 'titel', 't', veld('titel').l)),
+        el('div', { class: 'field', style: 'margin-bottom:0' }, el('label', {}, veld('tekst').l), invoer(obj, 'tekst', 'lang', veld('tekst').l))),
+      blok('Prijzen per periode',
+        'Prijs leeg = niet te boeken. Een periode zonder datums geldt voor alle overige dagen. Met een vaste wisseldag zijn alleen hele weken van die dag tot die dag te boeken. "Tot" is de eerste dag ná de periode.',
+        periodeTabel(obj, veld('periodes'))),
+      blok('Bijkomende kosten', null,
+        el('div', { class: 'tf-raster' },
+          getalVeld('extra_persoon', '7e persoon'),
+          getalVeld('schoonmaak', 'Eindschoonmaak'),
+          getalVeld('huisdier', 'Extra schoonmaak per huisdier'),
+          getalVeld('bedlinnen', 'Bedlinnen per persoon'),
+          getalVeld('keukenlinnen', 'Keukenlinnen per set'))),
+      blok("Overige extra's", 'Keuzelijst in de rekenhulp, bijvoorbeeld een kinderbedje.', extrasTabel(obj)),
+      blok('Last-minute korting', null,
+        el('div', { class: 'tf-lm' }, lm,
+          el('span', {}, 'Bij aankomst binnen'), klein('lastminute_weken', 'Weken'),
+          el('span', {}, 'weken'), klein('lastminute_procent', 'Procent'), el('span', {}, '% korting op de huur'))),
+      blok('Extra opmerking onder de tarieven', 'Mag leeg blijven.',
+        invoer(obj, 'opmerking', 'lang', 'Extra opmerking')));
+
+    const pijl = el('span', { style: 'color:var(--text-3)' }, '▸');
+    const kop = el('div', { class: 'cat-header', onclick: () => { body.hidden = !body.hidden; pijl.textContent = body.hidden ? '▸' : '▾'; } },
+      el('span', { style: "font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;color:var(--text)" }, def.titel), pijl);
+    body.hidden = true;
+    return el('div', { class: 'cat-card', style: 'background:var(--card)' }, kop, body);
+  }
+
   function onderdeel(def) {
+    if (def.sleutel === 'tarieven') return tarievenKaart(def);
     const obj = inhoud[def.sleutel] = inhoud[def.sleutel] || {};
     const getallen = def.velden.filter(v => v.t === 'getal');
     const body = el('div', { class: 'cat-body' });
