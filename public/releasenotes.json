@@ -1,9 +1,20 @@
 {
   "versies": [
     {
-      "versie": "2.0.24.0",
+      "versie": "2.0.25.0",
       "datum": "2026-12-13",
       "commit": "",
+      "wijzigingen": [
+        "Bij Website → Tarieven en rekenhulp is de indeling overzichtelijker: elke periode staat in een eigen blok met de prijzen naast elkaar, en de bijkomende kosten, extra's en last-minute korting hebben elk een eigen kopje.",
+        "Nieuwe knop Exporteren als PDF: een tarievenoverzicht met per kanaal (website, Natuurhuisje en Micazu) een tabel voor het verblijf en een voor de extra's.",
+        "Voor het maken van de PDF zie je een voorbeeld waarin je alle prijzen nog kunt aanpassen en onder elke tabel commentaar kunt zetten; de prijzen voor Natuurhuisje en Micazu en het commentaar worden onthouden.",
+        "De prijzen voor Natuurhuisje en Micazu kun je in één keer overnemen van de website, eventueel met een opslag in procenten op het verblijf."
+      ]
+    },
+    {
+      "versie": "2.0.24.0",
+      "datum": "2026-12-13",
+      "commit": "a857cbd2d6dfc435164202cfd1a16b1cea033ef9",
       "wijzigingen": [
         "Naast elke huurovereenkomst staat nu een prullenbakje om hem uit de app te verwijderen (na bevestiging); de kopie in OneDrive blijft staan."
       ]
