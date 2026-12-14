@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.30.0",
+      "versie": "2.0.31.0",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "Bij Nieuwsbrieven → Versturen worden onderwerp, inleiding en het aantal maanden boekingsagenda nu bewaard als concept: vanzelf tijdens het typen, of met de knop Concept opslaan.",
+        "Open je Versturen later weer, dan staat alles er nog; na het versturen blijft alleen het aantal maanden staan."
+      ]
+    },
+    {
+      "versie": "2.0.30.0",
+      "datum": "2026-12-14",
+      "commit": "38dde4a8e24c42d8e402f976d49f73f29ad7c263",
       "wijzigingen": [
         "Op de website staan bij Rondkijken 14 nieuwe foto's (buitenkant, terras, sneeuw, keuken, slaapkamers, badkamer en de IJssel), zonder dubbele.",
         "Bij elke foto op de website staat de beschrijving nu zichtbaar onderin de foto, op een donkere band zodat hij goed te lezen is."
