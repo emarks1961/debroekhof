@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.29.0",
+      "versie": "2.0.30.0",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "Op de website staan bij Rondkijken 14 nieuwe foto's (buitenkant, terras, sneeuw, keuken, slaapkamers, badkamer en de IJssel), zonder dubbele.",
+        "Bij elke foto op de website staat de beschrijving nu zichtbaar onderin de foto, op een donkere band zodat hij goed te lezen is."
+      ]
+    },
+    {
+      "versie": "2.0.29.0",
+      "datum": "2026-12-14",
+      "commit": "a5394661ff6cbd03415b3ed1021d024a05fae1b0",
       "wijzigingen": [
         "Bij Website → Tarieven kun je toeristenbelasting aanzetten en het bedrag per persoon per nacht invullen.",
         "Staat die aan, dan rekent een nieuwe boeking onder Financieel zelf de toeristenbelasting uit (personen × nachten × tarief); je kunt het bedrag nog aanpassen.",
