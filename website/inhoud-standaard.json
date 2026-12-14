@@ -54,40 +54,124 @@
     "tekst": "De woonkamer met de hoge ramen, en het erf tussen de knotlinden.",
     "fotos": [
       {
-        "src": "/img/woonkamer-ramen.jpg",
-        "breedte": 1100,
-        "hoogte": 735,
-        "alt": "Zithoek in de woonkamer bij de hoge ramen"
-      },
-      {
-        "src": "/img/zithoek.jpg",
-        "breedte": 1100,
-        "hoogte": 735,
-        "alt": "Woonkamer met twee banken, salontafel en televisie"
-      },
-      {
-        "src": "/img/tv-hoek.jpg",
-        "breedte": 1100,
-        "hoogte": 735,
-        "alt": "Leren fauteuil, antieke kist met televisie en de deur naar buiten"
-      },
-      {
-        "src": "/img/uitzicht-keuken.jpg",
-        "breedte": 1100,
-        "hoogte": 735,
-        "alt": "Uitzicht vanuit het keukenraam op het weiland"
-      },
-      {
+        "alt": "Voorkant van de boerderij tussen de knotlinden",
         "src": "/img/voorkant.jpg",
-        "breedte": 1100,
         "hoogte": 735,
-        "alt": "Voorkant van de boerderij tussen de knotlinden"
+        "breedte": 1100
       },
       {
+        "alt": "Voorgevel met groene luiken tussen de knotlinden",
+        "src": "/img/voorkant-zomer.jpg",
+        "hoogte": 1201,
+        "breedte": 1600
+      },
+      {
+        "alt": "De boerderij met het terras en het grote grasveld",
+        "src": "/img/boerderij-terras.jpg",
+        "hoogte": 1200,
+        "breedte": 1600
+      },
+      {
+        "alt": "Terras met tuintafel en stoelen aan de zijkant van het huis",
+        "src": "/img/terras-stoelen.jpg",
+        "hoogte": 1198,
+        "breedte": 1600
+      },
+      {
+        "alt": "Het erf met de knotlinden en het pad naar het bos",
+        "src": "/img/erf.jpg",
+        "hoogte": 1201,
+        "breedte": 1600
+      },
+      {
+        "alt": "De boerderij in de herfst, met picknicktafel op het grasveld",
         "src": "/img/herfst.jpg",
-        "breedte": 1100,
         "hoogte": 1466,
-        "alt": "De boerderij in de herfst, met picknicktafel op het grasveld"
+        "breedte": 1100
+      },
+      {
+        "alt": "De Broekhof in de sneeuw",
+        "src": "/img/sneeuw.jpg",
+        "hoogte": 1202,
+        "breedte": 1600
+      },
+      {
+        "alt": "Voordeur met hortensia's in manden",
+        "src": "/img/voordeur.jpg",
+        "hoogte": 1440,
+        "breedte": 1581
+      },
+      {
+        "alt": "Groene buitendeur met een bloeiende plant",
+        "src": "/img/ingang-bloemen.jpg",
+        "hoogte": 1440,
+        "breedte": 1581
+      },
+      {
+        "alt": "Woonkamer met twee banken, salontafel en televisie",
+        "src": "/img/zithoek.jpg",
+        "hoogte": 735,
+        "breedte": 1100
+      },
+      {
+        "alt": "Zithoek in de woonkamer bij de hoge ramen",
+        "src": "/img/woonkamer-ramen.jpg",
+        "hoogte": 735,
+        "breedte": 1100
+      },
+      {
+        "alt": "Leren fauteuil, antieke kist met televisie en de deur naar buiten",
+        "src": "/img/tv-hoek.jpg",
+        "hoogte": 735,
+        "breedte": 1100
+      },
+      {
+        "alt": "Open keuken met kookplaat, afzuigkap en uitzicht naar buiten",
+        "src": "/img/keuken.jpg",
+        "hoogte": 1201,
+        "breedte": 1600
+      },
+      {
+        "alt": "Keuken met inbouwkasten, combimagnetron en koelkast",
+        "src": "/img/keuken-oven.jpg",
+        "hoogte": 1198,
+        "breedte": 1600
+      },
+      {
+        "alt": "Uitzicht vanuit het keukenraam op het weiland",
+        "src": "/img/uitzicht-keuken.jpg",
+        "hoogte": 735,
+        "breedte": 1100
+      },
+      {
+        "alt": "Slaapkamer met twee bedden en een oude houten balk",
+        "src": "/img/slaapkamer-balk.jpg",
+        "hoogte": 1200,
+        "breedte": 1600
+      },
+      {
+        "alt": "Ruime slaapkamer met twee bedden en uitzicht op het groen",
+        "src": "/img/slaapkamer-gordijnen.jpg",
+        "hoogte": 1200,
+        "breedte": 1600
+      },
+      {
+        "alt": "Slaapkamer onder het schuine dak met twee bedden",
+        "src": "/img/slaapkamer-schuin.jpg",
+        "hoogte": 1200,
+        "breedte": 1600
+      },
+      {
+        "alt": "Badkamer met wastafel en douchegordijn",
+        "src": "/img/badkamer.jpg",
+        "hoogte": 1198,
+        "breedte": 1600
+      },
+      {
+        "alt": "De uiterwaarden van de IJssel, op fietsafstand",
+        "src": "/img/uiterwaarden.jpg",
+        "hoogte": 1198,
+        "breedte": 1600
       }
     ]
   },

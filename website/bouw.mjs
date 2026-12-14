@@ -77,10 +77,15 @@ function fotoSrc(f) {
   return f.src;
 }
 
-function foto(f, { klasse = 'foto', lui = true, extra = '' } = {}) {
+// Foto met de beschrijving zichtbaar eronder in beeld (figcaption); de beschrijving
+// is ook de alt-tekst. Zonder beschrijving alleen de foto.
+function foto(f, { groot = false, lui = true, extra = '' } = {}) {
   const b = Number(f.breedte) || 1100, h = Number(f.hoogte) || 735;
-  return `      <img class="${klasse}" src="${esc(fotoSrc(f))}" width="${b}" height="${h}" alt="${esc(f.alt)}"`
+  const alt = String(f.alt || '').trim();
+  const img = `<img class="foto" src="${esc(fotoSrc(f))}" width="${b}" height="${h}" alt="${esc(alt)}"`
     + (lui ? ' loading="lazy"' : '') + extra + '>';
+  return `      <figure class="fig${groot ? ' groot' : ''}">${img}`
+    + (alt ? `<figcaption aria-hidden="true"><span>${esc(alt)}</span></figcaption>` : '') + '</figure>';
 }
 
 // ── Blokken ──────────────────────────────────────────────────────────
@@ -139,7 +144,7 @@ function blokken(i) {
     'kop.titel': esc(i.kop.titel),
     'kop.intro': esc(i.kop.intro),
     'kop.fotos': hero.map((f, n) => foto(f, {
-      klasse: n === 0 ? 'foto groot' : 'foto', lui: false, extra: n === 0 ? ' fetchpriority="high"' : '',
+      groot: n === 0, lui: false, extra: n === 0 ? ' fetchpriority="high"' : '',
     })).join('\n'),
 
     'score.cijfer': esc(i.score.cijfer),
@@ -160,7 +165,7 @@ function blokken(i) {
 
     'omgeving.tekst': alineas(i.omgeving.tekst),
     'omgeving.fotos': omg.map((f, n) => foto(f, {
-      klasse: n === 0 ? 'foto groot' : 'foto', extra: f.positie ? ` style="object-position:${esc(f.positie)}"` : '',
+      groot: n === 0, extra: f.positie ? ` style="object-position:${esc(f.positie)}"` : '',
     })).join('\n'),
     'omgeving.plekken': (i.omgeving.plekken || []).filter(p => p && p.naam).map(p =>
       `      <div><span><b>${esc(p.naam)}</b><span class="klein">${esc(p.tekst)}</span></span><em>${esc(p.afstand)}</em></div>`).join('\n'),
