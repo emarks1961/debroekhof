@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.26.0",
+      "versie": "2.0.26.1",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "De nieuwsbrief gaat nu ook naar de mailinglijst met gasten van vóór de app; wie op beide lijsten staat, krijgt hem maar één keer.",
+        "Bij Versturen zie je hoeveel ontvangers uit de boekingen komen en hoeveel uit de mailinglijst."
+      ]
+    },
+    {
+      "versie": "2.0.26.0",
+      "datum": "2026-12-14",
+      "commit": "5a74aeaf55d33dbae33b30f67e0eb062dd62cf84",
       "wijzigingen": [
         "Nieuw onderdeel Nieuwsbrieven in het menu, overgenomen van Berichten in het Stuurhuis: schrijf artikelen met foto, laat de tekst nakijken en stuur ze als nieuwsbrief naar oud-gasten.",
         "Bij Versturen zie je welke artikelen meegaan en hoeveel oud-gasten hem krijgen; kijk eerst met Voorbeeld of stuur jezelf een testmail.",
