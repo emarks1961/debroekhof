@@ -2077,16 +2077,18 @@ select.nb-inp{appearance:auto}
 
     <div id="nw-versturen" style="display:none">
       <div class="nw-paneel">
-        <div class="field"><label>Onderwerp</label><input type="text" id="nw-onderwerp" placeholder="Bijv. Nieuws van De Broekhof – voorjaar 2027"></div>
-        <div class="field" style="margin-bottom:0"><label>Inleiding (na "Beste …,")</label><textarea id="nw-inleiding" rows="4" class="nw-tekstvak" placeholder="Optioneel: een korte persoonlijke inleiding"></textarea></div>
+        <div class="field"><label>Onderwerp</label><input type="text" id="nw-onderwerp" placeholder="Bijv. Nieuws van De Broekhof – voorjaar 2027" oninput="nieuwsbriefConceptGewijzigd()"></div>
+        <div class="field" style="margin-bottom:0"><label>Inleiding (na "Beste …,")</label><textarea id="nw-inleiding" rows="4" class="nw-tekstvak" placeholder="Optioneel: een korte persoonlijke inleiding" oninput="nieuwsbriefConceptGewijzigd()"></textarea></div>
       </div>
       <div class="nw-paneel"><h4 class="tf-kop">Artikelen in deze nieuwsbrief</h4><div id="nw-klaar"></div></div>
       <div class="nw-paneel"><h4 class="tf-kop">Boekingsagenda onderaan</h4>
         <div class="field" style="margin-bottom:0"><label>Automatisch toegevoegd, met de actuele bezetting. Gasten klikken op een aankomstdag en gaan verder op de website.</label>
-          <select id="nw-agenda"><option value="0">Niet meesturen</option><option value="3">3 maanden</option><option value="6" selected>6 maanden</option><option value="9">9 maanden</option><option value="12">12 maanden</option></select></div>
+          <select id="nw-agenda" onchange="nieuwsbriefConceptGewijzigd()"><option value="0">Niet meesturen</option><option value="3">3 maanden</option><option value="6" selected>6 maanden</option><option value="9">9 maanden</option><option value="12">12 maanden</option></select></div>
       </div>
       <div class="nw-paneel"><h4 class="tf-kop">Ontvangers</h4><div id="nw-ontv"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+        <span id="nw-concept-status" style="margin-right:auto;font-size:.78rem;color:var(--text-3)"></span>
+        <button type="button" class="btn ghost" onclick="nieuwsbriefConceptOpslaan()">💾 Concept opslaan</button>
         <button type="button" class="btn ghost" onclick="nieuwsbriefVoorbeeld()">👁 Voorbeeld</button>
         <button type="button" class="btn ghost" onclick="nieuwsbriefTest()">✉️ Testmail</button>
         <button type="button" class="btn primary" id="nw-verstuur" onclick="nieuwsbriefVersturen()">📨 Versturen</button>
