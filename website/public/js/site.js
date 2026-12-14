@@ -453,5 +453,24 @@ form.addEventListener('submit', async e => {
 });
 popup.addEventListener('close', () => { $('gegevens-sluit').textContent = 'Terug'; });
 
+// Link uit de nieuwsbrief: ?aankomst=2027-03-05 → die dag staat al gekozen als aankomst
+function aankomstUitLink() {
+  const d = new URLSearchParams(location.search).get('aankomst');
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d < vandaag) return;
+  const a = new Date(d + 'T12:00'), n = new Date();
+  kal.offset = Math.min(22, Math.max(0, (a.getFullYear() - n.getFullYear()) * 12 + a.getMonth() - n.getMonth()));
+  if (isBezet(d)) {
+    tekenKalender();
+    melding(`${nl(d)} is inmiddels bezet. Kies hieronder een andere datum.`, true);
+  } else if (!isWisseldag(d)) {
+    tekenKalender();
+    melding(wisselTekst(d, 'Aankomst is'), true);
+  } else {
+    kiesDatum(d);
+  }
+  const sectie = $('beschikbaarheid');
+  if (sectie) sectie.scrollIntoView({ block: 'start' });
+}
+
 tekenKalender();
-laadBezetting();
+laadBezetting().then(aankomstUitLink);
