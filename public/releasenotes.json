@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.27.1",
+      "versie": "2.0.28.0",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "In de nieuwsbrief staat per artikel nu alleen de samenvatting met daaronder \"Lees meer >>\"; die link opent het volledige artikel als webpagina.",
+        "Heeft een artikel geen samenvatting, dan komt de eerste alinea in de mail en de rest achter \"Lees meer >>\"."
+      ]
+    },
+    {
+      "versie": "2.0.27.1",
+      "datum": "2026-12-14",
+      "commit": "4d3afffc0437e55c4f5e21ce92742b8da78da3b9",
       "wijzigingen": [
         "In de boekingsagenda van de nieuwsbrief staan de maanden nu naast elkaar en schuif je opzij naar de volgende maand; je kunt tot 12 maanden meesturen (standaard 6).",
         "De uitleg boven de agenda is duidelijker: eerst de aankomstdag kiezen, daarna op de website de vertrekdag."

@@ -11,6 +11,7 @@
 //     test         { onderwerp, inleiding, naar }  → één testmail
 //     versturen    { onderwerp, inleiding }  → naar alle oud-gasten, archiveren
 //   GET|POST /api/nieuwsbrief-afmelden?e=<adres>&t=<handtekening>
+//   GET  /api/nieuwsbrief-artikel?id=<uuid>   volledig artikel (link "Lees meer >>" in de mail)
 //     afmelden via de link onder de mail (POST = één-klik-afmelden vanuit de mailapp)
 //
 // Omgevingsvariabelen: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
@@ -219,15 +220,57 @@ function agendaHtml(g) {
     </td></tr>`;
 }
 
+// In de mail per artikel alleen de samenvatting (of de eerste alinea) met "Lees meer >>";
+// de volledige tekst staat op een eigen webpagina (mailprogramma's kunnen niets inklappen).
+const artikelUrl = a => `${basisUrl()}/api/nieuwsbrief-artikel?id=${encodeURIComponent(a.id)}`;
+function artikelKort(a) {
+  const inhoud = String(a.inhoud || '').replace(/\r/g, '').trim();
+  const alineas = inhoud.split(/\n\s*\n/).filter(x => x.trim());
+  let kort, meer;
+  if (String(a.samenvatting || '').trim()) {
+    kort = tekstNaarHtml(a.samenvatting, 'margin:0 0 10px 0;line-height:1.6;color:#4a4235');
+    meer = alineas.length > 0;
+  } else {
+    kort = tekstNaarHtml(alineas[0] || '');
+    meer = alineas.length > 1;
+  }
+  const link = meer && a.id
+    ? `<p style="margin:0 0 6px 0"><a href="${esc(artikelUrl(a))}" target="_blank" style="color:#8c6d3f;font-weight:bold;text-decoration:none">Lees meer &gt;&gt;</a></p>`
+    : '';
+  const auteur = !meer && a.auteur ? `<p style="margin:0;font-size:13px;color:#8a7f70;font-style:italic">${esc(a.auteur)}</p>` : '';
+  return kort + link + auteur;
+}
+
+// Openbare pagina met het volledige artikel (link "Lees meer >>" uit de mail).
+// Alleen artikelen die verstuurd zijn of klaarstaan; het id is niet te raden.
+async function artikelPagina(req) {
+  const id = String(new URL(req.url).searchParams.get('id') || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return pagina('Artikel niet gevonden', 'Dit artikel bestaat niet (meer).');
+  const [a] = await db(`nieuwsbrief_artikelen?id=eq.${id}&or=(opnemen.eq.true,nieuwsbrief_id.not.is.null)&select=titel,auteur,samenvatting,inhoud,foto_pad`);
+  if (!a) return pagina('Artikel niet gevonden', 'Dit artikel bestaat niet (meer).');
+  return new Response(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(a.titel)} – De Broekhof</title></head>
+<body style="margin:0;background:#f5ece0;font-family:Arial,sans-serif;font-size:16px;color:#2d2921">
+<div style="max-width:660px;margin:24px auto;background:#fff;border-radius:8px;padding:24px 22px">
+  <a href="https://debroekhof.nl" style="display:inline-block;margin:0 0 14px 0"><img src="/img/logo-mail.png" width="56" height="56" alt="de Broekhof" style="border-radius:6px;display:block"></a>
+  <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:26px;margin:0 0 14px 0">${esc(a.titel)}</h1>
+  ${a.foto_pad ? `<img src="${esc(fotoUrl(a.foto_pad))}" alt="" style="display:block;width:100%;height:auto;border-radius:6px;margin:0 0 16px 0">` : ''}
+  ${a.samenvatting ? tekstNaarHtml(a.samenvatting, 'margin:0 0 14px 0;line-height:1.6;font-weight:bold;color:#4a4235') : ''}
+  ${tekstNaarHtml(a.inhoud, 'margin:0 0 14px 0;line-height:1.7')}
+  ${a.auteur ? `<p style="margin:0;font-size:14px;color:#8a7f70;font-style:italic">${esc(a.auteur)}</p>` : ''}
+  <p style="margin:26px 0 0 0;padding-top:18px;border-top:1px solid #e5dccd">
+    <a href="https://debroekhof.nl/#beschikbaarheid" style="display:inline-block;background:#8c6d3f;color:#fff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:6px">Bekijk beschikbaarheid</a>
+    &nbsp; <a href="https://debroekhof.nl" style="color:#8c6d3f">www.debroekhof.nl</a></p>
+</div></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+}
+
 function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, agenda, aanhef, afmeldUrl }) {
   const blokken = artikelen.map((a, i) => `
     <tr><td style="padding:${i ? '22px' : '6px'} 0 0 0">
       ${i ? '<div style="height:1px;line-height:1px;font-size:0;background:#e5dccd;margin:0 0 20px 0">&nbsp;</div>' : ''}
       <h2 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#2d2921;margin:0 0 10px 0">${esc(a.titel)}</h2>
       ${a.foto_pad ? `<img src="${esc(fotoUrl(a.foto_pad))}" alt="" width="620" style="display:block;width:100%;max-width:620px;height:auto;border:0;border-radius:6px;margin:0 0 12px 0">` : ''}
-      ${a.samenvatting ? tekstNaarHtml(a.samenvatting, 'margin:0 0 12px 0;line-height:1.6;font-weight:bold;color:#4a4235') : ''}
-      ${tekstNaarHtml(a.inhoud)}
-      ${a.auteur ? `<p style="margin:0;font-size:13px;color:#8a7f70;font-style:italic">${esc(a.auteur)}</p>` : ''}
+      ${artikelKort(a)}
     </td></tr>`).join('');
   const logo = basisUrl() ? `<td style="width:56px;padding:0 14px 0 0;vertical-align:middle"><img src="${esc(basisUrl())}/img/logo-mail.png" width="56" height="56" alt="de Broekhof" style="display:block;border:0;border-radius:6px"></td>` : '';
   return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(onderwerp)}</title></head>
@@ -420,6 +463,12 @@ const acties = {
 
 export default async (req) => {
   const pad = new URL(req.url).pathname;
+  if (pad.endsWith('/nieuwsbrief-artikel')) {
+    try { return await artikelPagina(req); } catch (e) {
+      console.error('[nieuwsbrief-artikel]', e);
+      return pagina('Artikel niet beschikbaar', 'Er ging iets mis. Probeer het later nog eens.');
+    }
+  }
   if (pad.endsWith('/nieuwsbrief-afmelden')) {
     try { return await afmelden(req); } catch (e) {
       console.error('[nieuwsbrief-afmelden]', e);
@@ -441,4 +490,4 @@ export default async (req) => {
   }
 };
 
-export const config = { path: ['/api/nieuwsbrief', '/api/nieuwsbrief-afmelden'] };
+export const config = { path: ['/api/nieuwsbrief', '/api/nieuwsbrief-afmelden', '/api/nieuwsbrief-artikel'] };
