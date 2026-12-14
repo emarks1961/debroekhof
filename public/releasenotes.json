@@ -1,9 +1,20 @@
 {
   "versies": [
     {
+      "versie": "2.0.26.0",
+      "datum": "2026-12-14",
+      "commit": "",
+      "wijzigingen": [
+        "Nieuw onderdeel Nieuwsbrieven in het menu, overgenomen van Berichten in het Stuurhuis: schrijf artikelen met foto, laat de tekst nakijken en stuur ze als nieuwsbrief naar oud-gasten.",
+        "Bij Versturen zie je welke artikelen meegaan en hoeveel oud-gasten hem krijgen; kijk eerst met Voorbeeld of stuur jezelf een testmail.",
+        "Onder elke nieuwsbrief staat een afmeldlink; wie zich afmeldt krijgt hem niet meer en staat in de lijst Afgemeld.",
+        "Verstuurde nieuwsbrieven staan onder Archief, met datum, aantal ontvangers en een zoekveld."
+      ]
+    },
+    {
       "versie": "2.0.25.0",
       "datum": "2026-12-13",
-      "commit": "",
+      "commit": "0ec8cb65a8c9dc2d4b5e71291f4a15f4c46d7367",
       "wijzigingen": [
         "Bij Website → Tarieven en rekenhulp is de indeling overzichtelijker: elke periode staat in een eigen blok met de prijzen naast elkaar, en de bijkomende kosten, extra's en last-minute korting hebben elk een eigen kopje.",
         "Nieuwe knop Exporteren als PDF: een tarievenoverzicht met per kanaal (website, Natuurhuisje en Micazu) een tabel voor het verblijf en een voor de extra's.",

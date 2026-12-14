@@ -527,6 +527,106 @@
     },
   };
 
+  // ── Nieuwsbrieven aan oud-gasten ─────────────────────────────────────
+  // Artikelen, archief en afmeldingen rechtstreeks in Supabase; tekst
+  // controleren, voorbeeld, testmail en versturen via /api/nieuwsbrief.
+  const NB_BUCKET = 'nieuwsbrief';
+
+  async function nieuwsbriefServer(actie, payload = {}) {
+    const { data } = await sb.auth.getSession();
+    const token = data.session && data.session.access_token;
+    if (!token) throw new NietIngelogd();
+    const res = await fetch('/api/nieuwsbrief', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(Object.assign({}, payload, { actie })),
+    });
+    if (res.status === 401) throw new NietIngelogd();
+    let json;
+    try { json = await res.json(); } catch { json = { status: 'error', message: 'HTTP ' + res.status }; }
+    if (json.status !== 'ok') throw new Error(json.message || 'Onbekende fout');
+    return json;
+  }
+
+  window.beheerNieuwsbrieven = {
+    async artikelen() {
+      await start();
+      const { data, error } = await sb.from('nieuwsbrief_artikelen').select('*')
+        .is('nieuwsbrief_id', null).order('opnemen', { ascending: false })
+        .order('volgorde', { ascending: true }).order('aangemaakt_op', { ascending: false });
+      dbFout(error);
+      return data || [];
+    },
+
+    async artikelOpslaan(a) {
+      await start();
+      const velden = {
+        titel: a.titel, auteur: a.auteur || null, samenvatting: a.samenvatting || null, inhoud: a.inhoud || null,
+        foto_pad: a.foto_pad || null, opnemen: !!a.opnemen, volgorde: Number(a.volgorde) || 1,
+        gewijzigd_op: new Date().toISOString(),
+      };
+      const q = a.id ? sb.from('nieuwsbrief_artikelen').update(velden).eq('id', a.id) : sb.from('nieuwsbrief_artikelen').insert(velden);
+      const { error } = await q;
+      dbFout(error);
+    },
+
+    async artikelVerwijderen(a) {
+      await start();
+      const { error } = await sb.from('nieuwsbrief_artikelen').delete().eq('id', a.id);
+      dbFout(error);
+      if (a.foto_pad) await sb.storage.from(NB_BUCKET).remove([a.foto_pad]);
+    },
+
+    // Verkleint de foto tot hooguit 1240 pixels breed (scherp in de mail)
+    async fotoUploaden(bestand) {
+      await start();
+      const beeld = await createImageBitmap(bestand);
+      const schaal = Math.min(1, 1240 / beeld.width);
+      const doek = document.createElement('canvas');
+      doek.width = Math.round(beeld.width * schaal); doek.height = Math.round(beeld.height * schaal);
+      doek.getContext('2d').drawImage(beeld, 0, 0, doek.width, doek.height);
+      const blob = await new Promise(ok => doek.toBlob(ok, 'image/jpeg', 0.82));
+      const naam = String(bestand.name || 'foto').replace(/\.[^.]*$/, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'foto';
+      const pad = `${new Date().toISOString().slice(0, 7)}/${naam}-${Date.now().toString(36)}.jpg`;
+      const { error } = await sb.storage.from(NB_BUCKET).upload(pad, blob, { contentType: 'image/jpeg' });
+      dbFout(error);
+      return pad;
+    },
+
+    fotoUrl(pad) {
+      return pad ? sb.storage.from(NB_BUCKET).getPublicUrl(pad).data.publicUrl : '';
+    },
+
+    async archief() {
+      await start();
+      const { data, error } = await sb.from('nieuwsbrieven')
+        .select('id, onderwerp, verzonden_op, verzonden_door, aantal_ontvangers, aantal_mislukt, nieuwsbrief_artikelen(titel)')
+        .order('verzonden_op', { ascending: false });
+      dbFout(error);
+      return data || [];
+    },
+
+    async archiefHtml(id) {
+      await start();
+      const { data, error } = await sb.from('nieuwsbrieven').select('html').eq('id', id).single();
+      dbFout(error);
+      return data.html;
+    },
+
+    async afmeldingTerugdraaien(email) {
+      await start();
+      const { error } = await sb.from('nieuwsbrief_afmeldingen').delete().eq('email', email);
+      dbFout(error);
+    },
+
+    controleer: d => nieuwsbriefServer('controleer', d),
+    ontvangers: () => nieuwsbriefServer('ontvangers'),
+    voorbeeld: d => nieuwsbriefServer('voorbeeld', d),
+    test: d => nieuwsbriefServer('test', d),
+    versturen: d => nieuwsbriefServer('versturen', d),
+  };
+
   // ── Bezetting (boekingen uit de app + historie uit de Micazu-export) ──
   // Haalt alleen datums, soort, status, aantallen en bedragen op: geen namen.
   window.beheerBezetting = {

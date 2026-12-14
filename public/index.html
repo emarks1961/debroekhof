@@ -20,6 +20,7 @@
 <script src="js/tarieven-export.js"></script>
 <script src="js/bezetting.js"></script>
 <script src="js/huurovereenkomsten.js"></script>
+<script src="js/nieuwsbrieven.js"></script>
 <script>
 // Inloggen en sessie: zie js/api.js (Supabase Auth).
 
@@ -46,7 +47,7 @@ function openNieuweBoeking() {
   toonPagina('page-nb');
 }
 function toonPagina(id) {
-  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-huurovereenkomsten','page-bezetting','page-website'].forEach(p => {
+  ['page-kalender','page-boekingen','page-nb','page-betalingen','page-huurovereenkomsten','page-nieuwsbrieven','page-bezetting','page-website'].forEach(p => {
     const el = document.getElementById(p);
     if (el) el.style.display = (p === id) ? '' : 'none';
   });
@@ -1468,6 +1469,34 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 .tx-hulp button, .tx-klein { background:transparent; border:1px solid var(--border); border-radius:4px; color:var(--text-2); font-size:.72rem; font-weight:600; cursor:pointer; padding:4px 8px; }
 .tx-label { font-family:Raleway,sans-serif; font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:2px 6px; border-radius:3px; background:var(--gold-light); color:var(--text-2); }
 
+/* ── Nieuwsbrieven ────────────────────────────────────────── */
+.nw-tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:14px; }
+.nw-tab { background:transparent; border:0; border-bottom:2px solid transparent; padding:9px 14px; font-family:Raleway,sans-serif; font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); cursor:pointer; margin-bottom:-1px; }
+.nw-tab.actief { color:var(--gold); border-bottom-color:var(--gold); }
+.nw-artikel { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:10px; margin-bottom:8px; }
+.nw-artikel img, .nw-geenfoto { width:72px; height:54px; object-fit:cover; border-radius:4px; flex-shrink:0; }
+.nw-geenfoto { display:flex; align-items:center; justify-content:center; background:var(--bg); font-size:1.4rem; }
+.nw-art-tekst { flex:1; min-width:0; }
+.nw-art-titel { font-weight:600; color:var(--text); font-size:.92rem; }
+.nw-art-sub { font-size:.76rem; color:var(--text-3); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nw-label { display:inline-block; font-size:.62rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:1px 6px; border-radius:3px; background:#eee; color:#777; margin-right:4px; }
+.nw-label.klaar { background:var(--gold-light); color:var(--text-2); }
+.nw-paneel { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:12px 14px; margin-bottom:12px; }
+.nw-tekstvak { width:100%; padding:10px 13px; border:1.5px solid var(--border); border-radius:var(--r); font-family:Raleway,sans-serif; font-size:.9rem; color:var(--text); background:#fff; resize:vertical; box-sizing:border-box; line-height:1.5; }
+.nw-klaarlijst { margin:0; padding-left:20px; font-size:.88rem; line-height:1.8; }
+.nw-ontvlijst { max-height:220px; overflow-y:auto; font-size:.8rem; margin-top:6px; border-top:1px solid var(--border); }
+.nw-ontvlijst div { padding:4px 0; border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.nw-ontvlijst span { color:var(--text-3); }
+.nw-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9000; padding:16px; overflow-y:auto; }
+.nw-voorstel { border:1px solid var(--gold); border-radius:var(--r); background:#fffdf7; padding:12px 14px; margin-top:12px; }
+.nw-vs-kop { font-weight:700; color:var(--gold); margin-bottom:6px; }
+.nw-vs-lijst { margin:0 0 8px; padding-left:18px; font-size:.8rem; color:var(--text-2); }
+.nw-vs-veld { margin-top:8px; }
+.nw-vs-label { font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-3); }
+.nw-vs-tekst { font-size:.86rem; line-height:1.55; white-space:pre-wrap; }
+.nw-vs-tekst del { color:var(--err); text-decoration:line-through; }
+.nw-vs-tekst ins { color:var(--ok); background:var(--ok-bg); text-decoration:none; }
+
 /* ── Huurovereenkomsten ───────────────────────────────────── */
 .ho-jaar { font-family:'Cormorant Garamond',serif; font-size:1.15rem; font-weight:700; color:var(--text); margin:18px 0 6px; }
 .ho-lijst { background:var(--card); border:1px solid var(--border); border-radius:var(--r); }
@@ -1628,6 +1657,7 @@ select.nb-inp{appearance:auto}
   <a href="#" id="nav-nb"                         onclick="setNav(this);openNieuweBoeking();sluitMenu();return false;">Nieuwe boeking</a>
   <a href="#" id="nav-betalingen"                 onclick="setNav(this);toonBetalingen();sluitMenu();return false;">Betalingen</a>
   <a href="#" id="nav-huurovereenkomsten"         onclick="setNav(this);toonHuurovereenkomsten();sluitMenu();return false;">Huurovereenkomsten</a>
+  <a href="#" id="nav-nieuwsbrieven"             onclick="setNav(this);toonNieuwsbrieven();sluitMenu();return false;">Nieuwsbrieven</a>
   <a href="#" id="nav-bezetting"                  onclick="setNav(this);toonBezetting();sluitMenu();return false;">Bezetting</a>
   <a href="#" id="nav-website"                    onclick="setNav(this);toonWebsite();sluitMenu();return false;">Website</a>
   <a href="#" id="nav-uitloggen"                  onclick="doLogout();return false;">Uitloggen</a>
@@ -1961,6 +1991,89 @@ select.nb-inp{appearance:auto}
     </div>
     <div id="ho-melding" style="display:none;margin:0 0 12px"></div>
     <div id="ho-inhoud" style="color:var(--text-3)">Laden…</div>
+  </div>
+</div>
+
+<!-- ─── Nieuwsbrieven ──────────────────────────────────────── -->
+<div id="page-nieuwsbrieven" style="display:none">
+  <div style="max-width:900px;margin:0 auto;padding:16px">
+    <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:var(--text);margin:0">Nieuwsbrieven</h2>
+    <p style="color:var(--text-3);font-size:.8rem;margin:2px 0 12px">Nieuws voor oud-gasten: artikelen maken, samenstellen en versturen</p>
+    <div class="nw-tabs">
+      <button type="button" class="nw-tab actief" data-tab="artikelen" onclick="toonNieuwsbrieven('artikelen')">Artikelen</button>
+      <button type="button" class="nw-tab" data-tab="versturen" onclick="toonNieuwsbrieven('versturen')">Versturen</button>
+      <button type="button" class="nw-tab" data-tab="archief" onclick="toonNieuwsbrieven('archief')">Archief</button>
+    </div>
+    <div id="nw-melding" style="display:none"></div>
+
+    <div id="nw-artikelen">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+        <button type="button" class="btn primary" onclick="nieuwsbriefArtikel()">+ Nieuw artikel</button>
+      </div>
+      <div id="nw-artikellijst"></div>
+    </div>
+
+    <div id="nw-versturen" style="display:none">
+      <div class="nw-paneel">
+        <div class="field"><label>Onderwerp</label><input type="text" id="nw-onderwerp" placeholder="Bijv. Nieuws van De Broekhof – voorjaar 2027"></div>
+        <div class="field" style="margin-bottom:0"><label>Inleiding (na "Beste …,")</label><textarea id="nw-inleiding" rows="4" class="nw-tekstvak" placeholder="Optioneel: een korte persoonlijke inleiding"></textarea></div>
+      </div>
+      <div class="nw-paneel"><h4 class="tf-kop">Artikelen in deze nieuwsbrief</h4><div id="nw-klaar"></div></div>
+      <div class="nw-paneel"><h4 class="tf-kop">Ontvangers</h4><div id="nw-ontv"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" class="btn ghost" onclick="nieuwsbriefVoorbeeld()">👁 Voorbeeld</button>
+        <button type="button" class="btn ghost" onclick="nieuwsbriefTest()">✉️ Testmail</button>
+        <button type="button" class="btn primary" id="nw-verstuur" onclick="nieuwsbriefVersturen()">📨 Versturen</button>
+      </div>
+    </div>
+
+    <div id="nw-archief" style="display:none">
+      <input type="search" id="nw-zoek" placeholder="Zoek op onderwerp of artikel…" oninput="nieuwsbriefArchiefTekenen()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:inherit;font-size:.85rem;background:var(--card);color:var(--text);margin-bottom:12px;box-sizing:border-box">
+      <div id="nw-archieflijst"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Artikel-editor -->
+<div id="nw-editor" class="nw-modal">
+  <div class="tx-doos">
+    <div class="tx-kop">
+      <h3 id="nw-ed-kop">Nieuw artikel</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn ghost" onclick="nieuwsbriefEditorSluiten()">Annuleren</button>
+        <button type="button" class="btn primary" onclick="nieuwsbriefArtikelOpslaan()">Opslaan</button>
+      </div>
+    </div>
+    <div class="tx-body" style="padding-top:14px">
+      <div id="nw-ed-melding" style="display:none"></div>
+      <div class="field"><label>Titel</label><input type="text" id="nw-ed-titel"></div>
+      <div class="field"><label>Auteur (optioneel)</label><input type="text" id="nw-ed-auteur" placeholder="Bijv. Petra"></div>
+      <div class="field"><label>Samenvatting</label><textarea id="nw-ed-samenvatting" rows="3" class="nw-tekstvak" placeholder="Korte inleiding, staat vet boven het artikel"></textarea></div>
+      <div class="field"><label>Volledige inhoud (optioneel)</label><textarea id="nw-ed-inhoud" rows="9" class="nw-tekstvak" placeholder="Lege regel = nieuwe alinea. Regels die beginnen met - worden een opsomming."></textarea></div>
+      <div class="field"><label>Foto (optioneel)</label>
+        <div id="nw-ed-foto"></div>
+        <button type="button" class="ho-knop" style="margin-top:6px" onclick="nieuwsbriefFotoKiezen()">📷 Foto kiezen</button>
+        <input type="file" id="nw-ed-bestand" accept="image/*" style="display:none" onchange="nieuwsbriefFotoGekozen(this)">
+      </div>
+      <div class="nw-paneel" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer"><input type="checkbox" id="nw-ed-opnemen" style="width:18px;height:18px;accent-color:var(--gold)"> Opnemen in de volgende nieuwsbrief</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.85rem">Volgorde <input type="number" id="nw-ed-volgorde" min="1" style="width:64px;padding:6px 8px;border:1.5px solid var(--border);border-radius:var(--r)"></label>
+        <span style="font-size:.75rem;color:var(--text-3)">1 = hoofdartikel</span>
+      </div>
+      <div id="nw-ed-voorstel" class="nw-voorstel" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn ghost" id="nw-ed-ai" onclick="nieuwsbriefControleren()">✨ Tekst controleren</button>
+        <button type="button" class="btn ghost" id="nw-ed-verwijder" style="color:var(--err);border-color:#d9b8b8" onclick="nieuwsbriefArtikelVerwijderen()">Verwijderen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Voorbeeld / archief bekijken -->
+<div id="nw-voorbeeld" class="nw-modal">
+  <div class="tx-doos" style="max-width:760px">
+    <div class="tx-kop"><h3>Nieuwsbrief</h3><button type="button" class="btn ghost" onclick="nieuwsbriefVoorbeeldSluiten()">Sluiten</button></div>
+    <iframe id="nw-voorbeeld-frame" title="Voorbeeld nieuwsbrief" style="width:100%;height:75vh;border:0;display:block;border-radius:0 0 8px 8px;background:#f5ece0"></iframe>
   </div>
 </div>
 
