@@ -5,7 +5,7 @@
 //   POST /api/nieuwsbrief  { actie, ... }   (Authorization: Bearer <Supabase-token>)
 //     controleer   titel/samenvatting/inhoud laten nakijken (Anthropic; niets opslaan)
 //     ontvangers   oud-gasten uit de boekingen plus de mailinglijst, zonder afmeldingen
-//     (voorbeeld/test/versturen: agenda_maanden 0–6 → boekingsagenda onderaan, standaard 3)
+//     (voorbeeld/test/versturen: agenda_maanden 0–12 → boekingsagenda onderaan, standaard 6)
 //     voorbeeld    { onderwerp, inleiding }  → html van de nieuwsbrief met de
 //                  klaargezette artikelen
 //     test         { onderwerp, inleiding, naar }  → één testmail
@@ -198,21 +198,23 @@ function agendaHtml(g) {
     const rijen = [];
     for (let i = 0; i < vakken.length; i += 7) rijen.push(`<tr>${vakken.slice(i, i + 7).join('')}</tr>`);
     maandenHtml += `
+      <div style="display:inline-block;vertical-align:top;width:280px;margin:0 18px 0 0;white-space:normal">
       <p style="margin:14px 0 4px 0;font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:bold;color:#2d2921">${MAANDEN[m]} ${j}</p>
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:420px;border-collapse:collapse">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:280px;border-collapse:collapse">
         <tr>${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(w => `<td style="${cel};line-height:20px;font-size:11px;color:#8a7f70">${w}</td>`).join('')}</tr>
         ${rijen.join('')}
-      </table>`;
+      </table></div>`;
   }
   const legenda = (stijl, tekst) => `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;${stijl}"></span>&nbsp;${tekst}`;
   return `
     <tr><td style="padding:22px 0 0 0">
       <div style="height:1px;line-height:1px;font-size:0;background:#e5dccd;margin:0 0 20px 0">&nbsp;</div>
       <h2 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#2d2921;margin:0 0 10px 0">Wanneer is De Broekhof nog vrij?</h2>
-      <p style="margin:0 0 6px 0;line-height:1.6">Klik op een donkere datum om op die dag aan te komen: de website opent met die datum al gekozen en u kiest daar uw vertrekdag.</p>
+      <p style="margin:0 0 6px 0;line-height:1.6">Kies eerst uw dag van aankomst (donker gekleurd), daarna opent de website en kiest u uw vertrekdag.</p>
       <p style="margin:0;font-size:12px;color:#8a7f70;line-height:1.8">
         ${legenda('background:#8c6d3f', 'aankomst mogelijk')} &nbsp; ${legenda('background:#f3ead9', 'vrij')} &nbsp; <span style="color:#bfb3a2;text-decoration:line-through">12</span>&nbsp;bezet</p>
-      ${maandenHtml}
+      ${g.maanden > 2 ? `<p style="margin:10px 0 0 0;font-size:12px;color:#8a7f70">Schuif of scroll opzij voor de volgende maanden &rarr;</p>` : ''}
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap;width:100%;max-width:620px">${maandenHtml}</div>
       <p style="margin:12px 0 0 0;font-size:12px;color:#8a7f70">Stand op ${new Date().toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'long', year: 'numeric' })}. Bekijk de actuele agenda op <a href="${WEBSITE}/#beschikbaarheid" target="_blank" style="color:#8c6d3f">debroekhof.nl</a>.</p>
     </td></tr>`;
 }
@@ -231,7 +233,7 @@ function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, agenda, aanhef, afme
   return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(onderwerp)}</title></head>
 <body style="margin:0;padding:0;background:#f5ece0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5ece0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:660px;background:#ffffff;border-radius:8px;font-family:Arial,sans-serif;font-size:15px;color:#2d2921">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:660px;table-layout:fixed;background:#ffffff;border-radius:8px;font-family:Arial,sans-serif;font-size:15px;color:#2d2921">
   <tr><td style="padding:22px 20px 0 20px">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse">
       <tr>${logo}<td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:#2d2921">${esc(onderwerp)}</td></tr>
@@ -242,7 +244,7 @@ function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, agenda, aanhef, afme
     <p style="margin:0 0 12px 0;line-height:1.6">${esc(aanhef)},</p>
     ${tekstNaarHtml(inleiding)}
   </td></tr>
-  <tr><td style="padding:0 20px 22px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${blokken}${agenda || ''}</table></td></tr>
+  <tr><td style="padding:0 20px 22px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed">${blokken}${agenda || ''}</table></td></tr>
   <tr><td style="padding:16px 20px 20px 20px;background:#faf6ee;border-radius:0 0 8px 8px;font-size:12px;line-height:1.6;color:#8a7f70;text-align:center">
     Vakantieboerderij De Broekhof · Landgoed Ekeby · <a href="https://www.debroekhof.nl" style="color:#8c6d3f">www.debroekhof.nl</a><br>
     U ontvangt deze nieuwsbrief omdat u bij ons te gast bent geweest.
@@ -255,7 +257,7 @@ const aanhefVoor = o => (o && o.voornaam ? `Beste ${o.voornaam}` : 'Beste gast')
 
 async function samenstellen(data) {
   const onderwerp = String(data.onderwerp || '').trim();
-  const maanden = Math.min(6, Math.max(0, parseInt(data.agenda_maanden ?? 3, 10) || 0));
+  const maanden = Math.min(12, Math.max(0, parseInt(data.agenda_maanden ?? 6, 10) || 0));
   const [artikelen, gegevens] = await Promise.all([
     klaargezetteArtikelen(),
     maanden ? agendaGegevens(maanden) : null,
