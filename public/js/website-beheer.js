@@ -57,6 +57,8 @@
       { v: 'lastminute_aan', l: 'Last-minute korting geven', t: 'janee' },
       { v: 'lastminute_weken', l: 'Last-minute: aankomst binnen (weken)', t: 'getal' },
       { v: 'lastminute_procent', l: 'Last-minute: korting op de huur (%)', t: 'getal' },
+      { v: 'toeristenbelasting_aan', l: 'Toeristenbelasting rekenen bij een nieuwe boeking', t: 'janee' },
+      { v: 'toeristenbelasting', l: 'Toeristenbelasting per persoon per nacht €', t: 'getal' },
       { v: 'opmerking', l: 'Extra opmerking onder de tarieven (mag leeg)', t: 'lang' },
     ] },
     { sleutel: 'beheerder', titel: 'Informatie van de beheerder (pop-up bij de rekenhulp)', velden: [
@@ -288,6 +290,9 @@
       style: 'width:18px;height:18px;accent-color:var(--gold);flex-shrink:0',
       onchange: e => { obj.lastminute_aan = e.target.checked; markeer(); } });
     const klein = (v, label) => { const i = celInvoer(obj, v, 'getal', label); i.style.width = '64px'; return i; };
+    const tb = el('input', { type: 'checkbox', checked: obj.toeristenbelasting_aan === true, 'aria-label': 'Toeristenbelasting rekenen',
+      style: 'width:18px;height:18px;accent-color:var(--gold);flex-shrink:0',
+      onchange: e => { obj.toeristenbelasting_aan = e.target.checked; markeer(); } });
 
     const body = el('div', { class: 'cat-body' },
       el('div', { class: 'tf-exportbalk' },
@@ -311,6 +316,11 @@
         el('div', { class: 'tf-lm' }, lm,
           el('span', {}, 'Bij aankomst binnen'), klein('lastminute_weken', 'Weken'),
           el('span', {}, 'weken'), klein('lastminute_procent', 'Procent'), el('span', {}, '% korting op de huur'))),
+      blok('Toeristenbelasting',
+        'Aangevinkt komt er bij elke nieuwe boeking een post Toeristenbelasting bij: personen × nachten × dit bedrag. Die telt mee in de totale huursom en dus in het restant. Bestaande boekingen veranderen niet.',
+        el('div', { class: 'tf-lm' }, tb,
+          el('span', {}, 'Rekenen, €'), klein('toeristenbelasting', 'Bedrag per persoon per nacht'),
+          el('span', {}, 'per persoon per nacht'))),
       blok('Extra opmerking onder de tarieven', 'Mag leeg blijven.',
         invoer(obj, 'opmerking', 'lang', 'Extra opmerking')));
 
