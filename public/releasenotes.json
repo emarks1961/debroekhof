@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.27.0",
+      "versie": "2.0.27.1",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "In de boekingsagenda van de nieuwsbrief staan de maanden nu naast elkaar en schuif je opzij naar de volgende maand; je kunt tot 12 maanden meesturen (standaard 6).",
+        "De uitleg boven de agenda is duidelijker: eerst de aankomstdag kiezen, daarna op de website de vertrekdag."
+      ]
+    },
+    {
+      "versie": "2.0.27.0",
+      "datum": "2026-12-14",
+      "commit": "2dba2f04a4863b4fba8c1044bc2639ad77e17461",
       "wijzigingen": [
         "Onderaan de nieuwsbrief staat nu automatisch de actuele boekingsagenda; bij Versturen kies je hoeveel maanden, of dat hij niet meegaat.",
         "Klikt een gast in de agenda op een vrije aankomstdag, dan opent de website met die datum al gekozen en kan hij direct verder met boeken."
