@@ -237,7 +237,7 @@
     try { await api().afmeldingTerugdraaien(email); await laadVersturen(); } catch (e) { melding('⚠ ' + esc(e.message || e), 'fout'); }
   };
 
-  const brief = () => ({ onderwerp: $('nw-onderwerp').value.trim(), inleiding: $('nw-inleiding').value });
+  const brief = () => ({ onderwerp: $('nw-onderwerp').value.trim(), inleiding: $('nw-inleiding').value, agenda_maanden: Number($('nw-agenda').value) });
 
   window.nieuwsbriefVoorbeeld = async function () {
     melding('');

@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.26.1",
+      "versie": "2.0.27.0",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "Onderaan de nieuwsbrief staat nu automatisch de actuele boekingsagenda; bij Versturen kies je hoeveel maanden, of dat hij niet meegaat.",
+        "Klikt een gast in de agenda op een vrije aankomstdag, dan opent de website met die datum al gekozen en kan hij direct verder met boeken."
+      ]
+    },
+    {
+      "versie": "2.0.26.1",
+      "datum": "2026-12-14",
+      "commit": "08d651358c777f6d006c06b0f659de8e72f1efea",
       "wijzigingen": [
         "De nieuwsbrief gaat nu ook naar de mailinglijst met gasten van vóór de app; wie op beide lijsten staat, krijgt hem maar één keer.",
         "Bij Versturen zie je hoeveel ontvangers uit de boekingen komen en hoeveel uit de mailinglijst."

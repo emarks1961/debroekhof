@@ -5,6 +5,7 @@
 //   POST /api/nieuwsbrief  { actie, ... }   (Authorization: Bearer <Supabase-token>)
 //     controleer   titel/samenvatting/inhoud laten nakijken (Anthropic; niets opslaan)
 //     ontvangers   oud-gasten uit de boekingen plus de mailinglijst, zonder afmeldingen
+//     (voorbeeld/test/versturen: agenda_maanden 0–6 → boekingsagenda onderaan, standaard 3)
 //     voorbeeld    { onderwerp, inleiding }  → html van de nieuwsbrief met de
 //                  klaargezette artikelen
 //     test         { onderwerp, inleiding, naar }  → één testmail
@@ -143,7 +144,80 @@ function tekstNaarHtml(tekst, stijl = 'margin:0 0 12px 0;line-height:1.6') {
   }).join('');
 }
 
-function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, aanhef, afmeldUrl }) {
+// ── Boekingsagenda: automatisch het laatste blok van de nieuwsbrief ────
+// Zelfde bezetting als de website (boekingen + Micazu/Natuurhuisje) en dezelfde
+// regels: aankomst op vrijdag of maandag, in periodes met vaste wisseldag alleen op die dag.
+// Elke dag waarop je kunt aankomen is een link naar de website, met die datum al gekozen.
+const WEBSITE = 'https://debroekhof.nl';
+const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const pad2 = n => String(n).padStart(2, '0');
+
+async function agendaGegevens(maanden) {
+  const [bez, tar] = await Promise.all([
+    fetch(`${basisUrl()}/api/beschikbaarheid`).then(r => r.json()).catch(() => null),
+    db('website_inhoud?sleutel=eq.tarieven&select=waarde').then(r => (r[0] && r[0].waarde) || {}).catch(() => ({})),
+  ]);
+  if (!bez || bez.status !== 'ok') return null;     // geen bezetting → liever geen agenda dan een verkeerde
+  const periodes = (tar.periodes || []).filter(p => p && p.naam).map(p => ({
+    van: p.van || null, tot: p.tot || null,
+    wissel: { vrijdag: 5, maandag: 1 }[String(p.wissel || '').toLowerCase()] ?? null,
+  }));
+  return { bezet: bez.bezet || [], optie: bez.optie || [], periodes, maanden };
+}
+
+function agendaHtml(g) {
+  if (!g) return '';
+  const vandaag = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+  const laatstePrijsdag = g.periodes.map(p => p.tot).filter(Boolean).sort().pop() || null;
+  const in_ = (lijst, d) => lijst.some(p => d >= p.van && d < p.tot);
+  const weekdag = d => new Date(d + 'T12:00:00Z').getUTCDay();
+  const isWisseldag = d => {
+    if (![1, 5].includes(weekdag(d))) return false;
+    const p = g.periodes.find(x => x.wissel != null && x.van && x.tot && d > x.van && d < x.tot);
+    return !p || weekdag(d) === p.wissel;
+  };
+  const cel = 'width:14.28%;padding:2px;text-align:center;font-size:13px;line-height:30px';
+  const [j0, m0] = vandaag.split('-').map(Number);
+  let maandenHtml = '';
+  for (let k = 0; k < g.maanden; k++) {
+    const j = j0 + Math.floor((m0 - 1 + k) / 12), m = (m0 - 1 + k) % 12;
+    const eersteWd = (new Date(Date.UTC(j, m, 1)).getUTCDay() + 6) % 7;
+    const dagen = new Date(Date.UTC(j, m + 1, 0)).getUTCDate();
+    const vakken = Array(eersteWd).fill(`<td style="${cel}"></td>`);
+    for (let d = 1; d <= dagen; d++) {
+      const datum = `${j}-${pad2(m + 1)}-${pad2(d)}`;
+      let inhoud;
+      if (datum < vandaag) inhoud = `<span style="color:#cfc6b8">${d}</span>`;
+      else if (in_(g.bezet, datum)) inhoud = `<span style="color:#bfb3a2;text-decoration:line-through">${d}</span>`;
+      else if (laatstePrijsdag && datum >= laatstePrijsdag) inhoud = `<span style="color:#cfc6b8">${d}</span>`;
+      else if (isWisseldag(datum)) inhoud = `<a href="${WEBSITE}/?aankomst=${datum}#beschikbaarheid" target="_blank" style="display:block;background:#8c6d3f;color:#ffffff;font-weight:bold;text-decoration:none;border-radius:4px">${d}</a>`;
+      else inhoud = `<div style="background:#f3ead9;color:#4a4235;border-radius:4px">${d}</div>`;
+      vakken.push(`<td style="${cel}">${inhoud}</td>`);
+    }
+    while (vakken.length % 7) vakken.push(`<td style="${cel}"></td>`);
+    const rijen = [];
+    for (let i = 0; i < vakken.length; i += 7) rijen.push(`<tr>${vakken.slice(i, i + 7).join('')}</tr>`);
+    maandenHtml += `
+      <p style="margin:14px 0 4px 0;font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:bold;color:#2d2921">${MAANDEN[m]} ${j}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:420px;border-collapse:collapse">
+        <tr>${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(w => `<td style="${cel};line-height:20px;font-size:11px;color:#8a7f70">${w}</td>`).join('')}</tr>
+        ${rijen.join('')}
+      </table>`;
+  }
+  const legenda = (stijl, tekst) => `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;${stijl}"></span>&nbsp;${tekst}`;
+  return `
+    <tr><td style="padding:22px 0 0 0">
+      <div style="height:1px;line-height:1px;font-size:0;background:#e5dccd;margin:0 0 20px 0">&nbsp;</div>
+      <h2 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#2d2921;margin:0 0 10px 0">Wanneer is De Broekhof nog vrij?</h2>
+      <p style="margin:0 0 6px 0;line-height:1.6">Klik op een donkere datum om op die dag aan te komen: de website opent met die datum al gekozen en u kiest daar uw vertrekdag.</p>
+      <p style="margin:0;font-size:12px;color:#8a7f70;line-height:1.8">
+        ${legenda('background:#8c6d3f', 'aankomst mogelijk')} &nbsp; ${legenda('background:#f3ead9', 'vrij')} &nbsp; <span style="color:#bfb3a2;text-decoration:line-through">12</span>&nbsp;bezet</p>
+      ${maandenHtml}
+      <p style="margin:12px 0 0 0;font-size:12px;color:#8a7f70">Stand op ${new Date().toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'long', year: 'numeric' })}. Bekijk de actuele agenda op <a href="${WEBSITE}/#beschikbaarheid" target="_blank" style="color:#8c6d3f">debroekhof.nl</a>.</p>
+    </td></tr>`;
+}
+
+function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, agenda, aanhef, afmeldUrl }) {
   const blokken = artikelen.map((a, i) => `
     <tr><td style="padding:${i ? '22px' : '6px'} 0 0 0">
       ${i ? '<div style="height:1px;line-height:1px;font-size:0;background:#e5dccd;margin:0 0 20px 0">&nbsp;</div>' : ''}
@@ -168,7 +242,7 @@ function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, aanhef, afmeldUrl })
     <p style="margin:0 0 12px 0;line-height:1.6">${esc(aanhef)},</p>
     ${tekstNaarHtml(inleiding)}
   </td></tr>
-  <tr><td style="padding:0 20px 22px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${blokken}</table></td></tr>
+  <tr><td style="padding:0 20px 22px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${blokken}${agenda || ''}</table></td></tr>
   <tr><td style="padding:16px 20px 20px 20px;background:#faf6ee;border-radius:0 0 8px 8px;font-size:12px;line-height:1.6;color:#8a7f70;text-align:center">
     Vakantieboerderij De Broekhof · Landgoed Ekeby · <a href="https://www.debroekhof.nl" style="color:#8c6d3f">www.debroekhof.nl</a><br>
     U ontvangt deze nieuwsbrief omdat u bij ons te gast bent geweest.
@@ -181,8 +255,12 @@ const aanhefVoor = o => (o && o.voornaam ? `Beste ${o.voornaam}` : 'Beste gast')
 
 async function samenstellen(data) {
   const onderwerp = String(data.onderwerp || '').trim();
-  const artikelen = await klaargezetteArtikelen();
-  return { onderwerp, inleiding: String(data.inleiding || ''), artikelen };
+  const maanden = Math.min(6, Math.max(0, parseInt(data.agenda_maanden ?? 3, 10) || 0));
+  const [artikelen, gegevens] = await Promise.all([
+    klaargezetteArtikelen(),
+    maanden ? agendaGegevens(maanden) : null,
+  ]);
+  return { onderwerp, inleiding: String(data.inleiding || ''), artikelen, agenda: agendaHtml(gegevens) };
 }
 
 function controleerKlaar(brief) {
