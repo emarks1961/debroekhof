@@ -59,6 +59,8 @@
       { sleutel: 'bedlinnen', naam: 'Bedlinnen per persoon', prijs: t.bedlinnen ?? null },
       { sleutel: 'keukenlinnen', naam: 'Keukenlinnen per set', prijs: t.keukenlinnen ?? null },
       ...(t.extras || []).filter(x => x && x.naam).map(x => ({ sleutel: 'x:' + x.naam, naam: x.naam, prijs: x.prijs ?? null })),
+      ...(t.toeristenbelasting_aan === true && t.toeristenbelasting
+        ? [{ sleutel: 'toeristenbelasting', naam: 'Toeristenbelasting per persoon per nacht', prijs: t.toeristenbelasting }] : []),
     ];
     return { verblijf, extras };
   }

@@ -5,7 +5,7 @@
 'use strict';
 
 const API = 'https://debroekhof.netlify.app/api';
-const euro = n => '€ ' + n.toLocaleString('nl-NL');
+const euro = n => '€ ' + n.toLocaleString('nl-NL', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pad = n => String(n).padStart(2, '0');
 const iso = (j, m, d) => `${j}-${pad(m + 1)}-${pad(d)}`;
 const vandaag = (() => { const n = new Date(); return iso(n.getFullYear(), n.getMonth(), n.getDate()); })();
@@ -275,6 +275,8 @@ const verblijf = (function () {
     const ovTekst = gekozen.map(x => (x.aantal > 1 ? `${x.aantal}× ` : '') + x.naam).join(', ');
     tekenExtras();
     const schoon = P.schoonmaak + st.dieren * P.huisdier;
+    // Toeristenbelasting: personen × nachten × tarief (alleen als die bij Tarieven aan staat)
+    const toerist = h && P.toeristenbelasting ? Math.round(st.pers * nachten(a, v) * P.toeristenbelasting * 100) / 100 : 0;
 
     $('s-huur-label').textContent = h ? `Huur (${h.tekst})` : 'Huur';
     $('s-huur').textContent = h ? euro(h.totaal) : '–';
@@ -287,9 +289,12 @@ const verblijf = (function () {
     toon('r-overig', ovBedrag || ovTekst);
     $('s-overig-label').textContent = ovTekst ? `Overige extra's: ${ovTekst}` : "Overige extra's";
     $('s-overig').textContent = euro(ovBedrag);
+    toon('r-toerist', toerist);
+    $('s-toerist-label').textContent = `Toeristenbelasting (${st.pers} ${st.pers === 1 ? 'persoon' : 'personen'} × ${h ? nachten(a, v) : 0} nachten)`;
+    $('s-toerist').textContent = euro(toerist);
     $('s-schoon-label').textContent = st.dieren ? `Eindschoonmaak (met ${st.dieren} ${st.dieren === 1 ? 'huisdier' : 'huisdieren'})` : 'Eindschoonmaak';
     $('s-schoon').textContent = euro(schoon);
-    const totaal = h ? h.totaal - korting + extra + bed + keuken + ovBedrag + schoon : null;
+    const totaal = h ? Math.round((h.totaal - korting + extra + bed + keuken + ovBedrag + toerist + schoon) * 100) / 100 : null;
     $('s-totaal').textContent = h ? euro(totaal) : '–';
     $('boeken').disabled = !h;
 
@@ -304,6 +309,7 @@ const verblijf = (function () {
         bed ? `bedlinnen ${sets(st.bed)}: ${euro(bed)}` : '',
         keuken ? `keukenlinnen ${sets(st.keuken)}: ${euro(keuken)}` : '',
         ovBedrag || ovTekst ? `overige extra's${ovTekst ? ' (' + ovTekst + ')' : ''}: ${euro(ovBedrag)}` : '',
+        toerist ? `toeristenbelasting: ${euro(toerist)}` : '',
         `eindschoonmaak: ${euro(schoon)}`,
         `totaal: ${euro(totaal)}`,
       ].filter(Boolean).join(' · '),
