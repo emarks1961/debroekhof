@@ -203,9 +203,53 @@
   // ── Versturen ────────────────────────────────────────────────────────
   let ontvangersData = null;
 
+  // ── Concept: onderwerp, inleiding en maanden agenda blijven bewaard ──
+  // Wordt vanzelf opgeslagen tijdens het typen en met de knop Concept opslaan;
+  // bij het openen van Versturen weer ingevuld. Na versturen blijft alleen het
+  // aantal maanden staan.
+  let conceptGeladen = false;
+  let conceptTimer = null;
+  const tijd = d => d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  function conceptStatus(tekst) { const el = $('nw-concept-status'); if (el) el.textContent = tekst || ''; }
+
+  async function conceptLaden() {
+    if (conceptGeladen) return;
+    try {
+      const c = await api().conceptLaden();
+      conceptGeladen = true;
+      if (!c) return;
+      // Niet overschrijven wat er al staat (bijv. als je net was begonnen)
+      if (!$('nw-onderwerp').value && c.onderwerp) $('nw-onderwerp').value = c.onderwerp;
+      if (!$('nw-inleiding').value && c.inleiding) $('nw-inleiding').value = c.inleiding;
+      if (c.agenda_maanden != null && [...$('nw-agenda').options].some(o => o.value === String(c.agenda_maanden))) $('nw-agenda').value = String(c.agenda_maanden);
+      if (c.opgeslagen_op) conceptStatus(`Concept van ${datum(c.opgeslagen_op)} ${tijd(new Date(c.opgeslagen_op))}`);
+    } catch (e) { conceptStatus('⚠ Concept laden mislukt: ' + (e.message || e)); }
+  }
+
+  async function conceptBewaren(handmatig) {
+    clearTimeout(conceptTimer);
+    if (!conceptGeladen) return;   // nog niet geladen: niet over het bewaarde concept heen schrijven
+    try {
+      const nu = new Date();
+      await api().conceptOpslaan({ ...brief(), opgeslagen_op: nu.toISOString() });
+      conceptStatus(`✓ Concept opgeslagen om ${tijd(nu)}`);
+      if (handmatig) melding('✓ Concept opgeslagen. Het staat er de volgende keer weer.', 'goed');
+    } catch (e) {
+      conceptStatus('⚠ Concept niet opgeslagen');
+      if (handmatig) melding('⚠ ' + esc(e.message || e), 'fout');
+    }
+  }
+  window.nieuwsbriefConceptOpslaan = () => conceptBewaren(true);
+  window.nieuwsbriefConceptGewijzigd = function () {
+    clearTimeout(conceptTimer);
+    conceptStatus('Wijzigingen nog niet opgeslagen…');
+    conceptTimer = setTimeout(() => conceptBewaren(false), 1500);
+  };
+
   async function laadVersturen() {
     $('nw-klaar').textContent = 'Laden…';
     $('nw-ontv').textContent = 'Laden…';
+    conceptLaden();
     try {
       artikelen = await api().artikelen();
       const klaar = artikelen.filter(a => a.opnemen).sort((a, b) => a.volgorde - b.volgorde);
@@ -271,6 +315,7 @@
     try {
       const r = await api().versturen(b);
       $('nw-onderwerp').value = ''; $('nw-inleiding').value = '';
+      await conceptBewaren(false);   // onderwerp en inleiding leeg, maanden agenda blijft
       await laadVersturen();
       melding(`✓ Nieuwsbrief verstuurd naar ${r.verzonden} oud-gasten.${r.mislukt ? ` ${r.mislukt} mislukt: ${esc(r.fouten.join('; '))}` : ''} Je vindt hem terug onder Archief.`, r.mislukt ? 'fout' : 'goed');
     } catch (e) { melding('⚠ ' + esc(e.message || e), 'fout'); }

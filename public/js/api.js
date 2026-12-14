@@ -551,6 +551,24 @@
   }
 
   window.beheerNieuwsbrieven = {
+    // Concept van de volgende nieuwsbrief (onderwerp, inleiding, maanden agenda),
+    // bewaard in de tabel instellingen zodat het er de volgende keer nog staat
+    async conceptLaden() {
+      await start();
+      const { data, error } = await sb.from('instellingen').select('waarde').eq('sleutel', 'nieuwsbrief_concept').maybeSingle();
+      dbFout(error);
+      return (data && data.waarde) || null;
+    },
+
+    async conceptOpslaan(waarde) {
+      await start();
+      const { error } = await sb.from('instellingen').upsert({
+        sleutel: 'nieuwsbrief_concept', waarde,
+        omschrijving: 'Concept van de volgende nieuwsbrief: onderwerp, inleiding en aantal maanden boekingsagenda (Nieuwsbrieven → Versturen)',
+      });
+      dbFout(error);
+    },
+
     async artikelen() {
       await start();
       const { data, error } = await sb.from('nieuwsbrief_artikelen').select('*')
