@@ -58,7 +58,7 @@ const esc = s => String(s ?? '')
 
 const bedrag = n => (n === null || n === undefined || n === '' || isNaN(Number(n)))
   ? null : Number(n);
-const euro = n => '€ ' + Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+const euro = n => '€ ' + Number(n).toLocaleString('nl-NL', Number.isInteger(Number(n)) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const alineas = (tekst, klasse = 'zacht') => String(tekst || '')
   .split(/\n\s*\n/).map(a => a.trim()).filter(Boolean)
@@ -94,6 +94,10 @@ function blokken(i) {
     .filter(x => x && String(x.naam || '').trim() && bedrag(x.prijs) !== null)
     .map(x => ({ naam: String(x.naam).trim(), prijs: bedrag(x.prijs) }));
 
+  // Toeristenbelasting (optioneel): per persoon per nacht
+  const tbAan = t.toeristenbelasting_aan === true || t.toeristenbelasting_aan === 'ja';
+  const tb = tbAan ? (bedrag(t.toeristenbelasting) || 0) : 0;
+
   const extra = [
     ['7e persoon', `${euro(t.extra_persoon)}`],
     ['Eindschoonmaak, ter plaatse', `${euro(t.schoonmaak)}`],
@@ -101,6 +105,7 @@ function blokken(i) {
     ['Bedlinnen', `${euro(t.bedlinnen)} p.p.`],
     ['Keukenlinnen', `${euro(t.keukenlinnen)} per set`],
     ...extras.map(x => [x.naam, euro(x.prijs)]),
+    ...(tb ? [['Toeristenbelasting', `${euro(tb)} p.p. per nacht`]] : []),
   ].map(([naam, prijs]) => `<li><span>${esc(naam)}</span><b>${esc(prijs)}</b></li>`).join('\n');
 
   const lmAan = t.lastminute_aan === true || t.lastminute_aan === 'ja';
@@ -122,6 +127,7 @@ function blokken(i) {
     keukenlinnen: Number(t.keukenlinnen) || 0,
     schoonmaak: Number(t.schoonmaak) || 0,
     huisdier: Number(t.huisdier) || 0,
+    toeristenbelasting: tb,
     lastminute: lastminute ? { weken: lmWeken, procent: lmProcent } : null,
   };
 

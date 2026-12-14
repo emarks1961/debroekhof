@@ -104,6 +104,7 @@
       huurprijs:   bedragTekst(r.huurprijs),
       schoonmaak:  bedragTekst(r.schoonmaak),
       extras:      bedragTekst(r.extras),
+      toeristenbelasting: bedragTekst(r.toeristenbelasting ?? 0),
       totaal:      bedragTekst(r.totaal),
       aanbetaling: bedragTekst(r.aanbetaling),
       restant:     bedragTekst(r.restant),
@@ -134,7 +135,7 @@
     };
   }
 
-  // Rij (28 kolommen, zelfde volgorde als de oude Sheet) → database-record
+  // Rij (35 kolommen, zelfde volgorde als de oude Sheet) → database-record
   function rijNaarRecord(rij) {
     if (!Array.isArray(rij)) throw new Error('Geen geldige boekingsgegevens');
     const aankomst = nlNaarISO(rij[2]);
@@ -179,6 +180,7 @@
       prijs_overige_extras: getal(rij[29]),
       bruto_huurprijs:      rij[30] === undefined || rij[30] === '' ? getal(rij[11]) : getal(rij[30]),
       lastminute_korting:   getal(rij[31]),
+      toeristenbelasting:   getal(rij[34]),
     };
   }
 

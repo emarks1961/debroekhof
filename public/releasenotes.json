@@ -1,9 +1,21 @@
 {
   "versies": [
     {
-      "versie": "2.0.28.0",
+      "versie": "2.0.29.0",
       "datum": "2026-12-14",
       "commit": "",
+      "wijzigingen": [
+        "Bij Website → Tarieven kun je toeristenbelasting aanzetten en het bedrag per persoon per nacht invullen.",
+        "Staat die aan, dan rekent een nieuwe boeking onder Financieel zelf de toeristenbelasting uit (personen × nachten × tarief); je kunt het bedrag nog aanpassen.",
+        "De toeristenbelasting telt mee in de totale huursom en wordt met het restant betaald; in de huurovereenkomst staat hij als aparte post.",
+        "Bestaande boekingen veranderen niet; bij een boeking via Natuurhuisje wordt het bedrag uit de PDF van Natuurhuisje overgenomen.",
+        "Op www.debroekhof.nl staat de toeristenbelasting dan ook bij de extra kosten en rekent de rekenhulp hem mee in het totaal; ook de tarieven-PDF heeft er een regel voor."
+      ]
+    },
+    {
+      "versie": "2.0.28.0",
+      "datum": "2026-12-14",
+      "commit": "a2da7fac8ee03d9084e1b117b937e3d4c01f5e9c",
       "wijzigingen": [
         "In de nieuwsbrief staat per artikel nu alleen de samenvatting met daaronder \"Lees meer >>\"; die link opent het volledige artikel als webpagina.",
         "Heeft een artikel geen samenvatting, dan komt de eerste alinea in de mail en de rest achter \"Lees meer >>\"."

@@ -242,6 +242,7 @@
 
       kopje('Bedragen');
       rij('Huursom', nietNul(v('Bruto huurprijs')) ? `${nietNul(v('Bruto huurprijs'))} (via Natuurhuisje)` : '');
+      rij('Toeristenbelasting', nietNul(v('Toeristenbelasting')) ? `${nietNul(v('Toeristenbelasting'))} (via Natuurhuisje)` : '');
       rij('Borg', nietNul(v('Borg')) ? `${nietNul(v('Borg'))} (via Natuurhuisje)` : '');
       rij('Schoonmaak', schoonmaak && getal(schoonmaak) ? `${euro(schoonmaak)} (te betalen aan de Broekhof)` : '');
       if (v('Toelichting')) { kopje('Toelichting'); alinea(v('Toelichting'), { vet: true }); }
@@ -333,6 +334,11 @@
     if (getal(v("Prijs extra's")) > 0 || extraRegels.length) {
       rij("Extra's", [euro(v("Prijs extra's")), ...extraRegels, 'Vooruitbetaling samen met de huurprijs']);
     }
+    // Toeristenbelasting: aparte post, hoort bij de huursom (oude boekingen: geen regel)
+    const toeristenbelasting = getal(v('Toeristenbelasting'));
+    if (toeristenbelasting > 0) {
+      rij('Toeristenbelasting', [euro(toeristenbelasting), v('Toeristenbelasting uitleg'), 'Vooruitbetaling samen met de huurprijs'].filter(Boolean));
+    }
     const borg = getal(v('Borg'));
     // Oude boekingen: borg in de aanbetaling; nieuwe: borg in het restant
     const aanbetalingZonder = window.aanbetalingZonderBorg(getal(v('Aanbetaling')), borg, getal(v("Huurprijs excl. schoonmaak en extra's")));
@@ -352,7 +358,7 @@
     // Betaling: zelfde tekst voor gewone en last-minute boekingen (tekst van Eric, 9-12-2026)
     const aanbetalingBedrag = getal(v('Aanbetaling')), restantBedrag = getal(v('Restant betaling huursom'));
     blok('Betaling', [
-      [`De huurprijs inclusief extra’s bedraagt ${euro(aanbetalingBedrag + restantBedrag)}. Dit bedrag is exclusief schoonmaak en inclusief extra’s${borg > 0 ? ' en borg' : ''}.`],
+      [`De huurprijs inclusief extra’s bedraagt ${euro(aanbetalingBedrag + restantBedrag)}. Dit bedrag is exclusief schoonmaak en inclusief ${['extra’s', toeristenbelasting > 0 ? 'toeristenbelasting' : '', borg > 0 ? 'borg' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' en $1')}.`],
       // Last-minute (aankomst binnen 5 weken): alles in één keer (tekst van Eric, 9-12-2026)
       ...(kort ? [
         ['Wij ontvangen het totale bedrag voor deze last-minute boeking graag ', ['voor aanvang van de huurperiode'], ' en ',
@@ -413,7 +419,7 @@
       ['–  van 14 tot 7 dagen voor de dag van aankomst: 75% van de totale reissom (', [euro(ab * 3)], ')'],
       ['–  van 7 dagen tot de dag van aankomst: 100% van de totale reissom (', [euro(ab * 4)], ')'],
       ['–  annulering op of na de dag van aankomst: 100% van de totale reissom plus kosten voor schoonmaak en extra’s (',
-        [euro(getal(v('Totale huursom')) + getal(v('Prijs schoonmaak')))], ')'],
+        [euro(getal(v('Totale huursom')) - toeristenbelasting + getal(v('Prijs schoonmaak')))], ')'],
     ]);
 
     blok('Sleutels', [

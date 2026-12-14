@@ -40,6 +40,9 @@ function openNieuweBoeking() {
   huidigVerwerking = 'opslaan';
   document.querySelectorAll('.nb-menu-opt').forEach(b => b.classList.remove('geselecteerd'));
   if (document.getElementById('nb-form')) resetFormulier();
+  // Tarief toeristenbelasting vers ophalen (kan net bij Website zijn gewijzigd)
+  kalTarieven = null;
+  laadKalTarieven().then(() => { if (!bewerkRijnr && document.getElementById('nb-form')) nbBerekenTotaal(); });
   const suc = document.getElementById('nb-success');
   const err = document.getElementById('nb-error');
   if (suc) suc.style.display = 'none';
@@ -96,18 +99,66 @@ function nbBerekenHuur() {
   document.getElementById('nb-huurprijs').value = bruto ? huur : '';
   nbBerekenTotaal();
 }
+// ── Toeristenbelasting ───────────────────────────────────────────────
+// Tarief per persoon per nacht staat (optioneel) bij Website → Tarieven.
+// Een nieuwe boeking rekent het bedrag zelf uit; een bestaande boeking houdt
+// het bedrag dat erin staat (boekingen van vóór deze regeling dus € 0).
+let nbToeristAuto = true;   // false zodra het bedrag met de hand is aangepast
+function nbToeristTarief() {
+  const t = (typeof kalTarieven !== 'undefined' && kalTarieven) || {};
+  if (!(t.toeristenbelasting_aan === true || t.toeristenbelasting_aan === 'ja')) return 0;
+  return parseFloat(String(t.toeristenbelasting ?? '').replace(',', '.')) || 0;
+}
+function nbNachten() {
+  const a = document.getElementById('nb-aankomst').value, v = document.getElementById('nb-vertrek').value;
+  if (!a || !v) return 0;
+  return Math.max(0, Math.round((new Date(v + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000));
+}
+function nbBerekenToeristenbelasting() {
+  if (!nbToeristAuto || nbBron === 'natuurhuisje') return;
+  const p = parseInt(document.getElementById('nb-personen').value) || 0;
+  const tarief = nbToeristTarief();
+  document.getElementById('nb-toeristenbelasting').value = tarief ? Math.round(p * nbNachten() * tarief * 100) / 100 : 0;
+}
+// Personen of datums gewijzigd: opnieuw uitrekenen bij een nieuwe boeking, of bij
+// een bestaande boeking die al toeristenbelasting had
+function nbToeristWijziging() {
+  const huidig = parseFloat(document.getElementById('nb-toeristenbelasting').value) || 0;
+  if (!bewerkRijnr || huidig > 0) nbBerekenToeristenbelasting();
+  nbBerekenTotaal();
+}
+// "6 personen × 7 nachten × € 2,10" voor huurovereenkomst en scherm
+function nbToeristUitleg() {
+  const bedrag = parseFloat(document.getElementById('nb-toeristenbelasting').value) || 0;
+  const p = parseInt(document.getElementById('nb-personen').value) || 0, n = nbNachten();
+  if (!bedrag || !p || !n) return '';
+  const tarief = Math.round(bedrag / (p * n) * 100) / 100;
+  const fmt = x => x.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${p} ${p === 1 ? 'persoon' : 'personen'} × ${n} ${n === 1 ? 'nacht' : 'nachten'} × € ${fmt(tarief)}`;
+}
+function nbToeristSub() {
+  const sub = document.getElementById('nb-tb-sub');
+  if (!sub) return;
+  const tarief = nbToeristTarief();
+  sub.textContent = nbBron === 'natuurhuisje' ? 'via Natuurhuisje'
+    : tarief ? `€ ${tarief.toLocaleString('nl-NL', { minimumFractionDigits: 2 })} p.p.p.n.` : 'staat uit bij Tarieven';
+}
 function nbBerekenTotaal() {
+  // Nieuwe boeking: toeristenbelasting meteen meerekenen (ook na inlezen van een aanvraag of import)
+  if (!bewerkRijnr) nbBerekenToeristenbelasting();
+  nbToeristSub();
   const h = parseFloat(document.getElementById('nb-huurprijs').value) || 0;
   const x = parseFloat(document.getElementById('nb-extras').value) || 0;
   const b = parseFloat(document.getElementById('nb-borg').value) || 0;
-  // Totale huursom excl. schoonmaak
-  const tot = h + x;
+  const tb = parseFloat(document.getElementById('nb-toeristenbelasting').value) || 0;
+  // Totale huursom excl. schoonmaak, incl. extra's en toeristenbelasting
+  const tot = Math.round((h + x + tb) * 100) / 100;
   document.getElementById('nb-totaal').value = tot > 0 ? tot.toFixed(2) : '';
   // Aanbetaling = 25% van de huurprijs (excl. schoonmaak, extra's en borg),
   // afgerond op een hele euro
   const aanbetaling = Math.round(h * 0.25);
   document.getElementById('nb-aanbetaling').value = tot > 0 ? aanbetaling : '';
-  // Restant = de rest van de totale huursom (huurprijs + extra's) plus de borg
+  // Restant = de rest van de totale huursom (huurprijs + extra's + toeristenbelasting) plus de borg
   const restant = Math.round((tot - aanbetaling + b) * 100) / 100;
   document.getElementById('nb-restant').value = tot > 0 ? restant : '';
 }
@@ -615,9 +666,10 @@ async function voerActieUit(actieType) {
     g('nb-email'), '', g('nb-code'), checkin, checkout,        // 23-27
     g('nb-overig'), g('nb-overig-prijs'), g('nb-bruto'), g('nb-korting'), // 28-31
     soort, soort === 'optie' ? g('nb-optie-tot') : '',        // 32-33
+    g('nb-toeristenbelasting'),                                // 34
   ];
   // Blokkering: alleen periode en reden, verder niets
-  if (blokkering) [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 28, 29, 30, 31].forEach(i => { rij[i] = ''; });
+  if (blokkering) [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 28, 29, 30, 31, 34].forEach(i => { rij[i] = ''; });
 
   // PDF placeholders
   const placeholders = {
@@ -646,6 +698,8 @@ async function voerActieUit(actieType) {
     'Last-minute korting':      g('nb-korting') || '0',
     "Overige extra's":          g('nb-overig'),
     "Prijs overige extra's":    g('nb-overig-prijs') || '0',
+    'Toeristenbelasting':       g('nb-toeristenbelasting') || '0',
+    'Toeristenbelasting uitleg': nbToeristUitleg(),
     'Totale huursom':           g('nb-totaal'),
     'Aanbetaling':              g('nb-aanbetaling'),
     'Restant betaling huursom': g('nb-restant'),
@@ -898,6 +952,12 @@ async function vulAanUitMicazuPdf(input) {
     vul('nb-email', g.email, 'e-mail');
     vul('nb-aanhef', raadAanhef(el('nb-voornaam').value), 'aanhef');
     if (g.bron === 'natuurhuisje') {
+      // Toeristenbelasting: het bedrag van Natuurhuisje (die int het), niet zelf uitrekenen
+      nbToeristAuto = false;
+      if (el('nb-toeristenbelasting').value !== (g.toeristenbelasting || '0')) {
+        el('nb-toeristenbelasting').value = g.toeristenbelasting || '0';
+        if (g.toeristenbelasting) gevuld.push('toeristenbelasting');
+      }
       vul('nb-personen', g.personen, 'personen');
       if (g.huisdieren && (el('nb-huisdieren').value || '0') === '0') {
         el('nb-huisdieren').value = g.huisdieren; gevuld.push('huisdieren');
@@ -926,7 +986,6 @@ async function vulAanUitMicazuPdf(input) {
       : '✓ Alle gegevens uit de PDF stonden al in de boeking.';
     if (g.bron === 'natuurhuisje') {
       const extra = [g.boekingsnummer && `boekingscode ${g.boekingsnummer}`, g.gezelschap,
-        g.toeristenbelasting && `toeristenbelasting € ${g.toeristenbelasting}`,
         g.servicekosten && `servicekosten € ${g.servicekosten}`].filter(Boolean);
       if (extra.length) succEl.innerHTML += `<br><span style="font-weight:400">Ook in de PDF: ${extra.join(', ')}.</span>`;
     }
@@ -1046,7 +1105,7 @@ function stelAnnuleringskostenVoor() {
   let kosten = ab, uitleg = 'de aanbetaling';
   if (aankomst && annuleer) {
     const d = Math.round((aankomst - annuleer) / 86400000);
-    if (d <= 0) { kosten = getalNb('nb-totaal') + getalNb('nb-schoonmaak'); uitleg = 'huursom met extra\'s en schoonmaak, geannuleerd op of na de aankomstdag'; }
+    if (d <= 0) { kosten = getalNb('nb-totaal') - getalNb('nb-toeristenbelasting') + getalNb('nb-schoonmaak'); uitleg = 'huursom met extra\'s en schoonmaak, geannuleerd op of na de aankomstdag'; }
     else if (d < 7) { kosten = ab * 4; uitleg = `100% (4× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
     else if (d < 14) { kosten = ab * 3; uitleg = `75% (3× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
     else if (d < 28) { kosten = ab * 2; uitleg = `50% (2× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
@@ -1124,6 +1183,8 @@ function resetFormulier() {
   document.getElementById('nb-korting').value    = '0';
   document.getElementById('nb-overig-prijs').value = '0';
   document.getElementById('nb-schoonmaak').value = '90';
+  document.getElementById('nb-toeristenbelasting').value = '0';
+  nbToeristAuto = true;
   bewerkRijnr = null;
   nbOrigineleSoort = null;
   nbBewerkt = null;
@@ -1773,8 +1834,8 @@ select.nb-inp{appearance:auto}
   <div class="nb-sectie" id="nb-periode-sectie">
     <div class="nb-sectie-titel">Periode</div>
     <div class="nb-rij">
-      <div class="nb-veld"><label class="nb-lbl">Aankomstdatum *</label><input class="nb-inp" type="date" id="nb-aankomst" required></div>
-      <div class="nb-veld"><label class="nb-lbl">Vertrekdatum *</label><input class="nb-inp" type="date" id="nb-vertrek" required></div>
+      <div class="nb-veld"><label class="nb-lbl">Aankomstdatum *</label><input class="nb-inp" type="date" id="nb-aankomst" required onchange="nbToeristWijziging()"></div>
+      <div class="nb-veld"><label class="nb-lbl">Vertrekdatum *</label><input class="nb-inp" type="date" id="nb-vertrek" required onchange="nbToeristWijziging()"></div>
     </div>
     <div class="nb-rij">
       <div class="nb-veld"><label class="nb-lbl">Check-in tijd</label><input class="nb-inp" type="time" id="nb-checkin" value="16:00"></div>
@@ -1828,7 +1889,7 @@ select.nb-inp{appearance:auto}
   <div class="nb-sectie">
     <div class="nb-sectie-titel">Verblijf</div>
     <div class="nb-rij">
-      <div class="nb-veld"><label class="nb-lbl">Personen *</label><input class="nb-inp" type="number" id="nb-personen" min="1" max="12" required></div>
+      <div class="nb-veld"><label class="nb-lbl">Personen *</label><input class="nb-inp" type="number" id="nb-personen" min="1" max="12" required oninput="nbToeristWijziging()"></div>
       <div class="nb-veld"><label class="nb-lbl">Huisdieren</label><input class="nb-inp" type="number" id="nb-huisdieren" min="0" value="0" oninput="nbBerekenSchoonmaak()"></div>
     </div>
     <div class="nb-rij">
@@ -1861,7 +1922,8 @@ select.nb-inp{appearance:auto}
       <div class="nb-veld"><label class="nb-lbl">Huurprijs excl. schoonmaak (€) <span class="nb-sub">bruto − korting</span></label><input class="nb-inp" type="number" id="nb-huurprijs" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Borg (€)</label><input class="nb-inp" type="number" id="nb-borg" min="0" step="0.01" oninput="nbBerekenTotaal()"></div>
       <div class="nb-veld"><label class="nb-lbl">Prijs extra's (€)</label><input class="nb-inp" type="number" id="nb-extras" min="0" step="0.01" value="0" oninput="nbBerekenTotaal()"></div>
-      <div class="nb-veld"><label class="nb-lbl">Totale huursom (€) <span class="nb-sub">excl. schoonmaak</span></label><input class="nb-inp" type="number" id="nb-totaal" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
+      <div class="nb-veld"><label class="nb-lbl">Toeristenbelasting (€) <span class="nb-sub" id="nb-tb-sub"></span></label><input class="nb-inp" type="number" id="nb-toeristenbelasting" min="0" step="0.01" value="0" oninput="nbToeristAuto = false; nbBerekenTotaal()"></div>
+      <div class="nb-veld"><label class="nb-lbl">Totale huursom (€) <span class="nb-sub">excl. schoonmaak, incl. toeristenbelasting</span></label><input class="nb-inp" type="number" id="nb-totaal" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Aanbetaling (€) <span class="nb-sub">25% van huurprijs</span></label><input class="nb-inp" type="number" id="nb-aanbetaling" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Restant (€) <span class="nb-sub">rest + borg</span></label><input class="nb-inp" type="number" id="nb-restant" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Prijs schoonmaak (€) <span class="nb-sub">€90 + €10/huisdier</span></label><input class="nb-inp" type="number" id="nb-schoonmaak" min="0" step="0.01" value="90" oninput="nbBerekenTotaal()"></div>
@@ -3145,6 +3207,8 @@ async function genereerHuurovereenkomst() {
     'Huurprijs excl. schoonmaak en extra\'s': g('nb-huurprijs'),
     'Borg':                     g('nb-borg') || '0',
     'Prijs schoonmaak':         '€ ' + g('nb-schoonmaak'),
+    'Toeristenbelasting':       g('nb-toeristenbelasting') || '0',
+    'Toeristenbelasting uitleg': nbToeristUitleg(),
     'Totale huursom':           g('nb-totaal'),
     'Aanbetaling':              g('nb-aanbetaling'),
     'Restant betaling huursom': g('nb-restant'),
@@ -3264,6 +3328,8 @@ function bewerkBoeking(rijnr, bDataStr) {
   s('nb-overig-prijs', b.overigPrijs || '0');
   s('nb-schoonmaak', b.schoonmaak ? b.schoonmaak.replace('€','').trim() : '90');
   s('nb-extras',     b.extras || '0');
+  s('nb-toeristenbelasting', b.toeristenbelasting || '0');
+  nbToeristAuto = true;  // alleen van belang als de boeking al toeristenbelasting heeft
   s('nb-totaal',     b.totaal);
   s('nb-aanbetaling',b.aanbetaling);
   s('nb-restant',    b.restant);
@@ -3280,6 +3346,8 @@ function bewerkBoeking(rijnr, bDataStr) {
   s('nb-optie-tot', nlNaarISO(b.optieTot));
   s('nb-reden', nbOrigineleSoort === 'blokkering' ? b.achternaam : '');
   nbSoortGewijzigd();
+  nbToeristSub();
+  laadKalTarieven().then(nbToeristSub);
 
   // Knoptekst aanpassen
   // Knoppen staan altijd zichtbaar, geen tekstwijziging nodig
