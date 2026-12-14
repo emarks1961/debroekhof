@@ -222,7 +222,7 @@
   function tekenOntvangers() {
     const o = ontvangersData.ontvangers, af = ontvangersData.afgemeld;
     $('nw-ontv').innerHTML = `
-      <p style="margin:0 0 6px"><b>${o.length}</b> oud-gasten met een e-mailadres${af.length ? `, ${af.length} afgemeld` : ''}.</p>
+      <p style="margin:0 0 6px"><b>${o.length}</b> ontvangers (${o.filter(x => x.bron !== 'lijst').length} uit de boekingen, ${o.filter(x => x.bron === 'lijst').length} uit de mailinglijst)${af.length ? `, ${af.length} afgemeld` : ''}.</p>
       <details><summary style="cursor:pointer;font-size:.8rem;color:var(--gold)">Lijst bekijken</summary>
         <div class="nw-ontvlijst">${o.map(x => `<div>${esc([x.voornaam, x.achternaam].filter(Boolean).join(' '))} <span>${esc(x.email)}</span></div>`).join('') || '<div>Geen</div>'}</div>
       </details>

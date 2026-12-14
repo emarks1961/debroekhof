@@ -4,7 +4,7 @@
 //
 //   POST /api/nieuwsbrief  { actie, ... }   (Authorization: Bearer <Supabase-token>)
 //     controleer   titel/samenvatting/inhoud laten nakijken (Anthropic; niets opslaan)
-//     ontvangers   oud-gasten uit de boekingen, zonder afmeldingen
+//     ontvangers   oud-gasten uit de boekingen plus de mailinglijst, zonder afmeldingen
 //     voorbeeld    { onderwerp, inleiding }  → html van de nieuwsbrief met de
 //                  klaargezette artikelen
 //     test         { onderwerp, inleiding, naar }  → één testmail
@@ -98,11 +98,12 @@ async function afmelden(req) {
   return pagina('U bent afgemeld', `U ontvangt de nieuwsbrief van De Broekhof niet meer op <b>${esc(adres)}</b>.<br>Wij hopen u toch weer eens te mogen begroeten!`);
 }
 
-// ── Ontvangers: oud-gasten uit de boekingen ──────────────────────────
+// ── Ontvangers: oud-gasten uit de boekingen + de mailinglijst ─────────
 async function ontvangers() {
   const vandaag = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
-  const [boekingen, afgemeld] = await Promise.all([
+  const [boekingen, abonnees, afgemeld] = await Promise.all([
     db(`boekingen?soort=eq.boeking&verwijderd_op=is.null&geannuleerd_op=is.null&aankomst=lte.${vandaag}&select=email,voornaam,achternaam,aankomst&order=aankomst.desc`),
+    db('nieuwsbrief_abonnees?select=email,voornaam,achternaam'),
     db('nieuwsbrief_afmeldingen?select=email,afgemeld_op&order=afgemeld_op.desc'),
   ]);
   const uit = new Set(afgemeld.map(a => a.email.toLowerCase()));
@@ -110,7 +111,12 @@ async function ontvangers() {
   for (const b of boekingen) {
     const adres = String(b.email || '').trim().toLowerCase();
     if (!geldigAdres(adres) || lijst.has(adres)) continue;   // nieuwste boeking eerst: die naam telt
-    lijst.set(adres, { email: adres, voornaam: b.voornaam || '', achternaam: b.achternaam || '', laatste: b.aankomst, afgemeld: uit.has(adres) });
+    lijst.set(adres, { email: adres, voornaam: b.voornaam || '', achternaam: b.achternaam || '', laatste: b.aankomst, bron: 'boeking', afgemeld: uit.has(adres) });
+  }
+  for (const a of abonnees) {
+    const adres = String(a.email || '').trim().toLowerCase();
+    if (!geldigAdres(adres) || lijst.has(adres)) continue;   // staat al in de boekingen: geen dubbele mail
+    lijst.set(adres, { email: adres, voornaam: a.voornaam || '', achternaam: a.achternaam || '', laatste: null, bron: 'lijst', afgemeld: uit.has(adres) });
   }
   const alle = [...lijst.values()];
   return { ontvangers: alle.filter(o => !o.afgemeld), afgemeld: afgemeld };
