@@ -360,7 +360,32 @@ async function maakNukiCode({ naam, code, aankomst, vertrek, checkIn, checkOut }
     body: JSON.stringify(payload),
   });
   if (res.status === 200 || res.status === 204) return { status: 'ok', message: 'Nuki code aangemaakt' };
+  if (res.status === 409) return bestaandeNukiCode(lockId, payload);
   return { status: 'error', message: `Nuki API fout ${res.status}: ${(await res.text()).slice(0, 200)}` };
+}
+
+// De code staat al in Nuki, bijvoorbeeld omdat hij met "Leg vast" is vastgelegd en de
+// boeking daarna is verstuurd. Van dezelfde boeking: zo nodig de tijden bijwerken.
+// Van een ander: melden, zodat er een nieuwe code wordt gekozen.
+async function bestaandeNukiCode(lockId, payload) {
+  const koppen = { Authorization: `Bearer ${env('NUKI_API_TOKEN')}`, 'Content-Type': 'application/json' };
+  const res = await fetch(`https://api.nuki.io/smartlock/${lockId}/auth`, { headers: koppen });
+  if (!res.ok) return { status: 'error', message: `De code staat al in Nuki, maar controleren lukte niet (Nuki API fout ${res.status}). Kijk in de Nuki-app of naam en datums kloppen.` };
+  const auth = (await res.json()).find(a => Number(a.code) === payload.code);
+  if (!auth) return { status: 'error', message: 'De code staat al in Nuki, maar is nog niet te controleren. Kijk in de Nuki-app of naam en datums kloppen.' };
+
+  const zelfde = (a, b) => Date.parse(a) === Date.parse(b);
+  const tijdenKloppen = zelfde(auth.allowedFromDate, payload.allowedFromDate) && zelfde(auth.allowedUntilDate, payload.allowedUntilDate);
+  if (tijdenKloppen && auth.enabled !== false) return { status: 'ok', message: 'Nuki code stond al goed in het slot' };
+  if (auth.name !== payload.name) {
+    return { status: 'error', message: `Deze code is al in gebruik voor "${String(auth.name || 'onbekend').replace(/[<>&]/g, '')}". Genereer een nieuwe code en leg die vast.` };
+  }
+  const { type, ...wijziging } = payload;   // het type van een bestaande code ligt vast
+  const upd = await fetch(`https://api.nuki.io/smartlock/${lockId}/auth/${auth.id}`, {
+    method: 'POST', headers: koppen, body: JSON.stringify({ ...wijziging, enabled: true }),
+  });
+  if (upd.ok) return { status: 'ok', message: 'Nuki code bijgewerkt' };
+  return { status: 'error', message: `De code staat al in Nuki met andere datums, en bijwerken lukte niet (Nuki API fout ${upd.status}). Pas de datums aan in de Nuki-app.` };
 }
 
 // Haalt de toegangscode van een boeking uit het slot (bij annuleren)

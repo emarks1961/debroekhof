@@ -848,7 +848,7 @@ ${inst.telefoon || ''}`;
         : `naar <strong>info@debroekhof.nl</strong> (niet naar huurder)`;
       const nukiInfo = json.nuki
         ? (json.nuki.status === 'ok'
-          ? ' <span style="color:#2e7d32">✓ Nuki code aangemaakt.</span>'
+          ? ` <span style="color:#2e7d32">✓ ${json.nuki.message}.</span>`
           : ` <span style="color:#c62828">⚠ Nuki: ${json.nuki.message}</span>`)
         : '';
       const emailInfo2 = naarHuurder
