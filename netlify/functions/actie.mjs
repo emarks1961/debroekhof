@@ -306,6 +306,33 @@ async function mail({ naar, cc = [], onderwerp, html, tekst, bijlagen = [], soor
 }
 
 // ── Nuki ─────────────────────────────────────────────────────────────
+// De Nuki-app toont het ID van het slot zonder apparaattype; de Web API wil het ID mét
+// dat type ervoor (hexadecimaal: type + 8 cijfers). Daarom zoeken we het slot op in het
+// account: NUKI_SMARTLOCK_ID mag het volledige ID zijn, of het ID uit de app (decimaal of hex).
+let nukiSlotId = null;
+async function zoekNukiSlot() {
+  if (nukiSlotId) return nukiSlotId;
+  const ingesteld = env('NUKI_SMARTLOCK_ID').trim();
+  if (!ingesteld) throw new Fout('Het Nuki-slot is nog niet ingesteld (NUKI_SMARTLOCK_ID ontbreekt)');
+  const res = await fetch('https://api.nuki.io/smartlock', {
+    headers: { Authorization: `Bearer ${env('NUKI_API_TOKEN')}`, Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Fout(`Nuki API fout ${res.status} bij het opzoeken van het slot: ${(await res.text()).slice(0, 200)}`);
+  const sloten = await res.json();
+  const zonderType = n => n % 2 ** 32;
+  const decimaal = /^\d+$/.test(ingesteld) ? Number(ingesteld) : NaN;
+  const hex = /^[0-9a-f]{7,9}$/i.test(ingesteld) ? parseInt(ingesteld, 16) : NaN;
+  const slot = sloten.find(s => s.smartlockId === decimaal)
+    || sloten.find(s => zonderType(s.smartlockId) === zonderType(decimaal))
+    || sloten.find(s => zonderType(s.smartlockId) === zonderType(hex));
+  if (!slot) {
+    const gevonden = sloten.map(s => `${s.name} (${s.smartlockId})`).join(', ') || 'geen';
+    throw new Fout(`Slot ${ingesteld} staat niet in het Nuki-account. Gevonden sloten: ${gevonden}`);
+  }
+  nukiSlotId = slot.smartlockId;
+  return nukiSlotId;
+}
+
 async function maakNukiCode({ naam, code, aankomst, vertrek, checkIn, checkOut }) {
   const codeNum = parseInt(String(code).replace(/\D/g, ''), 10);
   if (!codeNum || codeNum < 100000 || codeNum > 999999) return { status: 'error', message: 'Ongeldige code' };
@@ -314,9 +341,10 @@ async function maakNukiCode({ naam, code, aankomst, vertrek, checkIn, checkOut }
   }
   const van = tijdPlus(uur(checkIn) || '16:00', -30);
   const tot = tijdPlus(uur(checkOut) || '10:00', 30);
-  const lockId = env('NUKI_SMARTLOCK_ID');
+  let lockId;
+  try { lockId = await zoekNukiSlot(); }
+  catch (e) { return { status: 'error', message: e.message }; }
   const payload = {
-    smartlockId: Number(lockId),
     name: `${aankomst.slice(0, 4)}-${naam || 'Broekhof'}`.slice(0, 20),
     code: codeNum,
     type: 13,
@@ -339,7 +367,7 @@ async function maakNukiCode({ naam, code, aankomst, vertrek, checkIn, checkOut }
 async function verwijderNukiCode(code) {
   const codeNum = parseInt(String(code || '').replace(/\D/g, ''), 10);
   if (!codeNum) return null;
-  const lockId = env('NUKI_SMARTLOCK_ID');
+  const lockId = await zoekNukiSlot();
   const koppen = { Authorization: `Bearer ${env('NUKI_API_TOKEN')}`, 'Content-Type': 'application/json' };
   const res = await fetch(`https://api.nuki.io/smartlock/${lockId}/auth`, { headers: koppen });
   if (!res.ok) return { status: 'error', message: `Nuki API fout ${res.status}` };
