@@ -64,6 +64,55 @@
     return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
   }
 
+  // Gasten en prijsregels uit "Boeking details". Een bedrag staat op de regel van het label
+  // of (bij korting en schoonmaak) er vlak onder; "(€ 10)" is alleen uitleg.
+  function micazuPrijzen(vlak, vanaf) {
+    const g = {};
+    const k = vlak.findIndex(r => /volwassenen.*kinderen/i.test(r));
+    const aantallen = k >= 0 ? (vlak[k + 1] || '').match(/^\d+(?:\s+\d+)+$/) : null;
+    if (aantallen) {
+      const n = aantallen[0].split(/\s+/).map(Number);
+      g.personen = String((n[0] || 0) + (n[1] || 0) + (n[2] || 0));
+      if (n[3]) g.huisdieren = String(n[3]);
+    }
+    const start = vlak.findIndex((r, i) => i > vanaf && /^vakantiehuis\b/i.test(r));
+    if (start < 0) return g;
+    const posten = [];
+    let label = '';
+    for (const r of vlak.slice(start)) {
+      if (/^(opmerking|bericht|geboortedatum|adres)\b/i.test(r)) break;
+      if (/^(betalen bij boeking|ter plaatse betalen|totaal)/i.test(r)) { label = ''; continue; }
+      const m = r.match(/^(.*?)\s*(-\s*)?€\s*(-?\s*[\d.]+(?:,\d{1,2})?)$/);
+      if (!m) {
+        const n = r.match(/^(\d+)\s*(?:x|×|person|set|stuk)/i);
+        const vorige = posten[posten.length - 1];
+        if (n && vorige && !vorige.aantal) vorige.aantal = n[1];
+        else if (!/\(€/.test(r)) label = r;
+        continue;
+      }
+      const naam = m[1].trim() || label;
+      label = '';
+      if (!naam) continue;
+      const bedrag = Math.abs(parseFloat(m[3].replace(/[\s.]/g, '').replace(',', '.'))) || 0;
+      posten.push({ naam, bedrag: m[2] || m[3].startsWith('-') ? -bedrag : bedrag });
+    }
+    const som = lijst => { const n = Math.round(lijst.reduce((t, p) => t + p.bedrag, 0) * 100) / 100; return n ? String(n) : ''; };
+    const is = re => posten.filter(p => re.test(p.naam) && p.bedrag > 0);
+    g.huursom = som(is(/^vakantiehuis/i));
+    g.korting = som(posten.filter(p => p.bedrag < 0)).replace('-', '');
+    g.toeristenbelasting = som(is(/^toeristenbelasting/i));
+    g.schoonmaak = som(is(/schoonmaak/i));
+    const bed = is(/^bedlinnen/i), keuken = is(/^keukenlinnen/i);
+    if (bed.length) g.bedlinnen = bed[0].aantal || String(Math.round(bed[0].bedrag / 10));
+    if (keuken.length) g.keukenlinnen = keuken[0].aantal || String(Math.round(keuken[0].bedrag / 7));
+    // Borg is geen extra: die vult Eric zelf in
+    const overig = posten.filter(p => p.bedrag > 0 && !/^(vakantiehuis|toeristenbelasting|bedlinnen|keukenlinnen|borg|waarborg)|schoonmaak/i.test(p.naam));
+    g.overig = overig.map(p => p.naam).join(', ');
+    g.overigPrijs = som(overig);
+    g.extras = som([...bed, ...keuken, ...overig]);
+    return g;
+  }
+
   async function leesMicazuPdf(bestand) {
     const regels = await pdfRegels(bestand);
     const vlak = regels.map(r => r.join(' '));
@@ -101,6 +150,7 @@
     g.land = veld('Land');
     g.telefoon = veld('Telefoonnummer');
     g.email = veld('E-mailadres') || veld('E-mail');
+    Object.assign(g, micazuPrijzen(vlak, i));
     return g;
   }
 

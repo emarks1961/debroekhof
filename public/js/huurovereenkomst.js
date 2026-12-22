@@ -410,14 +410,16 @@
 
     // Annuleren: staffel voor gewone en last-minute boekingen (tekst van Eric, 9-12-2026).
     // Bedragen zijn veelvouden van de aanbetaling zonder borg.
-    const ab = aanbetalingZonder;
+    // Last-minute: alleen de termijnen die op de datum van de overeenkomst nog niet voorbij zijn.
+    const ab = window.annuleringsBasis(aanbetalingZonder, getal(huur));
+    const dagen = v('Dagen tot aankomst') === '' ? 999 : getal(v('Dagen tot aankomst'));
     blok('Annuleren', [
-      ['Na ontvangst van uw aanbetaling tot 28 dagen voor uw dag van aankomst geldt dat bij annuleren het bedrag van uw aanbetaling (',
+      ...(dagen > 28 ? [['Na ontvangst van uw aanbetaling tot 28 dagen voor uw dag van aankomst geldt dat bij annuleren het bedrag van uw aanbetaling (',
         [euro(ab)], ') wordt aangemerkt als annuleringskosten.'],
-      ['Hierna zijn de annuleringskosten als volgt:'],
-      ['–  van 28 tot 14 dagen voor de dag van aankomst: 50% van de totale reissom (', [euro(ab * 2)], ')'],
-      ['–  van 14 tot 7 dagen voor de dag van aankomst: 75% van de totale reissom (', [euro(ab * 3)], ')'],
-      ['–  van 7 dagen tot de dag van aankomst: 100% van de totale reissom (', [euro(ab * 4)], ')'],
+      ['Hierna zijn de annuleringskosten als volgt:']] : [['De annuleringskosten zijn als volgt:']]),
+      ...(dagen > 14 ? [['–  van 28 tot 14 dagen voor de dag van aankomst: 50% van de totale reissom (', [euro(ab * 2)], ')']] : []),
+      ...(dagen > 7 ? [['–  van 14 tot 7 dagen voor de dag van aankomst: 75% van de totale reissom (', [euro(ab * 3)], ')']] : []),
+      ...(dagen > 0 ? [['–  van 7 dagen tot de dag van aankomst: 100% van de totale reissom (', [euro(ab * 4)], ')']] : []),
       ['–  annulering op of na de dag van aankomst: 100% van de totale reissom plus kosten voor schoonmaak en extra’s (',
         [euro(getal(v('Totale huursom')) - toeristenbelasting + getal(v('Prijs schoonmaak')))], ')'],
     ]);

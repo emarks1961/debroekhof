@@ -76,6 +76,11 @@ function sluitNieuweBoeking() {
 }
 // nb-modal listener toegevoegd onderaan (na HTML)
 
+// "€ 1.250" bij hele euro's, anders "€ 1.250,50"
+function euroTekst(v) {
+  const n = parseFloat(v) || 0, d = Math.round(n * 100) % 100 ? 2 : 0;
+  return '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
 function nbBerekenSchoonmaak() {
   // Standaard €90 + €10 per huisdier, overschrijfbaar
   const dieren = parseInt(document.getElementById('nb-huisdieren').value) || 0;
@@ -118,6 +123,7 @@ function nbBerekenToeristenbelasting() {
   if (!nbToeristAuto || nbBron === 'natuurhuisje') return;
   const p = parseInt(document.getElementById('nb-personen').value) || 0;
   const tarief = nbToeristTarief();
+  if (!tarief && bewerkRijnr) return;   // geen eigen tarief: het bedrag van Micazu blijft staan
   document.getElementById('nb-toeristenbelasting').value = tarief ? Math.round(p * nbNachten() * tarief * 100) / 100 : 0;
 }
 // Personen of datums gewijzigd: opnieuw uitrekenen bij een nieuwe boeking, of bij
@@ -154,13 +160,12 @@ function nbBerekenTotaal() {
   // Totale huursom excl. schoonmaak, incl. extra's en toeristenbelasting
   const tot = Math.round((h + x + tb) * 100) / 100;
   document.getElementById('nb-totaal').value = tot > 0 ? tot.toFixed(2) : '';
-  // Aanbetaling = 25% van de huurprijs (excl. schoonmaak, extra's en borg),
-  // afgerond op een hele euro
-  const aanbetaling = Math.round(h * 0.25);
-  document.getElementById('nb-aanbetaling').value = tot > 0 ? aanbetaling : '';
+  // Aanbetaling = 25% van de huurprijs (excl. schoonmaak, extra's en borg), op de cent
+  const aanbetaling = Math.round(h * 25) / 100;
+  document.getElementById('nb-aanbetaling').value = tot > 0 ? aanbetaling.toFixed(2) : '';
   // Restant = de rest van de totale huursom (huurprijs + extra's + toeristenbelasting) plus de borg
   const restant = Math.round((tot - aanbetaling + b) * 100) / 100;
-  document.getElementById('nb-restant').value = tot > 0 ? restant : '';
+  document.getElementById('nb-restant').value = tot > 0 ? restant.toFixed(2) : '';
 }
 // ── Snel betalen ─────────────────────────────────────────────────────
 // Welk bedrag de gast nu betaalt: de aanbetaling, of bij een boeking op korte
@@ -659,7 +664,7 @@ async function voerActieUit(actieType) {
     aanhef, voornaam, achternaam,                              // 4-6
     personen, g('nb-huisdieren'), g('nb-bedlinnen'), g('nb-keuken'), // 7-10
     g('nb-huurprijs'),                                         // 11
-    g('nb-schoonmaak') ? '€' + parseFloat(g('nb-schoonmaak')).toFixed(0) : '', // 12
+    g('nb-schoonmaak') ? '€' + parseFloat(g('nb-schoonmaak')).toFixed(2) : '', // 12
     g('nb-extras'), g('nb-totaal'), g('nb-aanbetaling'), g('nb-restant'), // 13-16
     g('nb-borg'),                                              // 17
     g('nb-telefoon'), g('nb-adres'), g('nb-postcode'), g('nb-plaats'), g('nb-land'), // 18-22
@@ -685,6 +690,7 @@ async function voerActieUit(actieType) {
     'E-mail':                   g('nb-email'),
     'Datum start':              aankomstMetDag,
     'Korte termijn':            isKorteTermijn(aankomst) ? 'ja' : '',
+    'Dagen tot aankomst':       String(dagenTotAankomst(aankomst)),
     'Datum eind':               vertrekMetDag,
     'Tijdstip check in':        checkin,
     'Tijdstip check out':       checkout,
@@ -951,6 +957,37 @@ async function vulAanUitMicazuPdf(input) {
     vul('nb-telefoon', g.telefoon, 'telefoon');
     vul('nb-email', g.email, 'e-mail');
     vul('nb-aanhef', raadAanhef(el('nb-voornaam').value), 'aanhef');
+    if (g.bron === 'micazu') {
+      // Prijzen alleen invullen als er nog geen huurprijs staat (nieuwe boeking);
+      // bij een boeking uit de Micazu-mail staan ze er al
+      if (g.huursom && !el('nb-bruto').value) {
+        vul('nb-personen', g.personen, 'personen');
+        const zet = (id, waarde, naam) => { if (waarde) { el(id).value = waarde; gevuld.push(naam); } };
+        zet('nb-huisdieren', g.huisdieren, 'huisdieren');
+        zet('nb-bedlinnen', g.bedlinnen, 'bedlinnen');
+        zet('nb-keuken', g.keukenlinnen, 'keukenlinnen');
+        zet('nb-overig', g.overig, "overige extra's");
+        zet('nb-overig-prijs', g.overigPrijs, "prijs overige extra's");
+        zet('nb-bruto', g.huursom, 'huurprijs');
+        zet('nb-korting', g.korting, 'last-minute korting');
+        zet('nb-schoonmaak', g.schoonmaak, 'schoonmaak');
+        nbBerekenExtras();
+        if (g.extras) el('nb-extras').value = g.extras;   // bedrag van Micazu is leidend
+        nbBerekenHuur();
+      }
+      // Toeristenbelasting is een eigen post, geen overige extra
+      if (g.toeristenbelasting) {
+        nbToeristAuto = false;
+        if (/^toeristenbelasting[^,]*$/i.test(el('nb-overig').value.trim())) {
+          el('nb-overig').value = ''; el('nb-overig-prijs').value = '0';
+          nbBerekenExtras();
+        }
+        if (parseFloat(el('nb-toeristenbelasting').value) !== parseFloat(g.toeristenbelasting)) {
+          el('nb-toeristenbelasting').value = g.toeristenbelasting; gevuld.push('toeristenbelasting');
+        }
+        nbBerekenTotaal();
+      }
+    }
     if (g.bron === 'natuurhuisje') {
       // Toeristenbelasting: het bedrag van Natuurhuisje (die int het), niet zelf uitrekenen
       nbToeristAuto = false;
@@ -1040,7 +1077,7 @@ function nbSoortGewijzigd() {
   if (melding) {
     melding.style.display = geannuleerd ? 'block' : 'none';
     if (geannuleerd) melding.innerHTML = `<b>Deze boeking is geannuleerd</b> op ${nbBewerkt.annuleringsdatum || '?'}`
-      + ` (annuleringskosten € ${(parseFloat(nbBewerkt.annuleringskosten) || 0).toLocaleString('nl-NL')}).`
+      + ` (annuleringskosten ${euroTekst(nbBewerkt.annuleringskosten)}).`
       + ' Je kunt de gegevens nog bekijken; versturen kan niet meer.';
   }
   if (geannuleerd) ['nb-verwerk-wrapper', 'nb-herinnering-wrapper'].forEach(id => toon(id, false));
@@ -1062,10 +1099,11 @@ function nbSoortGewijzigd() {
 // Boeking op korte termijn: aankomst binnen 5 weken, dan vallen aanbetaling
 // (binnen een week) en restant (vier weken voor aankomst) samen.
 function isKorteTermijn(aankomstIso) {
-  if (!aankomstIso) return false;
+  return !!aankomstIso && dagenTotAankomst(aankomstIso) < 35;
+}
+function dagenTotAankomst(aankomstIso) {
   const vandaag = new Date(); vandaag.setHours(12, 0, 0, 0);
-  const dagen = (new Date(aankomstIso + 'T12:00:00') - vandaag) / 86400000;
-  return dagen < 35;
+  return Math.round((new Date(aankomstIso + 'T12:00:00') - vandaag) / 86400000);
 }
 
 function openAnnuleerVenster() {
@@ -1092,23 +1130,30 @@ function aanbetalingZonderBorg(aanbetaling, borg, huurprijs) {
 }
 window.aanbetalingZonderBorg = aanbetalingZonderBorg;
 
+// Kwart van de reissom als basis voor de annuleringskosten. Is de aanbetaling precies
+// 25% (op de cent), dan rekenen we met de huurprijs zelf: 4× is dan exact 100%.
+function annuleringsBasis(aanbetaling, huurprijs) {
+  return Math.abs(aanbetaling - huurprijs / 4) < 0.01 ? huurprijs / 4 : aanbetaling;
+}
+window.annuleringsBasis = annuleringsBasis;
+
 // Voorstel annuleringskosten volgens de huurovereenkomst (gewoon en last-minute gelijk):
-// tot 28 dagen voor aankomst de aanbetaling (zonder borg); van 28 tot 14 dagen 2×,
+// tot 28 dagen voor aankomst de aanbetaling (zonder borg); vanaf precies 28 tot 14 dagen 2×,
 // van 14 tot 7 dagen 3×, van 7 dagen tot aankomst 4× de aanbetaling; op of na de aankomstdag de huursom
 // inclusief extra's plus schoonmaak.
 function stelAnnuleringskostenVoor() {
   const getalNb = id => parseFloat(document.getElementById(id).value) || 0;
   const dag = iso => iso ? new Date(iso + 'T12:00:00') : null;
-  const ab = aanbetalingZonderBorg(getalNb('nb-aanbetaling'), getalNb('nb-borg'), getalNb('nb-huurprijs'));
+  const ab = annuleringsBasis(aanbetalingZonderBorg(getalNb('nb-aanbetaling'), getalNb('nb-borg'), getalNb('nb-huurprijs')), getalNb('nb-huurprijs'));
   const aankomst = dag(document.getElementById('nb-aankomst').value);
   const annuleer = dag(document.getElementById('annuleer-datum').value);
   let kosten = ab, uitleg = 'de aanbetaling';
   if (aankomst && annuleer) {
     const d = Math.round((aankomst - annuleer) / 86400000);
     if (d <= 0) { kosten = getalNb('nb-totaal') - getalNb('nb-toeristenbelasting') + getalNb('nb-schoonmaak'); uitleg = 'huursom met extra\'s en schoonmaak, geannuleerd op of na de aankomstdag'; }
-    else if (d < 7) { kosten = ab * 4; uitleg = `100% (4× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
-    else if (d < 14) { kosten = ab * 3; uitleg = `75% (3× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
-    else if (d < 28) { kosten = ab * 2; uitleg = `50% (2× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d <= 7) { kosten = ab * 4; uitleg = `100% (4× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d <= 14) { kosten = ab * 3; uitleg = `75% (3× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
+    else if (d <= 28) { kosten = ab * 2; uitleg = `50% (2× aanbetaling), geannuleerd ${d} dagen voor aankomst`; }
     else uitleg = `de aanbetaling, geannuleerd ${d} dagen voor aankomst`;
   }
   document.getElementById('annuleer-kosten').value = String(Math.round(kosten * 100) / 100);
@@ -1934,7 +1979,7 @@ select.nb-inp{appearance:auto}
   <div class="nb-sectie" id="nb-betalen-sectie">
     <div class="nb-sectie-titel">Snel betalen</div>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin-bottom:10px;cursor:pointer">
-      <input type="checkbox" id="nb-betaal-qr" checked onchange="nbBetaalHint()" style="margin-top:3px;accent-color:var(--gold)">
+      <input type="checkbox" id="nb-betaal-qr" onchange="nbBetaalHint()" style="margin-top:3px;accent-color:var(--gold)">
       <span><b>Betaal-QR-code</b> in de huurovereenkomst<br><span class="nb-sub" style="font-size:.75rem">De gast scant de code met de bank-app; rekening, bedrag en omschrijving staan er dan al in.</span></span>
     </label>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin-bottom:8px;cursor:pointer">
@@ -2521,7 +2566,7 @@ function renderFinancieel(items, today) {
     const isUitgaand  = item.bedrag < 0;
 
     const datumStr = `${dagNamen[d.getDay()]} ${d.getDate()} ${maanden[d.getMonth()]}`;
-    const bedragStr = (isUitgaand ? '− ' : '+ ') + '€ ' + Math.abs(item.bedrag).toLocaleString('nl-NL');
+    const bedragStr = (isUitgaand ? '− ' : '+ ') + euroTekst(Math.abs(item.bedrag));
 
     const rijKleur = isBetaald
       ? 'rgba(0,0,0,.03)'
@@ -3068,7 +3113,7 @@ function renderBoekingen(boekingen) {
     const bData = encodeURIComponent(JSON.stringify(b));
     const soort = b.soort || 'boeking';
     if (b.geannuleerd) {
-      const kostenTxt = parseFloat(b.annuleringskosten) ? '€ ' + parseFloat(b.annuleringskosten).toLocaleString('nl-NL') : 'geen';
+      const kostenTxt = parseFloat(b.annuleringskosten) ? euroTekst(b.annuleringskosten) : 'geen';
       const v = parseFloat(b.verrekening) || 0;
       html += `<div class="boek-kaart" style="opacity:.85">
       <div class="boek-kaart-head" style="background:#9e9e9e">
@@ -3082,7 +3127,7 @@ function renderBoekingen(boekingen) {
         <div class="boek-row"><span class="ico">👤</span><span class="lbl">Huurder</span><span class="val">${String(huurder || '—').replace(/</g, '&lt;')}</span></div>
         <div class="boek-row"><span class="ico">✖</span><span class="lbl">Geannuleerd op</span><span class="val">${b.annuleringsdatum || '—'}</span></div>
         <div class="boek-row"><span class="ico">💶</span><span class="lbl">Annuleringskosten</span><span class="val">${kostenTxt}</span></div>
-        ${v ? `<div class="boek-row"><span class="ico">↩</span><span class="lbl">${v < 0 ? 'Terug te betalen' : 'Nog te ontvangen'}</span><span class="val">€ ${Math.abs(v).toLocaleString('nl-NL')}</span></div>` : ''}
+        ${v ? `<div class="boek-row"><span class="ico">↩</span><span class="lbl">${v < 0 ? 'Terug te betalen' : 'Nog te ontvangen'}</span><span class="val">${euroTekst(Math.abs(v))}</span></div>` : ''}
       </div>
     </div>`;
       return;
@@ -3201,6 +3246,7 @@ async function genereerHuurovereenkomst() {
     'E-mail':                   g('nb-email'),
     'Datum start':              fmtLangMetDag(aankomst),
     'Korte termijn':            isKorteTermijn(aankomst) ? 'ja' : '',
+    'Dagen tot aankomst':       String(dagenTotAankomst(aankomst)),
     'Datum eind':               fmtLangMetDag(g('nb-vertrek')),
     'Tijdstip check in':        g('nb-checkin'),
     'Tijdstip check out':       g('nb-checkout'),
@@ -3285,7 +3331,7 @@ function bewerkBoeking(rijnr, bDataStr) {
   const b = JSON.parse(decodeURIComponent(bDataStr));
   bewerkRijnr = rijnr;
   // Snel betalen opnieuw kiezen; de betaallink hoort bij één verzending
-  document.getElementById('nb-betaal-qr').checked = true;
+  document.getElementById('nb-betaal-qr').checked = false;
   document.getElementById('nb-betaal-link-aan').checked = false;
   document.getElementById('nb-betaal-link').value = '';
   nbBetaalHint();
@@ -3576,7 +3622,7 @@ function importeerBoeking(input) {
       const borg        = num(get('Borg')) || num(get('Borg ter plaatse'));
       const bijkomend   = num(get('Bijkomende kosten'));
       const schoonmaak  = 90 + (huisdieren * 10);
-      const extras      = Math.max(0, Math.round(bijkomend - schoonmaak));
+      const extras      = Math.max(0, Math.round((bijkomend - schoonmaak) * 100) / 100);
 
       sv('nb-aankomst',   toISO(get('Aankomst')));
       sv('nb-vertrek',    toISO(get('Vertrek')));
@@ -3734,8 +3780,8 @@ async function openAanvraagUitLink(id) {
     zet('nb-bruto', a.bruto_huurprijs);
     zet('nb-korting', a.lastminute_korting ?? 0);
     // Overige extra's uit de keuzelijst van de website staan als laatste regel in het bericht
-    const ov = /^Overige extra's: (.+?)(?: \(€ (\d+)\))?$/m.exec(a.bericht || '');
-    if (ov) { zet('nb-overig', ov[1]); zet('nb-overig-prijs', ov[2] || 0); }
+    const ov = /^Overige extra's: (.+?)(?: \(€ (\d+(?:[.,]\d{1,2})?)\))?$/m.exec(a.bericht || '');
+    if (ov) { zet('nb-overig', ov[1]); zet('nb-overig-prijs', (ov[2] || '0').replace(',', '.')); }
     else if (a.kinderbed) { zet('nb-overig', 'Kinderbed'); zet('nb-overig-prijs', 15); }
     // Zelfde opmaak en berekeningen als bij handmatig invullen
     ['nb-telefoon', 'nb-email', 'nb-postcode', 'nb-plaats'].forEach(id => {
