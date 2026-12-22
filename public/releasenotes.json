@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.32.0",
+      "versie": "2.0.32.1",
       "datum": "2026-12-22",
       "commit": "",
+      "wijzigingen": [
+        "Een toegangscode vastleggen in het Nuki-slot gaf een foutmelding over een ongeldig slotnummer; de app zoekt het juiste slot nu zelf op in je Nuki-account.",
+        "Ook bij het annuleren van een boeking gebruikt de app nu het juiste slot om de code te verwijderen."
+      ]
+    },
+    {
+      "versie": "2.0.32.0",
+      "datum": "2026-12-22",
+      "commit": "515b1c5369fe01a1e0bbe9978ed0cd424fa6299e",
       "wijzigingen": [
         "In de notitie bij een boeking staan alleen nog gegevens over de gasten; de regel met Micazu-prijzen is weg, ook bij bestaande boekingen.",
         "Toeristenbelasting van Micazu komt bij een nieuwe boeking in het eigen vak Toeristenbelasting en niet meer bij de extra's, zowel uit de mail als uit de PDF.",
