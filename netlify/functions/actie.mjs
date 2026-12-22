@@ -139,7 +139,11 @@ function tijdPlus(hhmm, min) {
 
 // ── Opmaak ───────────────────────────────────────────────────────────
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const euro = v => '€ ' + Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// "€ 1.250" bij hele euro's, anders "€ 1.250,50"
+const euro = v => {
+  const [heel, cent] = (Number(v) || 0).toFixed(2).split('.');
+  return '€ ' + heel.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (cent === '00' ? '' : ',' + cent);
+};
 
 function telLokaal(v) {
   let s = String(v || '').replace(/\s+/g, '');
@@ -798,7 +802,7 @@ async function betaalwaarschuwing(inst) {
       <td style="padding:8px 12px;${vv ? 'color:#c62828;font-weight:bold' : ''}">${nlKort(r.vervaldatum)}${vv ? ' ⚠' : ''}</td>
       <td style="padding:8px 12px"><strong>${esc(naam)}</strong><br><small>${nl(r.boekingen.aankomst)}</small>${r.notitie ? `<br><em style="color:#8c6d3f;font-size:12px">${esc(r.notitie)}</em>` : ''}</td>
       <td style="padding:8px 12px"><span style="background:${kleur}22;color:${kleur};padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600">${label}</span></td>
-      <td style="padding:8px 12px;text-align:right;font-weight:600;color:${terug ? '#c62828' : '#2e7d32'}">${terug ? '- ' : '+ '}€ ${Math.round(Number(r.bedrag))}</td>
+      <td style="padding:8px 12px;text-align:right;font-weight:600;color:${terug ? '#c62828' : '#2e7d32'}">${terug ? '- ' : '+ '}${euro(r.bedrag)}</td>
       <td style="padding:8px 12px;text-align:center">${r.betaald ? '✅' : vv ? '⚠️' : '◻'}</td>
     </tr>`;
   }).join('');
@@ -909,7 +913,10 @@ async function micazuImport(b, inst) {
   const prijzen = inst.prijzen || {};
   const tijden = inst.tijden || {};
   const totaal = Number(b.totaal) || 0;
-  const restant = Math.floor((totaal * 0.75) / 5) * 5;
+  // Zelfde regel als in de beheerapp: aanbetaling is 25% van de huurprijs, de rest is restant
+  const cent = n => Math.round(n * 100) / 100;
+  const aanbetaling = cent((Number(b.huurprijs) || 0) * 0.25);
+  const restant = cent(totaal - aanbetaling);
   const huisdieren = Number(b.huisdieren) || 0;
   const [rij] = await db('boekingen', {
     method: 'POST', prefer: 'return=representation',
@@ -921,7 +928,7 @@ async function micazuImport(b, inst) {
       huurprijs: Number(b.huurprijs) || 0,
       schoonmaak: Number(b.schoonmaak) || ((prijzen.schoonmaak ?? 90) + huisdieren * (prijzen.schoonmaak_per_huisdier ?? 10)),
       extras: Number(b.extras) || 0, totaal, restant, borg: 0,
-      aanbetaling: Math.round(totaal - restant),
+      aanbetaling, toeristenbelasting: Number(b.toeristenbelasting) || 0,
       land: 'Nederland', toegangscode: genereerToegangscode(),
       checkin: tijden.checkin || '16:00', checkout: tijden.checkout || '10:00',
       bron: 'micazu-aanvullen', vraag_huurder: b.vraag || null, notitie: b.notitie || null,
@@ -1048,7 +1055,10 @@ function parseMicazuMail(tekst) {
   const huisPost = posten.find(p => /^vakantiehuis/i.test(p.label));
   const huur = huisPost ? huisPost.bedrag : micazuBedrag(val('Vakantiehuis', boeking));
   const kortingen = rond(posten.filter(p => p.bedrag < 0).reduce((t, p) => t + p.bedrag, 0));
-  const extraPosten = posten.filter(p => p !== huisPost && p.bedrag > 0);
+  // Toeristenbelasting is een eigen post in de boeking, geen extra
+  const isToerist = p => /^toeristenbelasting/i.test(p.label);
+  const toeristenbelasting = rond(posten.filter(p => isToerist(p) && p.bedrag > 0).reduce((t, p) => t + p.bedrag, 0));
+  const extraPosten = posten.filter(p => p !== huisPost && p.bedrag > 0 && !isToerist(p));
   let extras = rond(extraPosten.reduce((t, p) => t + p.bedrag, 0));
   if (!posten.length) extras = bedlinnen * 10 + keukenlinnen * 7;
   let totaal = micazuBedrag(val('Totaalprijs', boeking));
@@ -1057,24 +1067,22 @@ function parseMicazuMail(tekst) {
   const overigePosten = extraPosten.filter(p => !/^(bed|keuken)linnen/i.test(p.label));
   let overigeExtras = overigePosten.map(p => p.label).join(', ');
   let prijsOverige = rond(overigePosten.reduce((t, p) => t + p.bedrag, 0));
-  if (!totaal) totaal = rond(huurprijs + extras);
-  else if (Math.abs(huurprijs + extras - totaal) > 0.01) {
+  if (!totaal) totaal = rond(huurprijs + extras + toeristenbelasting);
+  else if (Math.abs(huurprijs + extras + toeristenbelasting - totaal) > 0.01) {
     // Klopt de som niet met de Micazu-totaalprijs: die is leidend
-    if (totaal >= huurprijs) {                                   // ontbrekende extra's
-      const verschil = rond(totaal - huurprijs - extras);
-      extras = rond(totaal - huurprijs);
+    const zonderTb = rond(totaal - toeristenbelasting);
+    if (zonderTb >= huurprijs) {                                   // ontbrekende extra's
+      const verschil = rond(zonderTb - huurprijs - extras);
+      extras = rond(zonderTb - huurprijs);
       if (verschil > 0) { prijsOverige = rond(prijsOverige + verschil); overigeExtras = [overigeExtras, 'overig (Micazu)'].filter(Boolean).join(', '); }
-    } else huurprijs = rond(totaal - extras);                    // niet-vermelde korting
+    } else huurprijs = rond(zonderTb - extras);                    // niet-vermelde korting
   }
   const brutoHuurprijs = huur || huurprijs;
   const lastminuteKorting = rond(Math.max(0, brutoHuurprijs - huurprijs));
 
-  const euroNL = n => `€ ${n.toFixed(2).replace('.', ',')}`;
   const volw = aantal('Aantal volwassenen', gegevens), kind = aantal('Aantal kinderen', gegevens), baby = aantal('Aantal baby', gegevens);
-  const notitie = [
-    posten.length ? 'Micazu-prijs: ' + posten.map(p => `${p.label} ${euroNL(p.bedrag)}`).join(' · ') + ` · totaal ${euroNL(totaal)}` : '',
-    `Gasten: ${volw} volwassene(n), ${kind} kind(eren), ${baby} baby('s)`,
-  ].filter(Boolean).join('\n');
+  // Alleen gegevens over de gasten; de bedragen staan in de boeking zelf en in de mail
+  const notitie = `Gasten: ${volw} volwassene(n), ${kind} kind(eren), ${baby} baby('s)`;
   const vIdx = regels.findIndex(r => /^(vragen|bericht) van de huurder/i.test(r));
   let vraag = '';
   if (vIdx >= 0) {
@@ -1083,7 +1091,7 @@ function parseMicazuMail(tekst) {
   }
   return {
     aankomst, vertrek, voornaam, achternaam, personen, huisdieren, bedlinnen, keukenlinnen,
-    huurprijs: huurprijs || rond(totaal - extras), extras, totaal, schoonmaak, vraag, notitie,
+    huurprijs: huurprijs || rond(totaal - extras - toeristenbelasting), extras, toeristenbelasting, totaal, schoonmaak, vraag, notitie,
     brutoHuurprijs, lastminuteKorting, overigeExtras, prijsOverige,
     posten,
   };
@@ -1155,7 +1163,7 @@ async function micazuInbound(req, ruw) {
       <tr><td style="padding:2px 12px 2px 0">Personen</td><td>${b.personen} (huisdieren: ${b.huisdieren})</td></tr>
       <tr><td style="padding:2px 12px 2px 0">Bed- / keukenlinnen</td><td>${b.bedlinnen} / ${b.keukenlinnen}</td></tr>
       ${(b.posten || []).map(p => `<tr><td style="padding:2px 12px 2px 0">${esc(p.label)}</td><td>€ ${p.bedrag.toFixed(2).replace('.', ',')}</td></tr>`).join('')}
-      <tr><td style="padding:2px 12px 2px 0"><b>Totaal</b></td><td><b>€ ${b.totaal.toFixed(2).replace('.', ',')}</b> (huur € ${b.huurprijs.toFixed(2).replace('.', ',')} + extra's € ${b.extras.toFixed(2).replace('.', ',')})</td></tr>
+      <tr><td style="padding:2px 12px 2px 0"><b>Totaal</b></td><td><b>€ ${b.totaal.toFixed(2).replace('.', ',')}</b> (huur € ${b.huurprijs.toFixed(2).replace('.', ',')} + extra's € ${b.extras.toFixed(2).replace('.', ',')}${b.toeristenbelasting ? ` + toeristenbelasting € ${b.toeristenbelasting.toFixed(2).replace('.', ',')}` : ''})</td></tr>
       <tr><td style="padding:2px 12px 2px 0">Schoonmaak</td><td>€ ${b.schoonmaak.toFixed(2).replace('.', ',')} (ter plaatse)</td></tr>
     </table>
     ${b.vraag ? `<p><b>Vraag van de huurder:</b><br>${esc(b.vraag).replace(/\n/g, '<br>')}</p>` : ''}

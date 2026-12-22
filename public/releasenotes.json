@@ -1,9 +1,22 @@
 {
   "versies": [
     {
+      "versie": "2.0.32.0",
+      "datum": "2026-12-22",
+      "commit": "",
+      "wijzigingen": [
+        "In de notitie bij een boeking staan alleen nog gegevens over de gasten; de regel met Micazu-prijzen is weg, ook bij bestaande boekingen.",
+        "Toeristenbelasting van Micazu komt bij een nieuwe boeking in het eigen vak Toeristenbelasting en niet meer bij de extra's, zowel uit de mail als uit de PDF.",
+        "Lees je bij een nieuwe boeking de PDF van Micazu in, dan worden nu ook het aantal personen, de huurprijs, korting, extra's en schoonmaak ingevuld.",
+        "Bedragen in een boeking worden niet meer afgerond op hele euro's; ook de aanbetaling is nu precies 25% van de huurprijs, op de cent.",
+        "Bij een last-minute boeking staan in de huurovereenkomst alleen nog de annuleringsvoorwaarden die op dat moment gelden; termijnen die al voorbij zijn, vallen weg.",
+        "De betaal-QR-code staat standaard uit; je zet hem per boeking aan met het vinkje bij Snel betalen."
+      ]
+    },
+    {
       "versie": "2.0.31.0",
       "datum": "2026-12-14",
-      "commit": "",
+      "commit": "ef6b89c206b1eb44cd135a66302031fda94183ed",
       "wijzigingen": [
         "Bij Nieuwsbrieven → Versturen worden onderwerp, inleiding en het aantal maanden boekingsagenda nu bewaard als concept: vanzelf tijdens het typen, of met de knop Concept opslaan.",
         "Open je Versturen later weer, dan staat alles er nog; na het versturen blijft alleen het aantal maanden staan."

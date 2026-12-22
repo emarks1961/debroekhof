@@ -125,7 +125,8 @@
       korting:     bedragTekst(r.lastminute_korting ?? 0),
       overig:      tekst(r.overige_extras),
       overigPrijs: bedragTekst(r.prijs_overige_extras ?? 0),
-      notitie:     tekst(r.notitie),
+      // Alleen gegevens over de gasten; oudere Micazu-boekingen hebben ook nog een prijsregel
+      notitie:     tekst(r.notitie).split('\n').filter(x => !/^Micazu-prijs:/.test(x)).join('\n'),
       soort:       r.soort || 'boeking',
       geannuleerd: !!r.geannuleerd_op,
       annuleringsdatum:  isoNaarNL(r.annuleringsdatum),

@@ -323,7 +323,7 @@ async function aanvraag(req, context) {
   const overig = tekst(d.overige_extras, 120);
   const overigBedrag = Math.max(0, Math.min(10000, getal(d.prijs_overige_extras)));
   if (overig || overigBedrag) {
-    a.bericht = [a.bericht, `Overige extra's: ${overig || '(geen omschrijving)'}${overigBedrag ? ` (€ ${overigBedrag})` : ''}`]
+    a.bericht = [a.bericht, `Overige extra's: ${overig || '(geen omschrijving)'}${overigBedrag ? ` (€ ${String(overigBedrag).replace('.', ',')})` : ''}`]
       .filter(Boolean).join('\n\n');
   }
   // Prijsindicatie zoals de gast die op de website zag: alleen in de mail aan info
