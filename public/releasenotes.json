@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.32.1",
+      "versie": "2.0.32.2",
       "datum": "2026-12-22",
       "commit": "",
+      "wijzigingen": [
+        "Heb je een toegangscode al met Leg vast in het slot gezet en verstuur je daarna de boeking, dan krijg je geen foutmelding meer; de app controleert de code en past zo nodig de tijden aan.",
+        "Is een code al in gebruik voor een andere gast, dan zegt de app dat duidelijk en vraagt om een nieuwe code."
+      ]
+    },
+    {
+      "versie": "2.0.32.1",
+      "datum": "2026-12-22",
+      "commit": "9c885b82eb154cde64352b7f49bf7147f278f90d",
       "wijzigingen": [
         "Een toegangscode vastleggen in het Nuki-slot gaf een foutmelding over een ongeldig slotnummer; de app zoekt het juiste slot nu zelf op in je Nuki-account.",
         "Ook bij het annuleren van een boeking gebruikt de app nu het juiste slot om de code te verwijderen."
