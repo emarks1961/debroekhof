@@ -1,9 +1,18 @@
 {
   "versies": [
     {
+      "versie": "2.0.33.0",
+      "datum": "2026-12-24",
+      "commit": "",
+      "wijzigingen": [
+        "Je kunt nu zelf gasten afmelden voor de nieuwsbrief: klik bij Nieuwsbrieven, Versturen op Adressen afmelden en plak een of meer e-mailadressen.",
+        "Afgemelde adressen worden bij elke volgende nieuwsbrief overgeslagen, ook als ze nog in de mailinglijst of bij een boeking staan."
+      ]
+    },
+    {
       "versie": "2.0.32.2",
       "datum": "2026-12-22",
-      "commit": "",
+      "commit": "3e275d1b6fbe23d2fd84c8cbd20b5a4e2b74c762",
       "wijzigingen": [
         "Heb je een toegangscode al met Leg vast in het slot gezet en verstuur je daarna de boeking, dan krijg je geen foutmelding meer; de app controleert de code en past zo nodig de tijden aan.",
         "Is een code al in gebruik voor een andere gast, dan zegt de app dat duidelijk en vraagt om een nieuwe code."

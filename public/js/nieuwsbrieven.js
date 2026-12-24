@@ -272,9 +272,33 @@
       </details>
       ${af.length ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:.8rem;color:var(--gold)">Afgemeld (${af.length})</summary>
         <div class="nw-ontvlijst">${af.map(x => `<div>${esc(x.email)} <span>${esc(datum(x.afgemeld_op))}</span>
-          <button type="button" class="tx-klein" onclick="nieuwsbriefAfmeldingTerug('${esc(x.email)}')">Weer aanmelden</button></div>`).join('')}</div>
-      </details>` : ''}`;
+          <button type="button" class="tx-klein" data-email="${esc(x.email)}" onclick="nieuwsbriefAfmeldingTerug(this.dataset.email)">Weer aanmelden</button></div>`).join('')}</div>
+      </details>` : ''}
+      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:.8rem;color:var(--gold)">Adressen afmelden</summary>
+        <p style="font-size:.8rem;color:var(--text-2);margin:8px 0 6px">Heeft een gast zich op een andere manier afgemeld? Plak hier een of meer e-mailadressen.</p>
+        <textarea id="nw-afmelden" rows="4" aria-label="E-mailadressen om af te melden" placeholder="naam@voorbeeld.nl" style="width:100%;box-sizing:border-box"></textarea>
+        <button type="button" class="tx-klein" id="nw-afmeldknop" style="margin-top:6px" onclick="nieuwsbriefAfmelden()">Afmelden</button>
+      </details>`;
   }
+
+  // Haalt de e-mailadressen uit geplakte tekst (ook "Naam <adres>", komma's of regels)
+  const adressenUit = tekst => [...new Set((String(tekst).toLowerCase().match(/[^\s@,;:<>()"]+@[^\s@,;:<>()"]+\.[^\s@,;:<>()"]+/g) || [])
+    .map(a => a.replace(/^'+|['.]+$/g, '')))];
+
+  window.nieuwsbriefAfmelden = async function () {
+    const adressen = adressenUit($('nw-afmelden').value);
+    if (!adressen.length) { melding('⚠ Vul minstens één geldig e-mailadres in.', 'fout'); return; }
+    if (!confirm(`${adressen.length === 1 ? 'Dit adres krijgt' : `Deze ${adressen.length} adressen krijgen`} de nieuwsbrief niet meer:\n\n${adressen.join('\n')}`)) return;
+    const knop = $('nw-afmeldknop');
+    knop.disabled = true;
+    try {
+      const nieuw = await api().afmelden(adressen);
+      const al = adressen.length - nieuw;
+      await laadVersturen();
+      melding(`✓ ${nieuw} ${nieuw === 1 ? 'adres' : 'adressen'} afgemeld.${al ? ` ${al} ${al === 1 ? 'was' : 'waren'} al afgemeld.` : ''}`, 'goed');
+    } catch (e) { melding('⚠ ' + esc(e.message || e), 'fout'); }
+    finally { knop.disabled = false; }
+  };
 
   window.nieuwsbriefAfmeldingTerug = async function (email) {
     if (!confirm(`${email} weer de nieuwsbrief sturen? Doe dit alleen als deze gast daar zelf om heeft gevraagd.`)) return;

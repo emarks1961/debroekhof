@@ -635,6 +635,16 @@
       return data.html;
     },
 
+    // Meldt adressen (kleine letters) af; geeft terug hoeveel er nieuw waren
+    async afmelden(adressen) {
+      await start();
+      const { data, error } = await sb.from('nieuwsbrief_afmeldingen')
+        .upsert(adressen.map(email => ({ email, bron: 'beheer' })), { onConflict: 'email', ignoreDuplicates: true })
+        .select('email');
+      dbFout(error);
+      return (data || []).length;
+    },
+
     async afmeldingTerugdraaien(email) {
       await start();
       const { error } = await sb.from('nieuwsbrief_afmeldingen').delete().eq('email', email);
