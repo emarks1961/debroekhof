@@ -101,12 +101,16 @@
     g.huursom = som(is(/^vakantiehuis/i));
     g.korting = som(posten.filter(p => p.bedrag < 0)).replace('-', '');
     g.toeristenbelasting = som(is(/^toeristenbelasting/i));
-    g.schoonmaak = som(is(/schoonmaak/i));
+    // De toeslag voor huisdieren is schoonmaak, geen extra: "Huisdier(en) € 17,50" of
+    // "Eindschoonmaak met verblijf dieren € 17,50"
+    const dier = is(/dier|hond/i);
+    g.schoonmaakDieren = som(dier);
+    g.schoonmaak = som(is(/schoonmaak/i).filter(p => !dier.includes(p)));
     const bed = is(/^bedlinnen/i), keuken = is(/^keukenlinnen/i);
     if (bed.length) g.bedlinnen = bed[0].aantal || String(Math.round(bed[0].bedrag / 10));
     if (keuken.length) g.keukenlinnen = keuken[0].aantal || String(Math.round(keuken[0].bedrag / 7));
     // Borg is geen extra: die vult Eric zelf in
-    const overig = posten.filter(p => p.bedrag > 0 && !/^(vakantiehuis|toeristenbelasting|bedlinnen|keukenlinnen|borg|waarborg)|schoonmaak/i.test(p.naam));
+    const overig = posten.filter(p => p.bedrag > 0 && !/^(vakantiehuis|toeristenbelasting|bedlinnen|keukenlinnen|borg|waarborg)|schoonmaak|dier|hond/i.test(p.naam));
     g.overig = overig.map(p => p.naam).join(', ');
     g.overigPrijs = som(overig);
     g.extras = som([...bed, ...keuken, ...overig]);
@@ -256,12 +260,15 @@
     g.toeristenbelasting = bedrag('Toeristenbelasting');
     g.servicekosten = bedrag('Servicekosten');
     g.borg = bedrag('Borgsom') || bedrag('Borg');
-    // Huisdieren als extra (bijv. "Huisdier € 10,00" of "2x Huisdieren € 20,00"), € 10 per huisdier
+    // Huisdieren als extra (bijv. "Huisdier € 17,50" of "2x Huisdieren € 35,00"). Zonder aantal volgt
+    // dat uit het bedrag: € 17,50 per huisdier, bij oudere boekingen € 12,50 of € 10
     const dierRegel = vlak.find(r => /huisdier|hond/i.test(r) && !/^inclusief|^zelf verzorgen|reisgezelschap/i.test(r) && /\d,\d{2}\s*$/.test(r));
     if (dierRegel) {
       g.huisdierBedrag = euroGetal(dierRegel);
       const n = (dierRegel.match(/(\d+)\s*x?\s*(huisdier|hond)/i) || [])[1];
-      const aantal = n ? +n : Math.max(1, Math.round((parseFloat(g.huisdierBedrag) || 10) / 10));
+      const dierBedrag = parseFloat(g.huisdierBedrag) || 0;
+      const perDier = [17.5, 12.5, 10].find(t => dierBedrag % t === 0);
+      const aantal = n ? +n : Math.max(1, perDier ? dierBedrag / perDier : 1);
       if (!g.huisdieren || +g.huisdieren < aantal) g.huisdieren = String(aantal);
     }
     g.totaal = bedrag('Totaal');

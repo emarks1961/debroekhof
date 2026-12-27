@@ -104,7 +104,8 @@ function parseMicazuMail(tekst) {
   // Prijzen
   const huur       = bedrag(val('Vakantiehuis', boeking));
   const totaal     = bedrag(val('Totaalprijs', boeking));
-  const schoonmaak = bedrag(val('Eindschoonmaak', boeking)) || (90 + dieren * 10);
+  // Toeslag voor huisdieren is bij Micazu een eigen regel: "Huisdier(en) € 17,50"
+  const schoonmaak = (bedrag(val('Eindschoonmaak', boeking)) || 90) + (bedrag(val('Huisdier(en)', boeking)) || dieren * 17.5);
 
   // Linnen: "Bedlinnen" → volgende regel "3 personen (€ 10)"
   const aantalVan = s => { const m = String(s).match(/(\d+)/); return m ? parseInt(m[1]) : 0; };

@@ -955,6 +955,22 @@ function genereerToegangscode() {
   return code;
 }
 
+// Eindschoonmaak en toeslag per huisdier staan bij Website → Tarieven
+async function schoonmaakTarief() {
+  const { inhoud: { tarieven: t } } = await websiteInhoud();
+  const getal = (v, anders) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : anders; };
+  return { basis: getal(t.schoonmaak, 90), dier: getal(t.huisdier, 17.5) };
+}
+
+// Micazu noemt de eindschoonmaak en de toeslag voor huisdieren als aparte posten.
+// Ontbreekt er een, dan geldt het eigen tarief. Zelfde regel als nbSchoonmaakBedrag
+// in public/index.html.
+function schoonmaakBedrag(tarief, post, dierPost, dieren) {
+  if (!post && dierPost >= tarief.basis) return dierPost;        // één bedrag, inclusief huisdier
+  if (!dierPost && post > tarief.basis) return post;             // toeslag zit er al in
+  return Math.round(((post || tarief.basis) + (dierPost || dieren * tarief.dier)) * 100) / 100;
+}
+
 async function micazuImport(b, inst) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.aankomst || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b.vertrek || '') || !b.achternaam) {
     throw new Fout('Aankomst, vertrek en achternaam zijn verplicht');
@@ -963,7 +979,6 @@ async function micazuImport(b, inst) {
   const bestaand = await db(`boekingen?verwijderd_op=is.null&geannuleerd_op=is.null&soort=eq.boeking&aankomst=eq.${b.aankomst}&select=id,achternaam`);
   const dubbel = bestaand.find(x => x.achternaam.trim().toLowerCase() === naam.toLowerCase());
   if (dubbel) return { status: 'ok', resultaat: 'bestond al', id: dubbel.id };
-  const prijzen = inst.prijzen || {};
   const tijden = inst.tijden || {};
   const totaal = Number(b.totaal) || 0;
   // Zelfde regel als in de beheerapp: aanbetaling is 25% van de huurprijs, de rest is restant
@@ -979,7 +994,7 @@ async function micazuImport(b, inst) {
       personen: Number(b.personen) || 0, huisdieren,
       bedlinnen: Number(b.bedlinnen) || 0, keukenlinnen: Number(b.keukenlinnen) || 0,
       huurprijs: Number(b.huurprijs) || 0,
-      schoonmaak: Number(b.schoonmaak) || ((prijzen.schoonmaak ?? 90) + huisdieren * (prijzen.schoonmaak_per_huisdier ?? 10)),
+      schoonmaak: Number(b.schoonmaak) || schoonmaakBedrag(await schoonmaakTarief(), 0, 0, huisdieren),
       extras: Number(b.extras) || 0, totaal, restant, borg: 0,
       aanbetaling, toeristenbelasting: Number(b.toeristenbelasting) || 0,
       land: 'Nederland', toegangscode: genereerToegangscode(),
@@ -1052,7 +1067,7 @@ function micazuBedrag(s) {
 }
 
 // Zelfde regels als parseMicazuMail in apps-script/micazu.gs
-function parseMicazuMail(tekst) {
+function parseMicazuMail(tekst, tarief = { basis: 90, dier: 17.5 }) {
   const regels = String(tekst).replace(/\r/g, '').split('\n')
     .map(r => r.replace(/[\u00a0\u2000-\u200b\u202f]/g, ' ')
       .replace(/^[\s*|>_#-]+/, '').replace(/[\s*|_]+$/, '')   // opmaak uit platte tekst ("**Aankomst** | …")
@@ -1085,25 +1100,39 @@ function parseMicazuMail(tekst) {
   if (!achternaam) throw new Fout('achternaam niet gevonden');
   const personen = aantal('Aantal volwassenen', gegevens) + aantal('Aantal kinderen', gegevens) + aantal('Aantal baby', gegevens);
   const huisdieren = aantal('Huisdieren', gegevens);
-  const schoonmaak = micazuBedrag(val('Eindschoonmaak', boeking)) || (90 + huisdieren * 10);
   const getal = s => { const m = String(s).match(/(\d+)/); return m ? parseInt(m[1], 10) : 0; };
   const bedlinnen = getal(val('Bedlinnen', boeking));
   const keukenlinnen = getal(val('Keukenlinnen', boeking));
 
   // Prijsregels tussen "Vakantiehuis" en "Totaalprijs": huur, extra's (kinderbed,
   // linnen, …) en kortingen (negatief, bv. "Last minute € -50,40").
-  const posten = [];
-  const vIdxHuis = regels.findIndex((r, i) => i >= zoek('Aankomst', boeking).index && /^vakantiehuis/i.test(r));
-  if (vIdxHuis >= 0) {
+  const leesPosten = (vanaf, einde) => {
+    const posten = [];
     let label = null;
-    for (let i = vIdxHuis; i < regels.length && !/^totaalprijs/i.test(regels[i]); i++) {
+    for (let i = vanaf; i < regels.length && !einde.test(regels[i]); i++) {
       const m = regels[i].match(/^(.*?)\s*€\s*(-?\s*[\d.,]+)\s*$/);
       const bedragTekst = m && m[2].replace(/\s/g, '');
       if (m && m[1] && !/^\d/.test(m[1])) posten.push({ label: m[1].replace(/[\t:]+$/, '').trim(), bedrag: micazuBedrag(bedragTekst) * (bedragTekst.startsWith('-') ? -1 : 1) });
       else if (m && !m[1] && label) { posten.push({ label, bedrag: micazuBedrag(bedragTekst) * (bedragTekst.startsWith('-') ? -1 : 1) }); label = null; }
       else if (!m && !/^\d/.test(regels[i]) && !/\(€/.test(regels[i])) label = regels[i];
     }
-  }
+    return posten;
+  };
+  const iAankomst = zoek('Aankomst', boeking).index;
+  const vIdxHuis = regels.findIndex((r, i) => i >= iAankomst && /^vakantiehuis/i.test(r));
+  const posten = vIdxHuis >= 0 ? leesPosten(vIdxHuis, /^totaalprijs/i) : [];
+  // Schoonmaak betaalt de gast ter plaatse; die posten kunnen ook onder de totaalprijs staan.
+  // De toeslag voor huisdieren is een eigen regel: "Huisdier(en) € 17,50" of
+  // "Eindschoonmaak met verblijf dieren € 17,50".
+  const isDier = p => /dier|hond/i.test(p.label);
+  const som = lijst => lijst.reduce((t, p) => t + p.bedrag, 0);
+  const terPlaatse = leesPosten(iAankomst, /^(gegevens huurder|(vragen|bericht) van de huurder|tip!?|heb je nog vragen)/i)
+    .filter(p => p.bedrag > 0);
+  const dierInTotaal = posten.some(p => isDier(p) && p.bedrag > 0);   // dan al meegeteld als extra
+  const schoonmaak = schoonmaakBedrag(tarief,
+    som(terPlaatse.filter(p => /schoonmaak/i.test(p.label) && !isDier(p))),
+    dierInTotaal ? 0 : som(terPlaatse.filter(isDier)),
+    dierInTotaal ? 0 : huisdieren);
   const rond = n => Math.round(n * 100) / 100;
   const huisPost = posten.find(p => /^vakantiehuis/i.test(p.label));
   const huur = huisPost ? huisPost.bedrag : micazuBedrag(val('Vakantiehuis', boeking));
@@ -1194,8 +1223,9 @@ async function micazuInbound(req, ruw) {
   let b, resultaat, boekingId;
   try {
     let laatsteFout;
+    const tarief = await schoonmaakTarief();
     for (const versie of versies) {
-      try { b = parseMicazuMail(versie); break; } catch (e) { laatsteFout = e; }
+      try { b = parseMicazuMail(versie, tarief); break; } catch (e) { laatsteFout = e; }
     }
     if (!b) throw laatsteFout || new Fout('lege mail');
     ({ resultaat, id: boekingId } = await micazuImport(b, inst));
