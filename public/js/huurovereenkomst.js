@@ -327,8 +327,8 @@
     const bed = getal(v('Aantal bedlinnen')), keuken = getal(v('Aantal keukenlinnen'));
     const overig = v("Overige extra's"), overigPrijs = getal(v("Prijs overige extra's"));
     const extraRegels = [
-      bed ? `Bedlinnen: ${bed} × € 10,--` : '',
-      keuken ? `Keukenlinnen: ${keuken} × € 7,--` : '',
+      bed ? `Bedlinnen: ${bed}${v('Prijs per bedlinnen') ? ' × ' + euro(v('Prijs per bedlinnen')) : ''}` : '',
+      keuken ? `Keukenlinnen: ${keuken}${v('Prijs per keukenlinnen') ? ' × ' + euro(v('Prijs per keukenlinnen')) : ''}` : '',
       overig || overigPrijs ? `${overig || 'Overige extra\'s'}: ${euro(overigPrijs)}` : '',
     ].filter(Boolean);
     if (getal(v("Prijs extra's")) > 0 || extraRegels.length) {

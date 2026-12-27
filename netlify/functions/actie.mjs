@@ -955,11 +955,11 @@ function genereerToegangscode() {
   return code;
 }
 
-// Eindschoonmaak en toeslag per huisdier staan bij Website → Tarieven
-async function schoonmaakTarief() {
+// Schoonmaak, toeslag per huisdier en linnen staan bij Website → Tarieven
+async function laadTarief() {
   const { inhoud: { tarieven: t } } = await websiteInhoud();
   const getal = (v, anders) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : anders; };
-  return { basis: getal(t.schoonmaak, 90), dier: getal(t.huisdier, 17.5) };
+  return { basis: getal(t.schoonmaak, 90), dier: getal(t.huisdier, 17.5), bed: getal(t.bedlinnen, 10), keuken: getal(t.keukenlinnen, 7) };
 }
 
 // Micazu noemt de eindschoonmaak en de toeslag voor huisdieren als aparte posten.
@@ -994,7 +994,7 @@ async function micazuImport(b, inst) {
       personen: Number(b.personen) || 0, huisdieren,
       bedlinnen: Number(b.bedlinnen) || 0, keukenlinnen: Number(b.keukenlinnen) || 0,
       huurprijs: Number(b.huurprijs) || 0,
-      schoonmaak: Number(b.schoonmaak) || schoonmaakBedrag(await schoonmaakTarief(), 0, 0, huisdieren),
+      schoonmaak: Number(b.schoonmaak) || schoonmaakBedrag(await laadTarief(), 0, 0, huisdieren),
       extras: Number(b.extras) || 0, totaal, restant, borg: 0,
       aanbetaling, toeristenbelasting: Number(b.toeristenbelasting) || 0,
       land: 'Nederland', toegangscode: genereerToegangscode(),
@@ -1067,7 +1067,7 @@ function micazuBedrag(s) {
 }
 
 // Zelfde regels als parseMicazuMail in apps-script/micazu.gs
-function parseMicazuMail(tekst, tarief = { basis: 90, dier: 17.5 }) {
+function parseMicazuMail(tekst, tarief = { basis: 90, dier: 17.5, bed: 10, keuken: 7 }) {
   const regels = String(tekst).replace(/\r/g, '').split('\n')
     .map(r => r.replace(/[\u00a0\u2000-\u200b\u202f]/g, ' ')
       .replace(/^[\s*|>_#-]+/, '').replace(/[\s*|_]+$/, '')   // opmaak uit platte tekst ("**Aankomst** | …")
@@ -1142,7 +1142,7 @@ function parseMicazuMail(tekst, tarief = { basis: 90, dier: 17.5 }) {
   const toeristenbelasting = rond(posten.filter(p => isToerist(p) && p.bedrag > 0).reduce((t, p) => t + p.bedrag, 0));
   const extraPosten = posten.filter(p => p !== huisPost && p.bedrag > 0 && !isToerist(p));
   let extras = rond(extraPosten.reduce((t, p) => t + p.bedrag, 0));
-  if (!posten.length) extras = bedlinnen * 10 + keukenlinnen * 7;
+  if (!posten.length) extras = rond(bedlinnen * tarief.bed + keukenlinnen * tarief.keuken);
   let totaal = micazuBedrag(val('Totaalprijs', boeking));
   let huurprijs = rond((huur || 0) + kortingen);                // huur na korting
   // Overige extra's: alles behalve bed- en keukenlinnen (bv. kinderbed)
@@ -1223,7 +1223,7 @@ async function micazuInbound(req, ruw) {
   let b, resultaat, boekingId;
   try {
     let laatsteFout;
-    const tarief = await schoonmaakTarief();
+    const tarief = await laadTarief();
     for (const versie of versies) {
       try { b = parseMicazuMail(versie, tarief); break; } catch (e) { laatsteFout = e; }
     }

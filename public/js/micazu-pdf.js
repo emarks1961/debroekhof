@@ -66,7 +66,7 @@
 
   // Gasten en prijsregels uit "Boeking details". Een bedrag staat op de regel van het label
   // of (bij korting en schoonmaak) er vlak onder; "(€ 10)" is alleen uitleg.
-  function micazuPrijzen(vlak, vanaf) {
+  function micazuPrijzen(vlak, vanaf, tarief) {
     const g = {};
     const k = vlak.findIndex(r => /volwassenen.*kinderen/i.test(r));
     const aantallen = k >= 0 ? (vlak[k + 1] || '').match(/^\d+(?:\s+\d+)+$/) : null;
@@ -107,8 +107,8 @@
     g.schoonmaakDieren = som(dier);
     g.schoonmaak = som(is(/schoonmaak/i).filter(p => !dier.includes(p)));
     const bed = is(/^bedlinnen/i), keuken = is(/^keukenlinnen/i);
-    if (bed.length) g.bedlinnen = bed[0].aantal || String(Math.round(bed[0].bedrag / 10));
-    if (keuken.length) g.keukenlinnen = keuken[0].aantal || String(Math.round(keuken[0].bedrag / 7));
+    if (bed.length) g.bedlinnen = bed[0].aantal || String(Math.round(bed[0].bedrag / (tarief.bed || 10)));
+    if (keuken.length) g.keukenlinnen = keuken[0].aantal || String(Math.round(keuken[0].bedrag / (tarief.keuken || 7)));
     // Borg is geen extra: die vult Eric zelf in
     const overig = posten.filter(p => p.bedrag > 0 && !/^(vakantiehuis|toeristenbelasting|bedlinnen|keukenlinnen|borg|waarborg)|schoonmaak|dier|hond/i.test(p.naam));
     g.overig = overig.map(p => p.naam).join(', ');
@@ -117,7 +117,7 @@
     return g;
   }
 
-  async function leesMicazuPdf(bestand) {
+  async function leesMicazuPdf(bestand, tarief = {}) {
     const regels = await pdfRegels(bestand);
     const vlak = regels.map(r => r.join(' '));
     if (!vlak.some(r => /boeking details/i.test(r))) {
@@ -154,7 +154,7 @@
     g.land = veld('Land');
     g.telefoon = veld('Telefoonnummer');
     g.email = veld('E-mailadres') || veld('E-mail');
-    Object.assign(g, micazuPrijzen(vlak, i));
+    Object.assign(g, micazuPrijzen(vlak, i, tarief));
     return g;
   }
 
@@ -276,10 +276,10 @@
   }
 
   // Leest een PDF van Micazu ("Boeking details") of Natuurhuisje ("boekingsoverzicht")
-  async function leesBoekingPdf(bestand) {
+  async function leesBoekingPdf(bestand, tarief) {
     const vlak = (await pdfRegels(bestand)).map(r => r.join(' ')).join('\n');
     if (/boekingsoverzicht/i.test(vlak) && /natuurhuisje|boekingscode/i.test(vlak)) return leesNatuurhuisjePdf(bestand);
-    const g = await leesMicazuPdf(bestand);
+    const g = await leesMicazuPdf(bestand, tarief);
     g.bron = 'micazu';
     return g;
   }

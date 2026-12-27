@@ -296,6 +296,7 @@ async function aanvraag(req, context) {
 
   const tekst = (v, max) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, max);
   const getal = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
+  const bedrag = v => { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };   // op de cent
   const ja = v => v === true || v === 'ja' || v === '1' || v === 'on';
   const a = {
     aanhef: ['heer', 'mevrouw'].includes(d.aanhef) ? d.aanhef : null,
@@ -315,15 +316,15 @@ async function aanvraag(req, context) {
     keukenlinnen: getal(d.keukenlinnen),
     kinderbed: ja(d.kinderbed),
     // Huur en last-minute korting zoals de website ze berekende (alleen een voorstel voor Nieuwe boeking)
-    bruto_huurprijs: Math.max(0, Math.min(20000, getal(d.bruto_huurprijs))) || null,
-    lastminute_korting: Math.max(0, Math.min(20000, getal(d.lastminute_korting))) || null,
+    bruto_huurprijs: Math.max(0, Math.min(20000, bedrag(d.bruto_huurprijs))) || null,
+    lastminute_korting: Math.max(0, Math.min(20000, bedrag(d.lastminute_korting))) || null,
     bericht: tekst(d.bericht, 2000) || null,
   };
   // Overige extra's uit de prijsberekening: bij het bericht zetten (komt zo ook in Nieuwe boeking)
   const overig = tekst(d.overige_extras, 120);
-  const overigBedrag = Math.max(0, Math.min(10000, getal(d.prijs_overige_extras)));
+  const overigBedrag = Math.max(0, Math.min(10000, bedrag(d.prijs_overige_extras)));
   if (overig || overigBedrag) {
-    a.bericht = [a.bericht, `Overige extra's: ${overig || '(geen omschrijving)'}${overigBedrag ? ` (€ ${String(overigBedrag).replace('.', ',')})` : ''}`]
+    a.bericht = [a.bericht, `Overige extra's: ${overig || '(geen omschrijving)'}${overigBedrag ? ` (€ ${(overigBedrag % 1 ? overigBedrag.toFixed(2) : String(overigBedrag)).replace('.', ',')})` : ''}`]
       .filter(Boolean).join('\n\n');
   }
   // Prijsindicatie zoals de gast die op de website zag: alleen in de mail aan info
