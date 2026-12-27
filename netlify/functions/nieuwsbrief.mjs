@@ -9,7 +9,9 @@
 //     voorbeeld    { onderwerp, inleiding }  → html van de nieuwsbrief met de
 //                  klaargezette artikelen
 //     test         { onderwerp, inleiding, naar }  → één testmail
-//     versturen    { onderwerp, inleiding }  → naar alle oud-gasten, archiveren
+//     versturen    { onderwerp, inleiding }  → archiveren, alle oud-gasten in de
+//                  wachtrij zetten en meteen versturen wat vandaag nog mag
+//     wachtrij     de rest versturen, elk uur door nieuwsbrief-wachtrij.mjs (INTERN_GEHEIM)
 //   GET|POST /api/nieuwsbrief-afmelden?e=<adres>&t=<handtekening>
 //   GET  /api/nieuwsbrief-artikel?id=<uuid>   volledig artikel (link "Lees meer >>" in de mail)
 //     afmelden via de link onder de mail (POST = één-klik-afmelden vanuit de mailapp)
@@ -25,6 +27,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 const env = k => process.env[k] || '';
 const FOTO_BUCKET = 'nieuwsbrief';
 const PER_BATCH = 100;                      // Resend: max. 100 mails per batch-aanroep
+const DAGLIMIET = 100;                      // Resend gratis: max. 100 mails per dag
+const RESERVE = 25;                         // daarvan vrijhouden voor boekingsmails
 
 class Fout extends Error {}
 const antwoord = (obj, status = 200) => Response.json(obj, { status });
@@ -298,14 +302,14 @@ function nieuwsbriefHtml({ onderwerp, inleiding, artikelen, agenda, aanhef, afme
 
 const aanhefVoor = o => (o && o.voornaam ? `Beste ${o.voornaam}` : 'Beste gast');
 
-async function samenstellen(data) {
+async function samenstellen(data, vasteArtikelen = null) {
   const onderwerp = String(data.onderwerp || '').trim();
   const maanden = Math.min(12, Math.max(0, parseInt(data.agenda_maanden ?? 6, 10) || 0));
   const [artikelen, gegevens] = await Promise.all([
-    klaargezetteArtikelen(),
+    vasteArtikelen || klaargezetteArtikelen(),
     maanden ? agendaGegevens(maanden) : null,
   ]);
-  return { onderwerp, inleiding: String(data.inleiding || ''), artikelen, agenda: agendaHtml(gegevens) };
+  return { onderwerp, inleiding: String(data.inleiding || ''), artikelen, maanden, agenda: agendaHtml(gegevens) };
 }
 
 function controleerKlaar(brief) {
@@ -334,49 +338,174 @@ async function verstuurBatch(mails) {
     headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(mails),
   });
-  if (!res.ok) throw new Fout(`Versturen mislukt: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    const e = new Fout(`Versturen mislukt: ${(await res.text()).slice(0, 300)}`);
+    e.http = res.status;
+    throw e;
+  }
 }
 
-async function versturen(data, inst, gebruiker) {
-  const brief = await samenstellen(data);
-  controleerKlaar(brief);
-  const { ontvangers: lijst } = await ontvangers();
-  if (!lijst.length) throw new Fout('Er zijn geen oud-gasten met een e-mailadres.');
+// ── Wachtrij: een nieuwsbrief over meerdere dagen verspreiden ─────────
+// Resend telt alle mails van het account samen, dus ook boekingsmails en ontvangen
+// mail. Lukt het opvragen van het verbruik niet, dan tellen we zelf wat er de
+// afgelopen 24 uur is verstuurd. Met een betaald abonnement is er geen daglimiet.
+async function resendVerbruik() {
+  try {
+    const res = await fetch('https://api.resend.com/usage', {
+      headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}` }, signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const dag = (await res.json())?.emails?.daily;
+    return dag && Number.isFinite(dag.used) && (dag.limit === null || Number.isFinite(dag.limit)) ? dag : null;
+  } catch { return null; }
+}
 
-  let verzonden = 0, mislukt = 0;
+async function eigenVerbruik() {
+  const sinds = encodeURIComponent(new Date(Date.now() - 24 * 3600e3).toISOString());
+  const [brieven, overig] = await Promise.all([
+    db(`nieuwsbrief_verzendingen?gestart_op=gte.${sinds}&status=in.(bezig,verzonden,mislukt)&select=email`),
+    db(`mail_log?verzonden_op=gte.${sinds}&status=eq.verzonden&soort=neq.nieuwsbrief&select=naar,cc`),
+  ]);
+  const adressen = m => [m.naar, m.cc].filter(Boolean).join(',').split(',').length;
+  return brieven.length + overig.reduce((n, m) => n + adressen(m), 0);
+}
+
+// perDag: hoeveel nieuwsbrieven er op een dag uit mogen; nu: hoeveel daarvan nog over is
+async function dagruimte() {
+  const verbruik = await resendVerbruik();
+  if (verbruik && verbruik.limit === null) return { perDag: Infinity, nu: Infinity };
+  const perDag = Math.max(0, (verbruik ? verbruik.limit : DAGLIMIET) - RESERVE);
+  const gebruikt = verbruik ? verbruik.used : await eigenVerbruik();
+  return { perDag, nu: Math.max(0, perDag - gebruikt) };
+}
+
+const inLijst = adressen => `in.(${adressen.map(a => encodeURIComponent(`"${a.replace(/["\\]/g, '\\$&')}"`)).join(',')})`;
+const zetStatus = (id, adressen, body, extra = '') => db(`nieuwsbrief_verzendingen?nieuwsbrief_id=eq.${id}&email=${inLijst(adressen)}${extra}`, {
+  method: 'PATCH', prefer: 'return=representation', body,
+});
+
+async function werkTellingBij(id) {
+  const rijen = await db(`nieuwsbrief_verzendingen?nieuwsbrief_id=eq.${id}&select=status`);
+  const tel = (...s) => rijen.filter(r => s.includes(r.status)).length;
+  const telling = { verzonden: tel('verzonden'), mislukt: tel('mislukt'), wachtend: tel('wachtend', 'bezig') };
+  await db(`nieuwsbrieven?id=eq.${id}`, {
+    method: 'PATCH', body: { aantal_ontvangers: telling.verzonden, aantal_mislukt: telling.mislukt, aantal_wachtend: telling.wachtend },
+  });
+  return telling;
+}
+
+// Verstuurt van één nieuwsbrief zoveel als er vandaag nog mag
+async function verstuurDeel(nb, brief, inst, ruimte) {
   const fouten = [];
-  for (let i = 0; i < lijst.length; i += PER_BATCH) {
-    const deel = lijst.slice(i, i + PER_BATCH);
+  let verzonden = 0, geweigerd = false;
+  while (ruimte > 0) {
+    const wachtend = await db(`nieuwsbrief_verzendingen?nieuwsbrief_id=eq.${nb.id}&status=eq.wachtend&select=email&order=volgnummer.asc&limit=${Math.min(ruimte, PER_BATCH)}`);
+    if (!wachtend.length) break;
+
+    // Wie zich intussen heeft afgemeld, krijgt hem niet meer
+    const afgemeld = new Set((await db('nieuwsbrief_afmeldingen?select=email')).map(a => a.email.toLowerCase()));
+    const overslaan = wachtend.filter(o => afgemeld.has(o.email)).map(o => o.email);
+    if (overslaan.length) await zetStatus(nb.id, overslaan, { status: 'overgeslagen' }, '&status=eq.wachtend');
+    const kandidaten = wachtend.filter(o => !afgemeld.has(o.email)).map(o => o.email);
+    if (!kandidaten.length) continue;
+
+    // Eerst op "bezig" zetten: een tweede taak die tegelijk loopt, slaat deze adressen over
+    const deel = await zetStatus(nb.id, kandidaten, { status: 'bezig', gestart_op: new Date().toISOString() }, '&status=eq.wachtend');
+    if (!deel.length) break;
+    const adressen = deel.map(o => o.email);
+    ruimte -= deel.length;
+    let status = 'verzonden', melding = null;
     try {
       await verstuurBatch(deel.map(o => mailVoor(brief, o, inst)));
       verzonden += deel.length;
     } catch (e) {
-      mislukt += deel.length;
+      melding = e.message;
       fouten.push(e.message);
+      // Geen antwoord: misschien toch verstuurd, dus niet opnieuw (liever geen dan dubbel).
+      // Mail zelf afgekeurd: opnieuw proberen helpt niet. Al het andere (daglimiet, storing): later opnieuw.
+      status = !e.http || e.http === 400 || e.http === 422 ? 'mislukt' : 'wachtend';
+      geweigerd = !!e.http;
     }
+    await zetStatus(nb.id, adressen, { status, foutmelding: melding, ...(status === 'wachtend' ? { gestart_op: null } : {}) });
+    await db('mail_log', {
+      method: 'POST',
+      body: { soort: 'nieuwsbrief', naar: `${deel.length} oud-gasten`, onderwerp: nb.onderwerp,
+              status: melding ? 'mislukt' : 'verzonden', foutmelding: melding },
+    }).catch(() => {});
+    if (melding) break;
   }
-  if (!verzonden) throw new Fout(fouten[0] || 'Versturen mislukt');
+  return { ...(await werkTellingBij(nb.id)), nu: verzonden, fouten, geweigerd };
+}
 
-  // Archiveren: de mail zoals een gast hem kreeg (met neutrale aanhef, zonder afmeldlink)
+async function versturen(data, inst, gebruiker) {
+  const [bezig] = await db('nieuwsbrieven?aantal_wachtend=gt.0&select=onderwerp,aantal_wachtend&limit=1');
+  if (bezig) throw new Fout(`Nieuwsbrief "${bezig.onderwerp}" wordt nog verstuurd: ${bezig.aantal_wachtend} gasten krijgen hem nog. Wacht tot die klaar is.`);
+  const brief = await samenstellen(data);
+  controleerKlaar(brief);
+  const { ontvangers: lijst } = await ontvangers();
+  if (!lijst.length) throw new Fout('Er zijn geen oud-gasten met een e-mailadres.');
+  const { perDag, nu } = await dagruimte();
+
+  // Archiveren: de mail zoals een gast hem krijgt (met neutrale aanhef, zonder afmeldlink)
   const [nb] = await db('nieuwsbrieven', {
     method: 'POST', prefer: 'return=representation',
     body: {
-      onderwerp: brief.onderwerp, inleiding: brief.inleiding,
+      onderwerp: brief.onderwerp, inleiding: brief.inleiding, agenda_maanden: brief.maanden,
       html: nieuwsbriefHtml({ ...brief, aanhef: 'Beste gast', afmeldUrl: null }),
       verzonden_op: new Date().toISOString(), verzonden_door: gebruiker.naam,
-      aantal_ontvangers: verzonden, aantal_mislukt: mislukt,
+      aantal_ontvangers: 0, aantal_mislukt: 0, aantal_wachtend: lijst.length,
       ontvangers: lijst.map(o => o.email),
     },
   });
-  await db(`nieuwsbrief_artikelen?id=in.(${brief.artikelen.map(a => a.id).join(',')})`, {
-    method: 'PATCH', body: { nieuwsbrief_id: nb.id, opnemen: false },
+  const artikelen = `nieuwsbrief_artikelen?id=in.(${brief.artikelen.map(a => a.id).join(',')})`;
+  const terugdraaien = async () => {
+    await db(artikelen, { method: 'PATCH', body: { nieuwsbrief_id: null, opnemen: true } });
+    await db(`nieuwsbrieven?id=eq.${nb.id}`, { method: 'DELETE' });
+  };
+  try {
+    await db(artikelen, { method: 'PATCH', body: { nieuwsbrief_id: nb.id, opnemen: false } });
+    await db('nieuwsbrief_verzendingen', {
+      method: 'POST',
+      body: lijst.map((o, i) => ({ nieuwsbrief_id: nb.id, email: o.email, voornaam: o.voornaam, volgnummer: i })),
+    });
+  } catch (e) {
+    await terugdraaien();
+    throw e;
+  }
+
+  const r = await verstuurDeel(nb, brief, inst, nu);
+  // Meteen geweigerd en nog niets verstuurd: alles terug, zodat het later opnieuw kan.
+  // Behalve bij de daglimiet (429): dan gaat hij vanzelf later weg.
+  if (!r.verzonden && r.geweigerd && !/quota_exceeded/.test(r.fouten[0])) {
+    await terugdraaien();
+    throw new Fout(r.fouten[0]);
+  }
+  return { status: 'ok', id: nb.id, verzonden: r.verzonden, mislukt: r.mislukt, wachtend: r.wachtend, fouten: r.fouten,
+           per_dag: Number.isFinite(perDag) ? perDag : null };
+}
+
+// Elk uur overdag: de volgende groep van een nieuwsbrief die nog niet helemaal weg is
+async function verwerkWachtrij(inst) {
+  const nbs = await db('nieuwsbrieven?aantal_wachtend=gt.0&select=id,onderwerp,inleiding,agenda_maanden&order=verzonden_op.asc');
+  if (!nbs.length) return { status: 'ok', log: ['niets te versturen'] };
+
+  // Blijven hangen op "bezig": onduidelijk of de mail weg is, dus niet nog een keer sturen
+  const grens = encodeURIComponent(new Date(Date.now() - 30 * 60e3).toISOString());
+  await db(`nieuwsbrief_verzendingen?status=eq.bezig&gestart_op=lt.${grens}`, {
+    method: 'PATCH', body: { status: 'mislukt', foutmelding: 'Versturen onderbroken; onduidelijk of de mail is aangekomen' },
   });
-  await db('mail_log', {
-    method: 'POST',
-    body: { soort: 'nieuwsbrief', naar: `${verzonden} oud-gasten`, onderwerp: brief.onderwerp,
-            status: mislukt ? 'mislukt' : 'verzonden', foutmelding: fouten.join(' | ') || null },
-  }).catch(() => {});
-  return { status: 'ok', verzonden, mislukt, fouten, id: nb.id };
+
+  const log = [];
+  let { nu } = await dagruimte();
+  for (const nb of nbs) {
+    const artikelen = await db(`nieuwsbrief_artikelen?nieuwsbrief_id=eq.${nb.id}&select=*&order=volgorde.asc,aangemaakt_op.asc`);
+    if (!artikelen.length) { log.push(`${nb.onderwerp}: geen artikelen, overgeslagen`); continue; }
+    const brief = await samenstellen(nb, artikelen);
+    const r = await verstuurDeel(nb, brief, inst, nu);
+    nu -= r.nu;
+    log.push(`${nb.onderwerp}: ${r.nu} verstuurd, ${r.wachtend} wachtend, ${r.mislukt} mislukt${r.fouten.length ? ' – ' + r.fouten.join(' | ') : ''}`);
+  }
+  return { status: 'ok', log };
 }
 
 // ── Tekst controleren (Anthropic) ────────────────────────────────────
@@ -441,8 +570,9 @@ async function controleer(data) {
 const acties = {
   controleer,
   async ontvangers() {
-    const r = await ontvangers();
-    return { status: 'ok', ...r };
+    const [r, ruimte] = await Promise.all([ontvangers(), dagruimte()]);
+    const getal = n => (Number.isFinite(n) ? n : null);     // null = geen daglimiet
+    return { status: 'ok', ...r, per_dag: getal(ruimte.perDag), vandaag: getal(ruimte.nu) };
   },
   async voorbeeld(data) {
     const brief = await samenstellen(data);
@@ -479,6 +609,10 @@ export default async (req) => {
   let data;
   try { data = await req.json(); } catch { return fout('Geen geldige JSON', 400); }
   try {
+    if (data.actie === 'wachtrij') {
+      if (!env('INTERN_GEHEIM') || req.headers.get('x-broekhof-geheim') !== env('INTERN_GEHEIM')) return fout('Niet geautoriseerd', 401);
+      return antwoord(await verwerkWachtrij(await instellingen()));
+    }
     const handler = acties[data.actie];
     if (!handler) return fout('Onbekende actie: ' + data.actie, 400);
     const gebruiker = await gebruikerUitToken(req);

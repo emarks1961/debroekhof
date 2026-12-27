@@ -1,9 +1,19 @@
 {
   "versies": [
     {
+      "versie": "2.0.34.0",
+      "datum": "2026-12-27",
+      "commit": "",
+      "wijzigingen": [
+        "Een nieuwsbrief aan veel gasten gaat nu vanzelf verspreid over meerdere dagen weg, hooguit 75 per dag, zodat je onder de daglimiet van 100 mails blijft en er ruimte is voor boekingsmails.",
+        "Bij Versturen zie je vooraf hoeveel dagen dat ongeveer duurt, en in het Archief zie je hoeveel gasten de nieuwsbrief nog krijgen.",
+        "Meldt een gast zich af terwijl de nieuwsbrief nog onderweg is, dan krijgt die gast hem niet meer."
+      ]
+    },
+    {
       "versie": "2.0.33.0",
       "datum": "2026-12-24",
-      "commit": "",
+      "commit": "3dc0fd58976d97ea325ce6d2007fbf40a136d945",
       "wijzigingen": [
         "Je kunt nu zelf gasten afmelden voor de nieuwsbrief: klik bij Nieuwsbrieven, Versturen op Adressen afmelden en plak een of meer e-mailadressen.",
         "Afgemelde adressen worden bij elke volgende nieuwsbrief overgeslagen, ook als ze nog in de mailinglijst of bij een boeking staan."
