@@ -1,9 +1,21 @@
 {
   "versies": [
     {
-      "versie": "2.0.34.0",
+      "versie": "2.0.34.1",
       "datum": "2026-12-27",
       "commit": "",
+      "wijzigingen": [
+        "Komt er een Micazu-boeking met een huisdier binnen, dan telt de app de extra schoonmaakkosten voor het huisdier nu vanzelf bij de schoonmaak op.",
+        "De extra schoonmaak per huisdier is € 17,50 in plaats van € 10.",
+        "Boekingen rekenen nu met de bedragen die je bij Website, Tarieven en rekenhulp invult voor schoonmaak, huisdier, bedlinnen en keukenlinnen. Eerst stonden die bedragen vast in de app, waardoor een wijziging niet doorwerkte.",
+        "Kies je bij een bestaande Micazu-boeking de PDF om aan te vullen, dan wordt ook de schoonmaak met huisdier goed gezet.",
+        "Last-minute korting en extra's op de website worden op de cent berekend en overgenomen, niet meer afgerond op hele euro's."
+      ]
+    },
+    {
+      "versie": "2.0.34.0",
+      "datum": "2026-12-27",
+      "commit": "86478e044e1dccdf93dc6a805c80b1cf0d396949",
       "wijzigingen": [
         "Een nieuwsbrief aan veel gasten gaat nu vanzelf verspreid over meerdere dagen weg, hooguit 75 per dag, zodat je onder de daglimiet van 100 mails blijft en er ruimte is voor boekingsmails.",
         "Bij Versturen zie je vooraf hoeveel dagen dat ongeveer duurt, en in het Archief zie je hoeveel gasten de nieuwsbrief nog krijgen.",

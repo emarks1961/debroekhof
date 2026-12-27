@@ -40,9 +40,16 @@ function openNieuweBoeking() {
   huidigVerwerking = 'opslaan';
   document.querySelectorAll('.nb-menu-opt').forEach(b => b.classList.remove('geselecteerd'));
   if (document.getElementById('nb-form')) resetFormulier();
-  // Tarief toeristenbelasting vers ophalen (kan net bij Website zijn gewijzigd)
+  // Tarieven voor schoonmaak en toeristenbelasting vers ophalen (kunnen net bij Website zijn gewijzigd)
   kalTarieven = null;
-  laadKalTarieven().then(() => { if (!bewerkRijnr && document.getElementById('nb-form')) nbBerekenTotaal(); });
+  laadKalTarieven().then(() => {
+    if (!document.getElementById('nb-form')) return;
+    nbTariefSub();
+    if (bewerkRijnr) return;
+    // Een met de hand of uit een PDF ingevuld bedrag blijft staan
+    if (parseFloat(document.getElementById('nb-schoonmaak').value) === nbSchoonmaakAuto) nbBerekenSchoonmaak();
+    else nbBerekenTotaal();
+  });
   const suc = document.getElementById('nb-success');
   const err = document.getElementById('nb-error');
   if (suc) suc.style.display = 'none';
@@ -81,19 +88,52 @@ function euroTekst(v) {
   const n = parseFloat(v) || 0, d = Math.round(n * 100) % 100 ? 2 : 0;
   return '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
+// ── Schoonmaak ───────────────────────────────────────────────────────
+// Alle vaste bedragen (schoonmaak, toeslag per huisdier, linnen) staan bij Website → Tarieven.
+function nbTarief() {
+  const t = (typeof kalTarieven !== 'undefined' && kalTarieven) || {};
+  const getal = (v, anders) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : anders; };
+  return { basis: getal(t.schoonmaak, 90), dier: getal(t.huisdier, 17.5), bed: getal(t.bedlinnen, 10), keuken: getal(t.keukenlinnen, 7) };
+}
+// Schoonmaak uit een boeking van Micazu: de eindschoonmaak en de toeslag voor huisdieren
+// staan daar als aparte posten. Ontbreekt er een, dan geldt het eigen tarief.
+// Zelfde regel als schoonmaakBedrag in netlify/functions/actie.mjs.
+function nbSchoonmaakBedrag(post, dierPost, dieren) {
+  const t = nbTarief();
+  post = parseFloat(post) || 0; dierPost = parseFloat(dierPost) || 0; dieren = parseInt(dieren) || 0;
+  if (!post && dierPost >= t.basis) return dierPost;             // één bedrag, inclusief huisdier
+  if (!dierPost && post > t.basis) return post;                  // toeslag zit er al in
+  return Math.round(((post || t.basis) + (dierPost || dieren * t.dier)) * 100) / 100;
+}
+let nbSchoonmaakAuto = 90;   // laatst zelf uitgerekende bedrag
 function nbBerekenSchoonmaak() {
-  // Standaard €90 + €10 per huisdier, overschrijfbaar
-  const dieren = parseInt(document.getElementById('nb-huisdieren').value) || 0;
-  document.getElementById('nb-schoonmaak').value = 90 + (dieren * 10);
+  // Eindschoonmaak + toeslag per huisdier, overschrijfbaar
+  nbSchoonmaakAuto = nbSchoonmaakBedrag(0, 0, document.getElementById('nb-huisdieren').value);
+  document.getElementById('nb-schoonmaak').value = nbSchoonmaakAuto;
   nbBerekenTotaal();
+}
+// De geldende bedragen naast de velden tonen
+function nbTariefSub() {
+  const t = nbTarief();
+  const zet = (id, tekst) => { const sub = document.getElementById(id); if (sub) sub.textContent = tekst; };
+  zet('nb-schoonmaak-sub', `${euroTekst(t.basis)} + ${euroTekst(t.dier)} per huisdier`);
+  zet('nb-bedlinnen-sub', `${euroTekst(t.bed)} p.p.`);
+  zet('nb-keuken-sub', `${euroTekst(t.keuken)} per set`);
+}
+function nbExtrasBedrag(t) {
+  const getal = id => parseFloat(document.getElementById(id).value) || 0;
+  return Math.max(0, Math.round((getal('nb-bedlinnen') * t.bed + getal('nb-keuken') * t.keuken + getal('nb-overig-prijs')) * 100) / 100);
+}
+// Prijs per stuk in de huurovereenkomst. Een oudere boeking kan nog met een ander tarief
+// zijn gemaakt: klopt de som niet met de prijs extra's, dan laten we de stuksprijs weg.
+function nbLinnenPlaceholders() {
+  const extras = parseFloat(document.getElementById('nb-extras').value) || 0;
+  const t = [nbTarief(), { bed: 10, keuken: 7 }].find(t => Math.abs(nbExtrasBedrag(t) - extras) < 0.01);
+  return { 'Prijs per bedlinnen': t ? String(t.bed) : '', 'Prijs per keukenlinnen': t ? String(t.keuken) : '' };
 }
 function nbBerekenExtras() {
   // Automatisch berekenen op basis van linnen, maar kan worden overschreven
-  const bed    = parseInt(document.getElementById('nb-bedlinnen').value) || 0;
-  const keuken = parseInt(document.getElementById('nb-keuken').value) || 0;
-  const overig = parseFloat(document.getElementById('nb-overig-prijs').value) || 0;
-  const berekend = Math.round(((bed * 10) + (keuken * 7) + overig) * 100) / 100;
-  document.getElementById('nb-extras').value = berekend > 0 ? berekend : 0;
+  document.getElementById('nb-extras').value = nbExtrasBedrag(nbTarief());
   nbBerekenTotaal();
 }
 function nbBerekenHuur() {
@@ -711,6 +751,7 @@ async function voerActieUit(actieType) {
     'Restant betaling huursom': g('nb-restant'),
     'Aantal bedlinnen':         g('nb-bedlinnen'),
     'Aantal keukenlinnen':      g('nb-keuken'),
+    ...nbLinnenPlaceholders(),
     'Bron':                     nbBron || '',
     'Boekingscode':             nbNhCode,
     'Toelichting':              nbNhToelichting,
@@ -930,7 +971,8 @@ async function vulAanUitMicazuPdf(input) {
   const errEl = document.getElementById('nb-error'), succEl = document.getElementById('nb-success');
   errEl.style.display = 'none'; succEl.style.display = 'none';
   try {
-    const g = await leesBoekingPdf(bestand);
+    await laadKalTarieven();
+    const g = await leesBoekingPdf(bestand, nbTarief());
     const site = g.bron === 'natuurhuisje' ? 'Natuurhuisje' : 'Micazu';
     const el = id => document.getElementById(id);
     const huidigeAankomst = el('nb-aankomst').value;
@@ -970,10 +1012,15 @@ async function vulAanUitMicazuPdf(input) {
         zet('nb-overig-prijs', g.overigPrijs, "prijs overige extra's");
         zet('nb-bruto', g.huursom, 'huurprijs');
         zet('nb-korting', g.korting, 'last-minute korting');
-        zet('nb-schoonmaak', g.schoonmaak, 'schoonmaak');
         nbBerekenExtras();
         if (g.extras) el('nb-extras').value = g.extras;   // bedrag van Micazu is leidend
         nbBerekenHuur();
+      }
+      // Schoonmaak met toeslag voor huisdieren: het bedrag van Micazu is leidend, ook als
+      // de boeking al uit de mail was ingelezen
+      if (g.schoonmaakDieren || (g.schoonmaak && !bewerkRijnr)) {
+        const schoon = nbSchoonmaakBedrag(g.schoonmaak, g.schoonmaakDieren, g.huisdieren);
+        if (parseFloat(el('nb-schoonmaak').value) !== schoon) { el('nb-schoonmaak').value = schoon; gevuld.push('schoonmaak'); }
       }
       // Toeristenbelasting is een eigen post, geen overige extra
       if (g.toeristenbelasting) {
@@ -1227,7 +1274,9 @@ function resetFormulier() {
   document.getElementById('nb-extras').value     = '0';
   document.getElementById('nb-korting').value    = '0';
   document.getElementById('nb-overig-prijs').value = '0';
-  document.getElementById('nb-schoonmaak').value = '90';
+  nbSchoonmaakAuto = nbTarief().basis;
+  document.getElementById('nb-schoonmaak').value = nbSchoonmaakAuto;
+  nbTariefSub();
   document.getElementById('nb-toeristenbelasting').value = '0';
   nbToeristAuto = true;
   bewerkRijnr = null;
@@ -1938,8 +1987,8 @@ select.nb-inp{appearance:auto}
       <div class="nb-veld"><label class="nb-lbl">Huisdieren</label><input class="nb-inp" type="number" id="nb-huisdieren" min="0" value="0" oninput="nbBerekenSchoonmaak()"></div>
     </div>
     <div class="nb-rij">
-      <div class="nb-veld"><label class="nb-lbl">Bedlinnen</label><input class="nb-inp" type="number" id="nb-bedlinnen" min="0" value="0" oninput="nbBerekenExtras()"></div>
-      <div class="nb-veld"><label class="nb-lbl">Keukenlinnen</label><input class="nb-inp" type="number" id="nb-keuken" min="0" value="0" oninput="nbBerekenExtras()"></div>
+      <div class="nb-veld"><label class="nb-lbl">Bedlinnen <span class="nb-sub" id="nb-bedlinnen-sub"></span></label><input class="nb-inp" type="number" id="nb-bedlinnen" min="0" value="0" oninput="nbBerekenExtras()"></div>
+      <div class="nb-veld"><label class="nb-lbl">Keukenlinnen <span class="nb-sub" id="nb-keuken-sub"></span></label><input class="nb-inp" type="number" id="nb-keuken" min="0" value="0" oninput="nbBerekenExtras()"></div>
     </div>
     <div class="nb-rij">
       <div class="nb-veld"><label class="nb-lbl">Overige extra's</label><input class="nb-inp" type="text" id="nb-overig" placeholder="bv. kinderbedje"></div>
@@ -1971,7 +2020,7 @@ select.nb-inp{appearance:auto}
       <div class="nb-veld"><label class="nb-lbl">Totale huursom (€) <span class="nb-sub">excl. schoonmaak, incl. toeristenbelasting</span></label><input class="nb-inp" type="number" id="nb-totaal" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Aanbetaling (€) <span class="nb-sub">25% van huurprijs</span></label><input class="nb-inp" type="number" id="nb-aanbetaling" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
       <div class="nb-veld"><label class="nb-lbl">Restant (€) <span class="nb-sub">rest + borg</span></label><input class="nb-inp" type="number" id="nb-restant" min="0" step="0.01" readonly style="background:var(--bg);color:var(--text-3)"></div>
-      <div class="nb-veld"><label class="nb-lbl">Prijs schoonmaak (€) <span class="nb-sub">€90 + €10/huisdier</span></label><input class="nb-inp" type="number" id="nb-schoonmaak" min="0" step="0.01" value="90" oninput="nbBerekenTotaal()"></div>
+      <div class="nb-veld"><label class="nb-lbl">Prijs schoonmaak (€) <span class="nb-sub" id="nb-schoonmaak-sub">€ 90 + € 17,50 per huisdier</span></label><input class="nb-inp" type="number" id="nb-schoonmaak" min="0" step="0.01" value="90" oninput="nbBerekenTotaal()"></div>
     </div>
   </div>
 
@@ -3262,6 +3311,7 @@ async function genereerHuurovereenkomst() {
     'Restant betaling huursom': g('nb-restant'),
     'Aantal bedlinnen':         g('nb-bedlinnen'),
     'Aantal keukenlinnen':      g('nb-keuken'),
+    ...nbLinnenPlaceholders(),
     'Bron':                     nbBron || '',
     'Boekingscode':             nbNhCode,
     'Toelichting':              nbNhToelichting,
@@ -3395,7 +3445,8 @@ function bewerkBoeking(rijnr, bDataStr) {
   s('nb-reden', nbOrigineleSoort === 'blokkering' ? b.achternaam : '');
   nbSoortGewijzigd();
   nbToeristSub();
-  laadKalTarieven().then(nbToeristSub);
+  kalTarieven = null;   // vers ophalen: kan net bij Website zijn gewijzigd
+  laadKalTarieven().then(() => { nbToeristSub(); nbTariefSub(); });
 
   // Knoptekst aanpassen
   // Knoppen staan altijd zichtbaar, geen tekstwijziging nodig
@@ -3621,7 +3672,7 @@ function importeerBoeking(input) {
       const huurprijs   = num(get('Prijs vakantiehuis'));
       const borg        = num(get('Borg')) || num(get('Borg ter plaatse'));
       const bijkomend   = num(get('Bijkomende kosten'));
-      const schoonmaak  = 90 + (huisdieren * 10);
+      const schoonmaak  = nbSchoonmaakBedrag(0, 0, huisdieren);
       const extras      = Math.max(0, Math.round((bijkomend - schoonmaak) * 100) / 100);
 
       sv('nb-aankomst',   toISO(get('Aankomst')));
@@ -3779,10 +3830,12 @@ async function openAanvraagUitLink(id) {
     zet('nb-keuken', a.keukenlinnen ?? 0);
     zet('nb-bruto', a.bruto_huurprijs);
     zet('nb-korting', a.lastminute_korting ?? 0);
+    await laadKalTarieven();
+    const kinderbedPrijs = Number((((kalTarieven || {}).extras || []).find(x => /kinderbed/i.test(x.naam || '')) || {}).prijs) || 15;
     // Overige extra's uit de keuzelijst van de website staan als laatste regel in het bericht
     const ov = /^Overige extra's: (.+?)(?: \(€ (\d+(?:[.,]\d{1,2})?)\))?$/m.exec(a.bericht || '');
     if (ov) { zet('nb-overig', ov[1]); zet('nb-overig-prijs', (ov[2] || '0').replace(',', '.')); }
-    else if (a.kinderbed) { zet('nb-overig', 'Kinderbed'); zet('nb-overig-prijs', 15); }
+    else if (a.kinderbed) { zet('nb-overig', 'Kinderbed'); zet('nb-overig-prijs', kinderbedPrijs); }
     // Zelfde opmaak en berekeningen als bij handmatig invullen
     ['nb-telefoon', 'nb-email', 'nb-postcode', 'nb-plaats'].forEach(id => {
       const el = document.getElementById(id);
@@ -3794,7 +3847,7 @@ async function openAanvraagUitLink(id) {
     const hint = document.getElementById('nb-aanvraag-hint');
     document.getElementById('nb-aanvraag-tekst').textContent =
       `Aanvraag van ${a.naam}, ontvangen ${new Date(a.ontvangen_op).toLocaleDateString('nl-NL')}.` +
-      (a.kinderbed && !ov ? ' Wil een kinderbed (€ 15, staat bij overige extra\'s).' : '') +
+      (a.kinderbed && !ov ? ` Wil een kinderbed (${euroTekst(kinderbedPrijs)}, staat bij overige extra's).` : '') +
       (a.bericht ? `\nBericht: ${a.bericht}` : '');
     document.getElementById('nb-micazu-link').href = window.BROEKHOF.instellingen.micazu_kalender_url || 'https://www.micazu.nl/';
     hint.style.display = 'block';

@@ -267,7 +267,7 @@ const verblijf = (function () {
     $('periode-tekst').textContent = uitleg;
 
     const procent = h ? lastMinute(a) : 0;
-    const korting = h ? Math.round(h.totaal * procent / 100) : 0;
+    const korting = h ? Math.round(h.totaal * procent) / 100 : 0;
     const extra = Math.max(0, st.pers - 6) * P.extraPersoon;
     const bed = st.bed * P.bedlinnen, keuken = st.keuken * P.keukenlinnen;
     const gekozen = (P.extras || []).map((x, n) => ({ ...x, aantal: st.extras[n] || 0 })).filter(x => x.aantal);
