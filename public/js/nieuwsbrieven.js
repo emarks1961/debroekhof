@@ -263,10 +263,20 @@
     } catch (e) { $('nw-ontv').textContent = '⚠ ' + (e.message || e); }
   }
 
+  // Resend verstuurt maar een beperkt aantal mails per dag: een grote nieuwsbrief gaat in delen
+  function spreiding() {
+    const { ontvangers, per_dag: perDag, vandaag } = ontvangersData;
+    const n = ontvangers.length;
+    if (perDag == null || n <= vandaag) return null;
+    return { perDag, vandaag, dagen: perDag ? Math.ceil((n - vandaag) / perDag) + (vandaag ? 1 : 0) : 0 };
+  }
+  const spreidTekst = s => `${s.vandaag ? `Vandaag gaan er ${s.vandaag} weg` : 'Vandaag kan er niets meer weg'}, de rest volgt vanzelf in de dagen erna (hooguit ${s.perDag} per dag, in totaal ongeveer ${s.dagen} ${s.dagen === 1 ? 'dag' : 'dagen'}).`;
+
   function tekenOntvangers() {
     const o = ontvangersData.ontvangers, af = ontvangersData.afgemeld;
     $('nw-ontv').innerHTML = `
       <p style="margin:0 0 6px"><b>${o.length}</b> ontvangers (${o.filter(x => x.bron !== 'lijst').length} uit de boekingen, ${o.filter(x => x.bron === 'lijst').length} uit de mailinglijst)${af.length ? `, ${af.length} afgemeld` : ''}.</p>
+      ${spreiding() ? `<p style="margin:0 0 6px;font-size:.82rem;color:var(--text-2)">${spreidTekst(spreiding())} Zo blijft er ruimte voor boekingsmails.</p>` : ''}
       <details><summary style="cursor:pointer;font-size:.8rem;color:var(--gold)">Lijst bekijken</summary>
         <div class="nw-ontvlijst">${o.map(x => `<div>${esc([x.voornaam, x.achternaam].filter(Boolean).join(' '))} <span>${esc(x.email)}</span></div>`).join('') || '<div>Geen</div>'}</div>
       </details>
@@ -332,7 +342,7 @@
     const b = brief();
     const aantal = ontvangersData ? ontvangersData.ontvangers.length : '?';
     if (!b.onderwerp) { melding('⚠ Vul een onderwerp in.', 'fout'); return; }
-    if (!confirm(`Nieuwsbrief "${b.onderwerp}" nu versturen naar ${aantal} oud-gasten?\n\nDit kan niet worden teruggedraaid.`)) return;
+    if (!confirm(`Nieuwsbrief "${b.onderwerp}" nu versturen naar ${aantal} oud-gasten?${ontvangersData && spreiding() ? '\n\n' + spreidTekst(spreiding()) : ''}\n\nDit kan niet worden teruggedraaid.`)) return;
     const knop = $('nw-verstuur');
     knop.disabled = true;
     melding('Bezig met versturen…');
@@ -341,7 +351,7 @@
       $('nw-onderwerp').value = ''; $('nw-inleiding').value = '';
       await conceptBewaren(false);   // onderwerp en inleiding leeg, maanden agenda blijft
       await laadVersturen();
-      melding(`✓ Nieuwsbrief verstuurd naar ${r.verzonden} oud-gasten.${r.mislukt ? ` ${r.mislukt} mislukt: ${esc(r.fouten.join('; '))}` : ''} Je vindt hem terug onder Archief.`, r.mislukt ? 'fout' : 'goed');
+      melding(`✓ Nieuwsbrief verstuurd naar ${r.verzonden} oud-gasten.${r.wachtend ? ` De andere ${r.wachtend} krijgen hem vanzelf in de komende dagen; je hoeft niets te doen.` : ''}${r.mislukt ? ` ${r.mislukt} mislukt: ${esc(r.fouten.join('; '))}` : ''} Je vindt hem terug onder Archief.`, r.mislukt ? 'fout' : 'goed');
     } catch (e) { melding('⚠ ' + esc(e.message || e), 'fout'); }
     finally { knop.disabled = false; }
   };
@@ -362,7 +372,7 @@
       <div class="ho-rij">
         <div class="ho-wie">
           <div class="ho-naam">${esc(n.onderwerp)}</div>
-          <div class="ho-sub">${esc(datum(n.verzonden_op))} · ${n.aantal_ontvangers} ontvangers${n.aantal_mislukt ? ` · ${n.aantal_mislukt} mislukt` : ''}${n.verzonden_door ? ' · door ' + esc(n.verzonden_door) : ''}
+          <div class="ho-sub">${esc(datum(n.verzonden_op))} · ${n.aantal_wachtend ? `<b>${n.aantal_ontvangers} verstuurd, ${n.aantal_wachtend} volgen nog</b>` : `${n.aantal_ontvangers} ontvangers`}${n.aantal_mislukt ? ` · ${n.aantal_mislukt} mislukt` : ''}${n.verzonden_door ? ' · door ' + esc(n.verzonden_door) : ''}
             ${(n.nieuwsbrief_artikelen || []).length ? '· ' + esc(n.nieuwsbrief_artikelen.map(a => a.titel).join(', ')) : ''}</div>
         </div>
         <button class="ho-knop" onclick="nieuwsbriefArchiefOpenen('${n.id}')">👁 Bekijken</button>

@@ -622,7 +622,7 @@
     async archief() {
       await start();
       const { data, error } = await sb.from('nieuwsbrieven')
-        .select('id, onderwerp, verzonden_op, verzonden_door, aantal_ontvangers, aantal_mislukt, nieuwsbrief_artikelen(titel)')
+        .select('id, onderwerp, verzonden_op, verzonden_door, aantal_ontvangers, aantal_mislukt, aantal_wachtend, nieuwsbrief_artikelen(titel)')
         .order('verzonden_op', { ascending: false });
       dbFout(error);
       return data || [];
