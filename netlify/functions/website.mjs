@@ -16,6 +16,8 @@
 //   GET  /api/ical?token=…&voor=micazu|natuurhuisje
 //                                  agenda voor die site: alles wat bezet is en nog niet
 //                                  in de agenda van die site staat (ICAL_EXPORT_TOKEN)
+//   POST /api/agenda-melding       (intern, INTERN_GEHEIM) mail naar info@ bij een nieuwe
+//                                  periode in de Natuurhuisje-agenda die niet in de app staat
 //
 // De website mag deze adressen vanuit de browser aanroepen (CORS) als haar
 // domein in WEBSITE_ORIGINS staat (komma-gescheiden).
@@ -226,7 +228,7 @@ function metKop(titel, html) {
   </table>${html}`;
 }
 
-async function mail({ naar, onderwerp, html, tekst, antwoordAan, soort }, inst) {
+async function mail({ naar, onderwerp, html, tekst, antwoordAan, soort, sleutel }, inst) {
   const afzender = env('MAIL_FROM') || `${inst.afzender_naam || 'De Broekhof'} <${inst.email_info}>`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -237,7 +239,7 @@ async function mail({ naar, onderwerp, html, tekst, antwoordAan, soort }, inst) 
   const melding = res.ok ? null : (await res.text()).slice(0, 300);
   await db('mail_log', {
     method: 'POST',
-    body: { soort, naar, onderwerp, status: res.ok ? 'verzonden' : 'mislukt', foutmelding: melding },
+    body: { soort, sleutel: sleutel || null, naar, onderwerp, status: res.ok ? 'verzonden' : 'mislukt', foutmelding: melding },
   }).catch(() => {});
   if (!res.ok) throw new Error('Mail versturen mislukt: ' + melding);
 }
@@ -455,6 +457,42 @@ async function icalExport(req) {
   });
 }
 
+// ── Melding nieuwe periode in de Natuurhuisje-agenda ─────────────────
+// Natuurhuisje stuurt zelf geen boekingsmail. Elk halfuur (agenda-controle.mjs) kijkt de
+// app of er in de agenda van Natuurhuisje een periode staat die nog niet als boeking in de
+// app staat; per periode gaat er één keer een mail naar info@ met een knop naar de beheerapp.
+// Micazu niet: daarvoor komt de acceptatiemail van Micazu al binnen.
+async function agendaMelding(req) {
+  const geheim = req.headers.get('x-broekhof-geheim') || '';
+  if (!env('INTERN_GEHEIM') || geheim !== env('INTERN_GEHEIM')) throw new Fout('Niet geautoriseerd', 401);
+  const { niet_in_app, bronnen } = await bezetting();
+  const site = 'natuurhuisje';
+  if (!bronnen[site] || !bronnen[site].ok || !bronnen.beheer.ok) return { resultaat: 'agenda of boekingen niet gelezen' };
+  const inst = await laadInstellingen();
+  const basis = (env('URL') || '').replace(/\/$/, '');
+  const log = [];
+  for (const p of niet_in_app[site] || []) {
+    const sleutel = `${site}:${p.van}:${p.tot}`;
+    const al = await db(`mail_log?soort=eq.agenda-nieuw&sleutel=eq.${encodeURIComponent(sleutel)}&status=eq.verzonden&select=id`);
+    if (al.length) continue;
+    const link = basis ? `${basis}/?nieuw=${site}&aankomst=${p.van}&vertrek=${p.tot}` : '';
+    await mail({
+      naar: inst.email_info,
+      onderwerp: `Nieuwe boeking bij Natuurhuisje: ${nl(p.van)} t/m ${nl(p.tot)}`,
+      html: `<p>In de agenda van Natuurhuisje staat een nieuwe boeking die nog niet in de beheerapp staat:</p>
+        <p><b>${nl(p.van)} t/m ${nl(p.tot)}</b> (${nachten(p.van, p.tot)} nachten)</p>
+        <p>Download in je Natuurhuisje-account het boekingsoverzicht (PDF) van deze boeking.
+        Klik daarna op de knop: <b>Nieuwe boeking</b> opent met de datums al ingevuld en je kiest daar de PDF,
+        dan worden de gegevens van de gast ingevuld.</p>
+        ${link ? knop(link, '📅 Boeking invoeren in de beheerapp') : ''}
+        <p style="color:#888;font-size:12px">Heb je deze datums bij Natuurhuisje zelf geblokkeerd, dan kun je deze mail negeren.</p>`,
+      soort: 'agenda-nieuw', sleutel,
+    }, inst);
+    log.push(sleutel);
+  }
+  return { resultaat: log.length ? `gemeld: ${log.join(', ')}` : 'niets nieuws' };
+}
+
 // ── Ingang ───────────────────────────────────────────────────────────
 export default async (req, context) => {
   const pad = new URL(req.url).pathname;
@@ -470,6 +508,10 @@ export default async (req, context) => {
       return json(req, await aanvraag(req, context));
     }
     if (pad.endsWith('/ical')) return await icalExport(req);
+    if (pad.endsWith('/agenda-melding')) {
+      if (req.method !== 'POST') return json(req, { status: 'error', message: 'Alleen POST' }, 405);
+      return json(req, { status: 'ok', ...(await agendaMelding(req)) });
+    }
     return json(req, { status: 'error', message: 'Onbekend adres' }, 404);
   } catch (e) {
     if (e instanceof Fout) return json(req, { status: 'error', message: e.message, ...e.extra }, e.status);
@@ -478,4 +520,4 @@ export default async (req, context) => {
   }
 };
 
-export const config = { path: ['/api/beschikbaarheid', '/api/aanvraag', '/api/ical'] };
+export const config = { path: ['/api/beschikbaarheid', '/api/aanvraag', '/api/ical', '/api/agenda-melding'] };
