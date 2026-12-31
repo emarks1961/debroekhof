@@ -1065,6 +1065,7 @@ async function vulAanUitMicazuPdf(input) {
     if (el('nb-plaats').value) formatPlaats(el('nb-plaats'));
     const emailOk = !el('nb-email').value || valideerEmail(el('nb-email'));
     el('nb-pdf-hint').style.display = 'none';
+    el('nb-nhpdf-hint').style.display = 'none';
     succEl.innerHTML = gevuld.length
       ? `✓ Aangevuld uit ${site}: ${gevuld.join(', ')}.<br><span style="font-weight:400">Controleer de gegevens (vooral de aanhef) en klik daarna op opslaan.</span>`
       : '✓ Alle gegevens uit de PDF stonden al in de boeking.';
@@ -1285,6 +1286,7 @@ function resetFormulier() {
   nbSoortGewijzigd();
   document.getElementById('nb-pdf-hint').style.display = 'none';
   document.getElementById('nb-aanvraag-hint').style.display = 'none';
+  document.getElementById('nb-nhpdf-hint').style.display = 'none';
   nbBetaalHint();
   // Verwijder rode randen
   ['nb-aanhef', 'nb-bedlinnen', 'nb-keuken'].forEach(id => {
@@ -1893,6 +1895,11 @@ select.nb-inp{appearance:auto}
         <b>Adresgegevens aanvullen uit Micazu</b><br>
         Open de boeking in Micazu en download het bestand <i>Boeking details</i> (PDF). Kies dat bestand hieronder; adres, telefoon, e-mail en aanhef worden dan ingevuld.
         <div style="margin-top:10px"><label style="display:inline-block;background:var(--nav);color:#fff;padding:8px 14px;border-radius:4px;cursor:pointer;font-weight:600">📄 Kies PDF uit Micazu<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="vulAanUitMicazuPdf(this)"></label></div>
+      </div>
+      <div id="nb-nhpdf-hint" style="display:none;background:#f3eef7;border:1px solid #c7b3d6;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5">
+        <b>Nieuwe boeking bij Natuurhuisje</b><br>
+        De datums staan al ingevuld. Download in je Natuurhuisje-account het boekingsoverzicht van deze boeking (PDF) en kies dat bestand hieronder; de gegevens van de gast worden dan ingevuld.
+        <div style="margin-top:10px"><label style="display:inline-block;background:var(--nav);color:#fff;padding:8px 14px;border-radius:4px;cursor:pointer;font-weight:600">📄 Kies PDF uit Natuurhuisje<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="vulAanUitMicazuPdf(this)"></label></div>
       </div>
       <div id="nb-natuurhuisje-hint" style="display:none;background:#f3eef7;border:1px solid #c7b3d6;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:.88rem;line-height:1.5">
         <b>Boeking via Natuurhuisje<span id="nb-nh-code"></span></b><br>
@@ -3456,6 +3463,7 @@ function bewerkBoeking(rijnr, bDataStr) {
   document.getElementById('nb-error').style.display   = 'none';
   document.getElementById('nb-pdf-hint').style.display = 'none';
   document.getElementById('nb-aanvraag-hint').style.display = 'none';
+  document.getElementById('nb-nhpdf-hint').style.display = 'none';
 
   // Navigeer naar nieuw boeking formulier
   toonPagina('page-nb');
@@ -3764,6 +3772,7 @@ function toonBeheer() {
 async function openBoekingUitLink() {
   const p = new URLSearchParams(location.search);
   if (p.get('aanvraag')) { openAanvraagUitLink(p.get('aanvraag')); return; }
+  if (p.get('nieuw')) { openNieuwUitAgenda(p.get('nieuw'), p.get('aankomst'), p.get('vertrek')); return; }
   const id = p.get('boeking');
   const upload = p.get('upload') === '1';
   const aankomst = p.get('aankomst'), naam = (p.get('naam') || '').trim().toLowerCase();
@@ -3793,6 +3802,21 @@ async function openBoekingUitLink() {
     }
   } catch (e) {
     console.error('openBoekingUitLink:', e);
+  }
+}
+
+// Link uit de mail over een nieuwe periode in de Natuurhuisje-agenda:
+// ?nieuw=natuurhuisje&aankomst=JJJJ-MM-DD&vertrek=JJJJ-MM-DD
+function openNieuwUitAgenda(site, aankomst, vertrek) {
+  history.replaceState(null, '', location.pathname);
+  const datum = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s : '';
+  if (!datum(aankomst)) return;
+  setNav(document.getElementById('nav-nb'));
+  kalNieuwVanaf(datum(aankomst), 'boeking', datum(vertrek) || undefined);
+  if (site === 'natuurhuisje') {
+    const hint = document.getElementById('nb-nhpdf-hint');
+    hint.style.display = 'block';
+    hint.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
 

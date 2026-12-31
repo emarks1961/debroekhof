@@ -1,9 +1,19 @@
 {
   "versies": [
     {
+      "versie": "2.0.35.0",
+      "datum": "2026-12-31",
+      "commit": "",
+      "wijzigingen": [
+        "De boekingsbevestiging (PDF) van Natuurhuisje wordt nu herkend en ingelezen; eerst gaf de app de melding dat het geen Micazu-bestand was.",
+        "Staat er bij Natuurhuisje een nieuwe boeking die nog niet in de app staat, dan krijgt info@debroekhof.nl binnen een half uur een mail met de knop Boeking invoeren in de beheerapp.",
+        "Die knop opent Nieuwe boeking met de datums al ingevuld en een knop om de PDF van Natuurhuisje te kiezen."
+      ]
+    },
+    {
       "versie": "2.0.34.1",
       "datum": "2026-12-27",
-      "commit": "",
+      "commit": "cf1ffdd652a85de0f7ffd04c30ae413e0f2231b5",
       "wijzigingen": [
         "Komt er een Micazu-boeking met een huisdier binnen, dan telt de app de extra schoonmaakkosten voor het huisdier nu vanzelf bij de schoonmaak op.",
         "De extra schoonmaak per huisdier is € 17,50 in plaats van € 10.",

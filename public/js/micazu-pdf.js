@@ -179,11 +179,14 @@
     return isNaN(n) ? '' : String(Math.round(n * 100) / 100);
   }
 
+  // Natuurhuisje noemt het document "Boekingsbevestiging" (eerder ook "Boekingsoverzicht")
+  const NH_TITEL = /boekingsoverzicht|boekingsbevestiging/i;
+
   async function leesNatuurhuisjePdf(bestand) {
     const regels = await pdfRegels(bestand, true);
     const tekst = r => r.map(d => d.t).join(' ');
     const vlak = regels.map(tekst);
-    if (!vlak.some(r => /boekingsoverzicht/i.test(r)) || !vlak.some(r => /natuurhuisje|boekingscode/i.test(r))) {
+    if (!vlak.some(r => NH_TITEL.test(r)) || !vlak.some(r => /natuurhuisje|boekingscode/i.test(r))) {
       throw new Error('Dit lijkt geen boekingsoverzicht van Natuurhuisje te zijn');
     }
     const g = { bron: 'natuurhuisje' };
@@ -203,7 +206,7 @@
       const blok = regels.slice(a + 1, b > a ? b : a + 8)
         .map(r => r.filter(d => d.x < linkerX + 150).map(d => d.t).join(' ').trim()).filter(Boolean);
       const email = blok.find(r => /@/.test(r)) || '';
-      const tel = blok.find(r => /^[+\d][\d\s()-]{7,}$/.test(r)) || '';
+      const tel = blok.find(r => /^[+(\d][\d\s()+-]{7,}$/.test(r)) || '';
       const pcI = blok.findIndex(r => /^\d{4}\s*[A-Za-z]{2}\b/.test(r) || /^[A-Z]?\d{4,5}\b/.test(r));
       const naam = blok[0] || '';
       const delen = naam.split(/\s+/).filter(Boolean);
@@ -224,7 +227,7 @@
     // Tabel Aankomst | Vertrek | Reisgezelschap | Huursom. De PDF-lezer plakt stukjes op één
     // regel soms aan elkaar, dus zoeken we op patroon: twee datums ("zondag 17 november",
     // het jaar soms op de regel eronder) en aantallen personen.
-    const k = vlak.findIndex(r => /\baankomst\b/i.test(r) && /\bvertrek\b/i.test(r));
+    const k = vlak.findIndex(r => /\b(aankomst|inchecken)\b/i.test(r) && /\b(vertrek|uitchecken)\b/i.test(r));
     if (k >= 0) {
       const onder = vlak.slice(k + 1, k + 4);
       const maandRe = new RegExp('(\\d{1,2})\\s+(' + MAANDEN.join('|') + ')\\.?(?:\\s+(\\d{4}))?', 'gi');
@@ -278,7 +281,7 @@
   // Leest een PDF van Micazu ("Boeking details") of Natuurhuisje ("boekingsoverzicht")
   async function leesBoekingPdf(bestand, tarief) {
     const vlak = (await pdfRegels(bestand)).map(r => r.join(' ')).join('\n');
-    if (/boekingsoverzicht/i.test(vlak) && /natuurhuisje|boekingscode/i.test(vlak)) return leesNatuurhuisjePdf(bestand);
+    if (NH_TITEL.test(vlak) && /natuurhuisje|boekingscode/i.test(vlak)) return leesNatuurhuisjePdf(bestand);
     const g = await leesMicazuPdf(bestand, tarief);
     g.bron = 'micazu';
     return g;
