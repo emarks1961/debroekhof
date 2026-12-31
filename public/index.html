@@ -759,8 +759,10 @@ async function voerActieUit(actieType) {
     ...(nbBron === 'natuurhuisje' ? {} : betaal),
   };
 
+  // De naam moet altijd beginnen met "JJJJ-MM-DD Huurovereenkomst ": daaraan herkent
+  // de mapactie op de Mac de PDF die naar OneDrive moet
   const bestandsnaam = nbBron === 'natuurhuisje'
-    ? `${aankomst} Boeking Natuurhuisje ${achternaam}`
+    ? `${aankomst} Huurovereenkomst ${achternaam} (Natuurhuisje)`
     : `${aankomst} Huurovereenkomst ${achternaam}`;
   const inst = window.BROEKHOF.instellingen;
   const metQr = betaal['Betaal QR'] === 'ja' && !!window.betaalQrTekst({

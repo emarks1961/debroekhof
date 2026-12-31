@@ -1,9 +1,17 @@
 {
   "versies": [
     {
-      "versie": "2.0.35.0",
+      "versie": "2.0.35.1",
       "datum": "2026-12-31",
       "commit": "",
+      "wijzigingen": [
+        "De PDF van een Natuurhuisje-boeking wordt nu ook vanzelf in OneDrive opgeslagen, net als de andere huurovereenkomsten; het bestand heet voortaan bijvoorbeeld '2027-03-05 Huurovereenkomst Jansen (Natuurhuisje)'."
+      ]
+    },
+    {
+      "versie": "2.0.35.0",
+      "datum": "2026-12-31",
+      "commit": "d6910ede6355d02275327cb2ddebb33aa667eeda",
       "wijzigingen": [
         "De boekingsbevestiging (PDF) van Natuurhuisje wordt nu herkend en ingelezen; eerst gaf de app de melding dat het geen Micazu-bestand was.",
         "Staat er bij Natuurhuisje een nieuwe boeking die nog niet in de app staat, dan krijgt info@debroekhof.nl binnen een half uur een mail met de knop Boeking invoeren in de beheerapp.",
