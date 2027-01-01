@@ -2142,17 +2142,19 @@ select.nb-inp{appearance:auto}
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
       <div>
         <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:var(--text);margin:0">Huurovereenkomsten</h2>
-        <p style="color:var(--text-3);font-size:.8rem;margin:2px 0 0">Alle verstuurde huurovereenkomsten, per jaar van aankomst</p>
+        <p style="color:var(--text-3);font-size:.8rem;margin:2px 0 0">Alle huurovereenkomsten, per jaar van aankomst</p>
       </div>
-      <div style="display:flex;gap:6px;align-items:center">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button onclick="huurovereenkomstenKiezen()" style="background:transparent;border:1px solid var(--border);color:var(--text-2);font-size:.75rem;font-weight:600;cursor:pointer;padding:7px 12px;border-radius:4px">📥 PDF's toevoegen</button>
+        <button onclick="huurovereenkomstenMapKiezen()" style="background:transparent;border:1px solid var(--border);color:var(--text-2);font-size:.75rem;font-weight:600;cursor:pointer;padding:7px 12px;border-radius:4px">📁 Map toevoegen</button>
         <button onclick="toonHuurovereenkomsten()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font-size:.7rem;font-weight:600;cursor:pointer;padding:6px 12px;border-radius:4px">↺</button>
         <input type="file" id="ho-bestand" accept="application/pdf,.pdf" multiple style="display:none" onchange="huurovereenkomstenToevoegen(this)">
+        <input type="file" id="ho-map" webkitdirectory multiple style="display:none" onchange="huurovereenkomstenToevoegen(this, true)">
       </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <input type="search" id="ho-zoek" placeholder="Zoek op naam…" oninput="huurovereenkomstenTekenen()" style="flex:1;min-width:180px;padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:inherit;font-size:.85rem;background:var(--card);color:var(--text)">
-      <select id="ho-jaar" onchange="huurovereenkomstenTekenen()" style="padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:inherit;font-size:.85rem;background:var(--card);color:var(--text)"></select>
+      <select id="ho-jaar" aria-label="Jaar van aankomst" onchange="huurovereenkomstenJaar(this.value)" style="padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:inherit;font-size:.85rem;background:var(--card);color:var(--text)"></select>
     </div>
     <div id="ho-melding" style="display:none;margin:0 0 12px"></div>
     <div id="ho-inhoud" style="color:var(--text-3)">Laden…</div>
