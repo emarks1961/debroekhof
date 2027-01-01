@@ -1,9 +1,18 @@
 {
   "versies": [
     {
-      "versie": "2.0.37.0",
+      "versie": "2.0.39.0",
       "datum": "2027-01-01",
       "commit": "",
+      "wijzigingen": [
+        "Staat de app nog open als er een nieuwe versie is, dan verschijnt onderin een melding met de knop Verversen.",
+        "Kies je bij Huurovereenkomsten een map, dan meldt de app dat alleen de PDF's van huurovereenkomsten zijn geladen en hoeveel andere bestanden zijn overgeslagen."
+      ]
+    },
+    {
+      "versie": "2.0.37.0",
+      "datum": "2027-01-01",
+      "commit": "389427e5f111870081a56e548ad7224795b051ed",
       "wijzigingen": [
         "Bij Huurovereenkomsten zie je nu eerst alleen het huidige jaar; met de jaarkeuze boven de lijst kies je een ander jaar of Alle jaren.",
         "Ook oude huurovereenkomsten, waarvan de boeking niet in de app staat, kun je nu aan het overzicht toevoegen; naam en datum komen uit de bestandsnaam.",
