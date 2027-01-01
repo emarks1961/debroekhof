@@ -1,11 +1,20 @@
 {
   "versies": [
     {
-      "versie": "2.0.38.0",
+      "versie": "2.0.40.0",
       "datum": "2027-01-01",
       "commit": "",
       "wijzigingen": [
         "Bij Boekingen staat nu op de kaart 'Geboekt via Natuurhuisje' als de gast via Natuurhuisje heeft geboekt."
+      ]
+    },
+    {
+      "versie": "2.0.39.0",
+      "datum": "2027-01-01",
+      "commit": "44b166e683560b457aac897df9c661b359b60293",
+      "wijzigingen": [
+        "Staat de app nog open als er een nieuwe versie is, dan verschijnt onderin een melding met de knop Verversen.",
+        "Kies je bij Huurovereenkomsten een map, dan meldt de app dat alleen de PDF's van huurovereenkomsten zijn geladen en hoeveel andere bestanden zijn overgeslagen."
       ]
     },
     {

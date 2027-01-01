@@ -2137,6 +2137,15 @@ select.nb-inp{appearance:auto}
 
 <!-- ─── Betalingen ─────────────────────────────────────────── -->
 <!-- ─── Bezetting ──────────────────────────────────────────── -->
+<!-- ─── Melding: nieuwe versie ─────────────────────────────── -->
+<div id="nv-balk" role="status" style="display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--card);border:1px solid var(--gold);border-radius:var(--r);box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:.85rem;color:var(--text)">
+  <span><b>Er is een nieuwe versie (<span id="nv-versie"></span>).</b> Sla eerst op waar je mee bezig bent.</span>
+  <span style="display:flex;gap:8px">
+    <button onclick="location.reload()" style="background:var(--gold);border:1px solid var(--gold);color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;padding:7px 14px;border-radius:4px">Verversen</button>
+    <button onclick="nieuweVersieLater()" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font-size:.8rem;font-weight:600;cursor:pointer;padding:7px 12px;border-radius:4px">Later</button>
+  </span>
+</div>
+
 <!-- ─── Huurovereenkomsten ─────────────────────────────────── -->
 <div id="page-huurovereenkomsten" style="display:none">
   <div style="max-width:900px;margin:0 auto;padding:16px">
@@ -3952,7 +3961,40 @@ async function toonVersie() {
     window._releasenotes = notes.versies || [];
     const el = document.getElementById('app-versie');
     if (el && window._releasenotes.length) el.textContent = 'Versie ' + window._releasenotes[0].versie;
+    volgNieuweVersie();
   } catch (e) { /* geen versie zichtbaar */ }
+}
+
+// Een tabblad dat open blijft staan, houdt de oude app. Kijk daarom bij terugkeer
+// naar het tabblad en elk kwartier of er een nieuwe versie is en bied Verversen aan.
+let _versieGeladen = null, _versieWeggeklikt = null, _versieGekeken = 0;
+
+function volgNieuweVersie() {
+  if (_versieGeladen || !window._releasenotes.length) return;
+  _versieGeladen = window._releasenotes[0].versie;
+  _versieGekeken = Date.now();
+  setInterval(kijkNieuweVersie, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kijkNieuweVersie(); });
+  window.addEventListener('focus', kijkNieuweVersie);
+}
+
+async function kijkNieuweVersie() {
+  if (document.hidden || Date.now() - _versieGekeken < 30 * 1000) return;
+  _versieGekeken = Date.now();
+  try {
+    const res = await fetch('/releasenotes.json?t=' + Date.now(), { cache: 'no-store' });
+    const nieuw = (await res.json()).versies[0].versie;
+    if (nieuw === _versieGeladen || nieuw === _versieWeggeklikt) return;
+    document.getElementById('nv-versie').textContent = nieuw;
+    document.getElementById('nv-balk').dataset.versie = nieuw;
+    document.getElementById('nv-balk').style.display = 'flex';
+  } catch (e) { /* geen verbinding: volgende keer weer */ }
+}
+
+function nieuweVersieLater() {
+  const balk = document.getElementById('nv-balk');
+  _versieWeggeklikt = balk.dataset.versie;
+  balk.style.display = 'none';
 }
 
 function openReleasenotes() {

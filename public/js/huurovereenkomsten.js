@@ -197,9 +197,12 @@
     let bestanden = [...(invoer.files || [])];
     invoer.value = '';
     if (!bestanden.length) return;
+    let andere = 0;
     if (heleMap) {
+      const totaal = bestanden.length;
       bestanden = bestanden.filter(f => leesBestandsnaam(f.name));
       if (!bestanden.length) { melding('⚠ In deze map staan geen huurovereenkomsten. De bestandsnaam moet beginnen met de aankomstdatum, zoals "2026-03-20 Huurovereenkomst van den Berg.pdf".', 'fout'); return; }
+      andere = totaal - bestanden.length;
     }
     try {
       data = await window.beheerHuurovereenkomsten.laden();
@@ -225,6 +228,7 @@
     await window.toonHuurovereenkomsten();
     let t = `✓ ${toegevoegd.length} toegevoegd`;
     if (dubbel.length) t += `, ${dubbel.length} stond${dubbel.length === 1 ? '' : 'en'} er al`;
+    if (andere) t += `. Alleen de PDF's van huurovereenkomsten zijn geladen; ${andere} ${andere === 1 ? 'ander bestand' : 'andere bestanden'} in de map niet`;
     if (toegevoegd.length && jaarKeuze) t += `. Je ziet nu alleen ${jaarKeuze}; kies hierboven een ander jaar om de rest te zien`;
     if (overgeslagen.length) t += `.<br>Niet toegevoegd:<br>• ${overgeslagen.map(esc).join('<br>• ')}`;
     melding(t, overgeslagen.length && !toegevoegd.length ? 'fout' : 'goed');
