@@ -1464,6 +1464,7 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);min
 .boek-row .lbl{color:var(--text-3);font-size:.73rem;flex:0 0 86px;text-align:left}
 .boek-row .val{color:var(--text);flex:1;font-weight:500;word-break:break-word;text-align:left}
 .boek-warn{background:#fffbeb;border:1px solid #f0cc70;border-radius:4px;padding:6px 10px;font-size:.77rem;color:#8a6000;margin-top:8px}
+.boek-info{background:#f3eef7;border:1px solid #c7b3d6;border-radius:4px;padding:6px 10px;font-size:.77rem;color:#5b3f70;margin-top:8px}
 .boek-leeg{text-align:center;padding:40px 20px;color:var(--text-3);font-size:.9rem}
 .boek-filter{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
 .boek-filter button{padding:6px 14px;border:1.5px solid var(--border);border-radius:20px;background:transparent;font-family:'Raleway',sans-serif;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);cursor:pointer;transition:all .2s}
@@ -3174,6 +3175,9 @@ function renderBoekingen(boekingen) {
     const checkOut   = b.checkOut || '';
     const opmerking  = (checkOut && checkOut !== '10:00') ? `Let op: vertrektijd ${checkOut} wijkt af!` : '';
 
+    // Zelfde paars als de balk in het boekingsformulier
+    const viaNatuurhuisje = b.bron === 'natuurhuisje' ? '<div class="boek-info">Geboekt via Natuurhuisje</div>' : '';
+
     const st = boekingenStatus(aankomst, vertrek);
     const badgeLabels = { huidig: 'Nu aanwezig', komend: 'Komend', verleden: 'Afgelopen', onbekend: '' };
     const badge = badgeLabels[st] || '';
@@ -3197,6 +3201,7 @@ function renderBoekingen(boekingen) {
         <div class="boek-row"><span class="ico">✖</span><span class="lbl">Geannuleerd op</span><span class="val">${b.annuleringsdatum || '—'}</span></div>
         <div class="boek-row"><span class="ico">💶</span><span class="lbl">Annuleringskosten</span><span class="val">${kostenTxt}</span></div>
         ${v ? `<div class="boek-row"><span class="ico">↩</span><span class="lbl">${v < 0 ? 'Terug te betalen' : 'Nog te ontvangen'}</span><span class="val">${euroTekst(Math.abs(v))}</span></div>` : ''}
+        ${viaNatuurhuisje}
       </div>
     </div>`;
       return;
@@ -3248,6 +3253,7 @@ function renderBoekingen(boekingen) {
         ${schoonmaak ? `<div class="boek-row"><span class="ico">💶</span><span class="lbl">Schoonmaak</span><span class="val">${schoonmaak}</span></div>` : ''}
         <div class="boek-row"><span class="ico">🚪</span><span class="lbl">Toegangscode</span><span class="val" style="font-weight:700;letter-spacing:.05em">${code||'—'}</span></div>
         ${opmerking ? `<div class="boek-warn">⚠️ ${opmerking}</div>` : ''}
+        ${viaNatuurhuisje}
         ${b.notitie ? `<div class="boek-row"><span class="ico">📝</span><span class="lbl">Notitie</span><span class="val" style="font-size:.8rem;white-space:pre-line">${String(b.notitie).replace(/</g,'&lt;')}</span></div>` : ''}
         ${b.vraag ? `<div class="boek-row"><span class="ico">💬</span><span class="lbl">Bericht huurder</span><span class="val" style="font-size:.8rem;white-space:pre-line">${String(b.vraag).replace(/</g,'&lt;')}</span></div>` : ''}
       </div>
