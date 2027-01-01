@@ -1,9 +1,17 @@
 {
   "versies": [
     {
+      "versie": "2.0.36.0",
+      "datum": "2027-01-01",
+      "commit": "",
+      "wijzigingen": [
+        "Bij Boekingen staat nu op de kaart 'Geboekt via Natuurhuisje' als de gast via Natuurhuisje heeft geboekt."
+      ]
+    },
+    {
       "versie": "2.0.35.1",
       "datum": "2026-12-31",
-      "commit": "",
+      "commit": "47b99967ec2d35895a993d777efce11cb57eb52d",
       "wijzigingen": [
         "De PDF van een Natuurhuisje-boeking wordt nu ook vanzelf in OneDrive opgeslagen, net als de andere huurovereenkomsten; het bestand heet voortaan bijvoorbeeld '2027-03-05 Huurovereenkomst Jansen (Natuurhuisje)'."
       ]
