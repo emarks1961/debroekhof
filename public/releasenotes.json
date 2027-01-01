@@ -1,11 +1,22 @@
 {
   "versies": [
     {
-      "versie": "2.0.36.0",
+      "versie": "2.0.38.0",
       "datum": "2027-01-01",
       "commit": "",
       "wijzigingen": [
         "Bij Boekingen staat nu op de kaart 'Geboekt via Natuurhuisje' als de gast via Natuurhuisje heeft geboekt."
+      ]
+    },
+    {
+      "versie": "2.0.37.0",
+      "datum": "2027-01-01",
+      "commit": "389427e5f111870081a56e548ad7224795b051ed",
+      "wijzigingen": [
+        "Bij Huurovereenkomsten zie je nu eerst alleen het huidige jaar; met de jaarkeuze boven de lijst kies je een ander jaar of Alle jaren.",
+        "Ook oude huurovereenkomsten, waarvan de boeking niet in de app staat, kun je nu aan het overzicht toevoegen; naam en datum komen uit de bestandsnaam.",
+        "Met de nieuwe knop Map toevoegen kies je op de computer in één keer de hele map De Broekhof in OneDrive; de app haalt de huurovereenkomsten eruit en slaat over wat er al staat.",
+        "Zoek je een gast die in een ander jaar is geweest, dan kun je met één klik in alle jaren kijken."
       ]
     },
     {
