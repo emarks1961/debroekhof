@@ -511,19 +511,19 @@
       }
     },
 
-    // Bestaande PDF (bv. uit OneDrive) bij een boeking zetten
-    async toevoegen(bestand, boeking) {
+    // Bestaande PDF (bv. uit OneDrive) bewaren, bij een boeking als die er is
+    async toevoegen(bestand, boeking, aankomst) {
       await start();
       const veilig = String(bestand.name || 'Huurovereenkomst.pdf').replace(/\.pdf$/i, '')
         .replace(/[^A-Za-z0-9._ -]/g, '_').trim();
-      const pad = `${String(boeking.aankomst).slice(0, 4)}/${veilig}.pdf`;
+      const pad = `${String(aankomst).slice(0, 4)}/${veilig}.pdf`;
       const { error } = await sb.storage.from(BUCKET).upload(pad, bestand, { contentType: 'application/pdf', upsert: true });
       if (error) throw new Error('PDF opslaan mislukt: ' + error.message);
       const { data: al, error: e1 } = await sb.from('documenten').select('id').eq('opslagpad', pad).limit(1);
       dbFout(e1);
       if (al && al.length) return 'bestond al';
       const { error: e2 } = await sb.from('documenten').insert({
-        boeking_id: boeking.id, soort: 'huurovereenkomst', bestandsnaam: bestand.name, opslagpad: pad,
+        boeking_id: boeking ? boeking.id : null, soort: 'huurovereenkomst', bestandsnaam: bestand.name, opslagpad: pad,
       });
       dbFout(e2);
       return 'toegevoegd';

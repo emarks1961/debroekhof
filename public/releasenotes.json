@@ -1,9 +1,20 @@
 {
   "versies": [
     {
+      "versie": "2.0.37.0",
+      "datum": "2027-01-01",
+      "commit": "",
+      "wijzigingen": [
+        "Bij Huurovereenkomsten zie je nu eerst alleen het huidige jaar; met de jaarkeuze boven de lijst kies je een ander jaar of Alle jaren.",
+        "Ook oude huurovereenkomsten, waarvan de boeking niet in de app staat, kun je nu aan het overzicht toevoegen; naam en datum komen uit de bestandsnaam.",
+        "Met de nieuwe knop Map toevoegen kies je op de computer in één keer de hele map De Broekhof in OneDrive; de app haalt de huurovereenkomsten eruit en slaat over wat er al staat.",
+        "Zoek je een gast die in een ander jaar is geweest, dan kun je met één klik in alle jaren kijken."
+      ]
+    },
+    {
       "versie": "2.0.35.1",
       "datum": "2026-12-31",
-      "commit": "",
+      "commit": "47b99967ec2d35895a993d777efce11cb57eb52d",
       "wijzigingen": [
         "De PDF van een Natuurhuisje-boeking wordt nu ook vanzelf in OneDrive opgeslagen, net als de andere huurovereenkomsten; het bestand heet voortaan bijvoorbeeld '2027-03-05 Huurovereenkomst Jansen (Natuurhuisje)'."
       ]
